@@ -107,12 +107,17 @@ private def whileRoundDeclaration (loop : WhileRegistration) (guardRound : Bool)
       let rebuilt ← sourceTuple fields
       let mut etaProof ← `(Subsingleton.elim _ _)
       for _ in site.scope do etaProof ← `(Prod.ext rfl $etaProof)
+      -- Rewrite the named guard, whose head is stable. In an identity model
+      -- the raw comparison projects a let-bound tuple, while the source
+      -- equation already projects the underlying locals directly.
       return #[
         ← `(tactic| have $guardEqual:ident : $modelGuard:ident $model:ident = $rawGuard := by
           exact $guardObserved),
         ← `(tactic| have $eta:ident : $rebuilt = $locals:ident := $etaProof),
         ← `(tactic| exact ⟨$locals:ident, $(context.heap),
-          (by simp only [← $guardEqual:ident, $eta:ident, $scalarFacts,*]),
+          (by
+            rw [$guardEqual:ident]
+            all_goals simp only [$eta:ident, $scalarFacts,*] <;> rfl),
           (show ($representation : Complexity.Language.Representation
             $stateType $stateCore).Rel $model:ident $selected $(context.heap) from $stateObserved)⟩)]
     else

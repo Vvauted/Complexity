@@ -23,6 +23,22 @@ open Lean.Parser.Term
 
 namespace Core
 
+/-- Use a direct projection for the forward map of a lexical view. The
+inverse remains that of the original equivalence. This keeps projection
+lemmas usable by `dsimp` even when the equivalence has many factors. -/
+def projectedView {α β : Type} (view : α ≃ β) (project : α → β)
+    (agree : ∀ x, view x = project x) : α ≃ β where
+  toFun := project
+  invFun := view.symm
+  left_inv x := by rw [← agree]; exact view.symm_apply_apply x
+  right_inv y := by rw [← agree]; exact view.apply_symm_apply y
+
+/-- Recover the compositional view when matching an observation of a
+nested block. Ordinary projection proofs keep the direct map. -/
+theorem projectedView_eq {α β : Type} (view : α ≃ β) (project : α → β)
+    (agree : ∀ x, view x = project x) : projectedView view project agree = view :=
+  Equiv.ext fun x => (agree x).symm
+
 def loopCodeDeclarations (signatures : TSyntax `ident) (site : BlockSite) :
     MacroM (Array Syntax) := do
   let locals := loopMember site "Locals"
@@ -49,9 +65,16 @@ def loopCodeDeclarations (signatures : TSyntax `ident) (site : BlockSite) :
   let mut declarations := #[
     (← `(command| /-- Complete lexical coordinates for this source block. -/
       abbrev $locals:ident := $localsType)).raw,
+    -- Reduce the composition one layer at a time. A single definitional
+    -- equality check can run out of recursion depth on wide lexical scopes.
     (← `(command| /-- Lossless proof coordinates, including fixed and shadowed captures. -/
-      def $view:ident : Complexity.Language.Env $types ≃ $locals:ident := $viewTerm)).raw,
-    (← `(command| /-- Observe lexical coordinates without unfolding the equivalence structure. -/
+      def $view:ident : Complexity.Language.Env $types ≃ $locals:ident :=
+        projectedView $viewTerm (fun $entry:ident => $projected) (by
+          intro $entry:ident
+          simp only [Equiv.trans_apply, Equiv.prodCongr_apply, Equiv.refl_apply,
+            Prod.map, Complexity.Language.Env.equivProd, Complexity.Language.Env.equivUnit_apply,
+            Complexity.Language.Env.head, Complexity.Language.Env.get_tail]))).raw,
+    (← `(command| /-- Observe lexical coordinates by their typed source positions. -/
       theorem $viewApply:ident ($entry:ident : Complexity.Language.Env $types) :
           $view:ident $entry:ident = $projected := rfl)).raw,
     (← `(command| /-- Restore complete lexical coordinates without unfolding proof fields. -/
@@ -220,11 +243,17 @@ def loopNativeCaptureDeclarations (site : BlockSite) : MacroM (Array Syntax) := 
           Equiv.prodCongr_apply, Equiv.refl_apply, Prod.map, $regroupSymm:ident,
           $viewSymm:ident])).raw]
 
-def loopCaptureFrameDeclarations (program : TSyntax `ident) (site : BlockSite)
-    (sites : Array BlockSite) : MacroM (Array Syntax) := do
-  let types ← scopeTypes site.scope
-  let captureView := loopMember site "CaptureView"
-  let captureViewApply := loopMember site "captureView_apply"
+/-- A fixed lexical position and its structural preservation proof for the block. -/
+structure CaptureProof where
+  sourceVar : TSyntax `term
+  preserved : TSyntax `term
+
+/-- Check each immutable position once. For a loop, preservation is a conjunction
+for the actual guard and body. Both frame projections, the whole-loop frame and
+the continuation can reuse this proof without traversing the code again.
+Scratch blocks have only one consumer, so their proof stays inline. -/
+def captureProofs (site : BlockSite) (sites : Array BlockSite) :
+    MacroM (Array Syntax × Array CaptureProof) := do
   let preservedArgs ← namedSimpArgs (sites.flatMap fun other =>
     #[loopMember other "Code", loopMember other "Body"] ++
       if other.guard.isSome then #[loopMember other "Guard"] else #[])
@@ -232,17 +261,34 @@ def loopCaptureFrameDeclarations (program : TSyntax `ident) (site : BlockSite)
     #[``Complexity.Language.Stmt.PreservesLocal, ``Complexity.Language.Var.index,
       ``Complexity.Language.Stmt.LocalReturn.store, ``Complexity.Language.Stmt.LocalReturn.resume,
       ``Complexity.Language.Stmt.LocalReturn.guard])
+  let mut declarations := #[]
+  let mut captures : Array CaptureProof := #[]
+  for (binding, index) in site.scope.zipIdx do
+    if binding.isMutable then continue
+    let sourceVar ← variableTerm index
+    let proof ← `(by simp [$preservedArgs,*])
+    if site.guard.isSome then
+      let name ← freshProofName site.name `preservesLocal
+      let guard := loopMember site "Guard"
+      let body := loopMember site "Body"
+      declarations := declarations.push (← `(command|
+        private theorem $name:ident :
+            Complexity.Language.Stmt.PreservesLocal $guard:ident $sourceVar ∧
+            Complexity.Language.Stmt.PreservesLocal $body:ident $sourceVar := $proof)).raw
+      captures := captures.push { sourceVar, preserved := ⟨name.raw⟩ }
+    else
+      captures := captures.push { sourceVar, preserved := proof }
+  return (declarations, captures)
+
+def loopCaptureFrameDeclarations (program : TSyntax `ident) (site : BlockSite)
+    (captures : Array CaptureProof) : MacroM (Array Syntax) := do
+  let types ← scopeTypes site.scope
+  let captureView := loopMember site "CaptureView"
+  let captureViewApply := loopMember site "captureView_apply"
   let entry ← freshProofName site.name `entry
   let finish ← freshProofName site.name `finish
   let control ← freshProofName site.name `control
   let execution ← freshProofName site.name `execution
-  let mut capturesProof ← `(rfl)
-  for (binding, index) in site.scope.zipIdx.reverse do
-    unless binding.isMutable do
-      let sourceVar ← variableTerm index
-      capturesProof ← `(Prod.ext
-        (Complexity.Language.Exec.get_eq $execution:ident $sourceVar
-          (by simp [$preservedArgs,*])) $capturesProof)
   let mut declarations := #[]
   for (suffix, codeSuffix, result) in
       [("guard_preservesCaptures", "Guard", Ty.bool),
@@ -251,6 +297,15 @@ def loopCaptureFrameDeclarations (program : TSyntax `ident) (site : BlockSite)
     let name := loopMember site suffix
     let code := loopMember site codeSuffix
     let result ← typeTerm result
+    let mut capturesProof ← `(rfl)
+    for capture in captures.reverse do
+      let preserved ← match codeSuffix with
+        | "Guard" => `(And.left $(capture.preserved))
+        | "Body" => `(And.right $(capture.preserved))
+        | _ => pure capture.preserved
+      capturesProof ← `(Prod.ext
+        (Complexity.Language.Exec.get_eq $execution:ident $(capture.sourceVar) $preserved)
+        $capturesProof)
     declarations := declarations.push (← `(command|
       /-- Source lexical immutability preserves these captures on every actual exit. -/
       theorem $name:ident {$entry:ident $finish:ident : Complexity.Language.State $types}
@@ -259,8 +314,7 @@ def loopCaptureFrameDeclarations (program : TSyntax `ident) (site : BlockSite)
             $entry:ident $finish:ident $control:ident) :
           ($captureView:ident ($finish:ident).locals).2 =
             ($captureView:ident ($entry:ident).locals).2 := by
-        simp only [$captureViewApply:ident]
-        exact $capturesProof)).raw
+        simp only [$captureViewApply:ident] <;> exact $capturesProof)).raw
     if hasNativeCoordinates site then
       let nativeName := loopMember site ("native_" ++ suffix)
       let nativeView := loopMember site "NativeCaptureView"

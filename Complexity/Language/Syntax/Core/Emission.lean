@@ -196,9 +196,12 @@ def programDeclarations (family : TSyntax `ident)
       declarations := declarations ++ (← loopNativeCaptureDeclarations site)
   for site in loopSites do
     declarations := declarations ++ (← loopEquationDeclarations site loopSites calleeFolds)
-    declarations := declarations.push (← loopContinuationDeclaration programName site loopSites)
+    let (proofs, captures) ← captureProofs site loopSites
+    declarations := declarations ++ proofs
+    declarations := declarations.push
+      (← loopContinuationDeclaration programName site loopSites captures)
     if site.guard.isSome then
-      declarations := declarations ++ (← loopCaptureFrameDeclarations programName site loopSites)
+      declarations := declarations ++ (← loopCaptureFrameDeclarations programName site captures)
       declarations := declarations ++ (← loopContractDeclarations programName site)
       declarations := declarations ++ (← loopNativeContractDeclarations programName site)
       declarations := declarations.push (← loopIndependentContractDeclaration programName site false)

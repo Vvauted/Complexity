@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Language.Syntax.Core.Coordinates
 import Complexity.Language.Syntax.Core.LocalReturn
 import Complexity.Language.Eval.Locals.Composition
 import Complexity.Language.Eval.Locals.Continuation
@@ -78,7 +79,7 @@ def loopEquationDeclarations (site : BlockSite) (sites : Array BlockSite)
         unfold $name:ident
         simp (config := { implicitDefEqProofs := false }) only [$allArgs,*]
         simp (config := { failIfUnchanged := false, implicitDefEqProofs := false }) only
-          [$viewDefinitions,*]
+          [projectedView_eq, $viewDefinitions,*]
         simp (config := { failIfUnchanged := false, implicitDefEqProofs := false }) only
           [$expandedFoldArgs,*]
         dsimp only [Complexity.Language.Env.equivProd, Complexity.Language.Env.equivUnit,
@@ -88,15 +89,15 @@ def loopEquationDeclarations (site : BlockSite) (sites : Array BlockSite)
             Complexity.Language.Env.cons_there, Complexity.Language.Env.head_cons,
             Complexity.Language.Env.tail_cons, Complexity.Language.Env.get_tail])
     let mut proof := initialProof
-    -- Composing lexical bindings constructs a view definitionally equal to a
-    -- nested block's named View. Normalize just these equation-local copies;
+    -- Composing lexical bindings constructs the original product equivalence.
+    -- Normalize the enclosing and nested views to that same equivalence here;
     -- public views stay opaque to the separate continuation and frame proofs.
     for (other, folded) in expandedFolds.reverse do
       let observed := loopMember other "observe"
       let view := loopMember other "View"
       proof ← `(by
         have $folded:ident := $observed:ident
-        dsimp only [$view:ident] at $folded:ident
+        simp only [$view:ident, projectedView_eq] at $folded:ident
         exact $proof)
     let curriedProof ← curryScope site.scope proof
     declarations := declarations.push
@@ -114,9 +115,10 @@ def loopEquationDeclarations (site : BlockSite) (sites : Array BlockSite)
   return declarations
 
 def loopContinuationDeclaration (program : TSyntax `ident) (site : BlockSite)
-    (sites : Array BlockSite) : MacroM Syntax := do
+    (sites : Array BlockSite) (captures : Array CaptureProof) : MacroM Syntax := do
   let name := loopMember site "continue_eq"
   let view := loopMember site "View"
+  let observe := loopMember site "observe"
   let code := loopMember site "Code"
   let types ← scopeTypes site.scope
   let result ← valueTypeTerm site.result
@@ -133,37 +135,29 @@ def loopContinuationDeclaration (program : TSyntax `ident) (site : BlockSite)
   let invocation ← tupleApplication site.scope site.name input
   let fields ← tupleFields site.scope ⟨locals.raw⟩
   let mut restored ← `(Complexity.Language.Env.empty)
-  let mut captures : Array (TSyntax `ident × TSyntax `term) := #[]
   for (binding, index) in site.scope.zipIdx.reverse do
     let sourceVar ← variableTerm index
     let field ← if binding.isMutable then pure fields[index]! else
       `(Complexity.Language.Env.get $entry:ident $sourceVar)
     let type ← typeTerm binding.type
     restored ← `(Complexity.Language.Env.cons (τ := $type) $field $restored)
-    unless binding.isMutable do
-      captures := captures.push (← freshProofName site.name `capture, sourceVar)
-  let captureNames ← namedSimpArgs (captures.map (·.1))
+  let names ← captures.mapM fun _ => freshProofName site.name `capture
+  let captureNames ← namedSimpArgs names
   let viewNames ← namedSimpArgs (sites.flatMap fun other =>
     #[loopMember other "view_apply", loopMember other "view_symm_apply"])
-  let codeNames ← namedSimpArgs (sites.flatMap fun other =>
-    #[loopMember other "Code", loopMember other "Body"] ++
-      if other.guard.isSome then #[loopMember other "Guard"] else #[])
   let viewArgs := viewNames ++ (← viewSimpArgs)
   let normalArgs := viewArgs ++ captureNames
-  let preservedArgs := codeNames ++
-    (← constantSimpArgs #[``Complexity.Language.Stmt.PreservesLocal,
-      ``Complexity.Language.Var.index, ``Complexity.Language.Stmt.LocalReturn.store,
-      ``Complexity.Language.Stmt.LocalReturn.resume, ``Complexity.Language.Stmt.LocalReturn.guard])
   let captureArgs := (← constantSimpArgs #[``Equiv.symm_apply_apply]) ++ viewArgs ++
     (← constantSimpArgs #[``Complexity.Language.Env.cons_here, ``Complexity.Language.Env.cons_there])
-  let mut normalProof ← `(by
-    simp only [$normalArgs,*])
-  for (capture, sourceVar) in captures.reverse do
-    normalProof ← `(by
-      have $capture:ident := Complexity.Language.Exec.get_eq $execution:ident $sourceVar
-        (by simp [$preservedArgs,*])
-      simp only [$captureArgs,*] at $capture:ident
-      exact $normalProof)
+  -- Keep the proof flat even when the loop closes over many source locals.
+  -- All projections use the same coordinate rules.
+  let mut normalProof := #[]
+  for capture in captures, name in names do
+    normalProof := normalProof.push (← `(tactic| have $name:ident :=
+      Complexity.Language.Exec.get_eq $execution:ident $(capture.sourceVar) $(capture.preserved)))
+  unless names.isEmpty do
+    normalProof := normalProof.push (← `(tactic| simp only [$captureArgs,*] at $names:ident*))
+  normalProof := normalProof.push (← `(tactic| simp only [$normalArgs,*]))
   let declaration ← `(command|
     /-- Resume from actual mutable locals; immutable captures are preserved by the source frame. -/
     theorem $name:ident ($entry:ident : Complexity.Language.Env $types)
@@ -175,12 +169,15 @@ def loopContinuationDeclaration (program : TSyntax `ident) (site : BlockSite)
           | .normal => $next:ident $restored
           | .returned $value:ident => pure $value:ident
           | .fault $error:ident => throw $error:ident) := by
-      rw [Complexity.Language.Stmt.evalWith_eq_observe $view:ident]
+      -- Align the curried invocation with the same observation explicitly.
+      -- Unification otherwise reduces the whole view at every projection.
+      rw [Complexity.Language.Stmt.evalWith_eq_observe $view:ident,
+        ← $observe:ident ($view:ident $entry:ident)]
       apply Complexity.Language.Stmt.observe_bind_congr_except
         $view:ident $code:ident $program:ident ($view:ident $entry:ident)
       intro $initialHeap:ident $finalHeap:ident $control:ident $locals:ident $execution:ident
       cases $control:ident with
-      | normal => exact $normalProof
+      | normal => exact (by $normalProof:tactic*)
       | returned value => rfl
       | fault error => rfl)
   return declaration.raw

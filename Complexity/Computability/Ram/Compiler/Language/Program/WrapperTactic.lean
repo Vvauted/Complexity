@@ -453,6 +453,29 @@ private partial def cost (certificates : Array CostCertificate) : TacticM Unit :
 range hypotheses are projected once; genuine mathematical leaves remain goals. -/
 syntax "program_wrapper_measured" "[" term,* "]" : tactic
 
+/-- Expose fixed call charges in a measured step inequality. Each concrete
+call contributes its variable count plus the charge computed from its own
+compiled entry. A symbolic program or function index stays opaque. -/
+elab "program_wrapper_steps" : tactic => withMainContext do
+  let atoms := costAtoms (← instantiateMVars (← getMainTarget))
+  let mut rules := #[]
+  for atom in atoms do
+    let fields := atom.getAppArgs
+    let fixed := mkAppN atom.getAppFn (fields.set! 3 (mkNatLit 0))
+    if fixed.hasFVar || fixed.hasExprMVar then continue
+    let fee ← reduce fixed
+    let .lit (.natVal charge) := fee | continue
+    let proof ← mkAppM ``Ram.LanguageCompiler.callCost_eq_add
+      #[fields[1]!, fields[2]!, fields[3]!]
+    let type ← mkEq atom (← mkAppM ``HAdd.hAdd #[fields[3]!, toExpr charge])
+    let name := mkIdent (← mkFreshUserName `wrapperCharge)
+    let type ← Term.exprToSyntax type
+    let proof ← Term.exprToSyntax proof
+    evalTactic (← `(tactic| have $name:ident : $type := $proof))
+    rules := rules.push (← `(Lean.Parser.Tactic.simpLemma| $name:ident))
+  evalTactic (← `(tactic|
+    simp (config := { failIfUnchanged := false }) only [$rules,*, Ram.LanguageCompiler.fieldCount]))
+
 declare_syntax_cat wrapperCostCertificate
 syntax term (&"at" term)? : wrapperCostCertificate
 

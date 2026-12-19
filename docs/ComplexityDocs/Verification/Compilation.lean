@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity
 import Examples.Language.Buffer
 import Examples.Language.BufferCompiled
+import Examples.Language.FrontendRegression
 import Examples.Language.Remainder
 import Examples.Language.Scalar
 import Examples.Language.ScalarCompiled
@@ -54,6 +55,28 @@ The supplied callee facts remain opaque. Environment projections and argument
 packing are simplified internally; genuine scalar ranges, callee preconditions
 and sufficient call nesting remain mathematical goals. This is a scalar proof
 pass, not automatic discovery of invariants or general recursive contracts.
+
+## Prove a loop before bounding its cost
+
+In the [counter example](##Examples.Language.FrontendRegression), `remaining`
+is declared before `total`. The guard reads `remaining` and the body updates
+both. Use the named projections from `Counter.tally_loop1` so the invariant
+does not depend on the order of the local tuple.
+
+```lean
+let invariant : Model → Prop := fun s => model_total s + model_remaining s = n
+have loopSpec := model_spec invariant (measure model_remaining).wf preserved decreases
+  (mkModel (remaining := n) (total := 0) (n := n)) (Nat.zero_add n)
+```
+
+For a normal `while` with a modeled guard and body, `guard_model` and
+`body_model` connect the mathematical round to the actual blocks. Supply
+preservation and strict decrease when `modelGuard s = true`. After rewriting
+with `Counter.tally_eq`, use `mvcgen [loopSpec]` to reach the exit condition.
+The false guard forces `remaining` to zero, and `model_rel_total` identifies
+the value the source action returns. This proves source total correctness.
+Finite-word ranges, capacity and an instruction bound still need separate
+proofs for that same program.
 
 ## Simulation and actual instruction counts
 

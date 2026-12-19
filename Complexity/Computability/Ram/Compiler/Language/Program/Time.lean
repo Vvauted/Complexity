@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Computability.Ram.Compiler.Language.Program.Capacity.Polynomial
-import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Bound
 import Mathlib.Analysis.Asymptotics.Lemmas
 
 /-!
@@ -67,6 +67,31 @@ theorem isBigO_invocationBound_linear (program : Complexity.Program α β)
 
 variable [RamInput α]
 
+/-- Run a measured source body under a verified launch and bound the complete
+invocation. The body limit can depend on the input and width. No asymptotic
+growth function or choice of resource policy is needed at this point. -/
+theorem execution_of_measured {program : Complexity.Program α β}
+    {x : α} {w depth bound : Nat}
+    (admitted : 1 + Ram.LanguageCompiler.ArrayFunction.inputWordWidth (RamInput.words x) ≤ w)
+    (capacity : FunctionCapacity program.source program.fn w depth
+      (Ram.LanguageCompiler.ArrayFunction.heapLimit w))
+    (measured : ArenaMeasured program.source w (Ram.LanguageCompiler.ArrayFunction.heapLimit w)
+      depth (program.source.body program.fn)
+      (fun _ control _ steps => ∃ value, control = .returned value ∧ steps ≤ bound)
+      ⟨program.args x, Input.heap x⟩ (RamInput.cursor x)) :
+    ∃ outcome : program.Execution x w depth,
+      outcome.result.steps ≤ program.invocationBound bound := by
+  obtain ⟨finish, value, finalCursor, steps, execution, ready, cost, bounded⟩ :=
+    ArenaMeasured.exists_returned_iff.mp measured
+  obtain ⟨outcome, _, _, _, bodyEq⟩ := cost.execute (program.launch admitted capacity)
+  refine ⟨outcome, ?_⟩
+  have bodyBound : outcome.bodySteps ≤ bound + 2 := by
+    rw [bodyEq]
+    exact Nat.add_le_add_right bounded 2
+  rw [outcome.steps_eq]
+  exact Nat.add_le_add_right
+    (Ram.LocalCompiler.Function.callSteps_mono _ _ bodyBound) 1
+
 /-- Publish uniform time from actual measured returns at an input-dependent
 call depth and a separate body bound.
 Launch capacity is proved for every legal input; it is not added to `valid`.
@@ -92,17 +117,10 @@ theorem TimeO.of_measured_depth {program : Complexity.Program α β}
     program.TimeO valid size growth := by
   refine ⟨overhead, fun n => program.invocationBound (bound n), asymptotic, ?_⟩
   intro x legal w admitted
-  obtain ⟨finish, value, finalCursor, steps, execution, ready, cost, _⟩ :=
-    ArenaMeasured.exists_returned_iff.mp (measured x legal w admitted)
-  obtain ⟨outcome, _, _, _, bodyEq⟩ :=
-    cost.execute (program.launch (width_base admitted) (capacity x legal w admitted))
-  refine ⟨depth x, outcome, ?_⟩
-  have bodyBound : outcome.bodySteps ≤ bound (size x) + 2 := by
-    rw [bodyEq]
-    exact Nat.add_le_add_right (bounded x legal w admitted execution ready cost) 2
-  rw [outcome.steps_eq]
-  exact Nat.add_le_add_right
-    (Ram.LocalCompiler.Function.callSteps_mono _ _ bodyBound) 1
+  exact ⟨depth x, execution_of_measured (program := program) (width_base admitted)
+    (capacity x legal w admitted) (ArenaMeasured.with_stmt_bound
+      (P := fun finish => P x finish.heap)
+      (measured x legal w admitted) (bounded x legal w admitted))⟩
 
 /-- Fixed-depth publication is the constant-depth instance of the general
 measured execution rule. Source correctness remains independent of time. -/

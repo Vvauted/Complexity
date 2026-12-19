@@ -10,6 +10,7 @@ import Examples.Language.Factorial
 import Examples.Language.FactorialCompiled
 import Examples.Language.LinkedList
 import Examples.Language.LinkedListCompiled
+import Examples.Language.MeasuredIteration
 import Examples.Language.ScalarCompiled
 import Examples.Language.Traversal
 import Examples.Language.TraversalCompiled
@@ -441,6 +442,63 @@ without published contracts are not covered.
 Positivity or nontrivial budget comparisons may remain goals. The range rule
 bounds only its loop; enclosing cost composition does not establish readiness,
 capacity or an actual whole-function RAM execution.
+
+### Measuring a counted loop
+
+Use [`ArenaMeasured.while_count`](##Ram.LanguageCompiler.ArenaMeasured.while_count)
+when a structural arena proof reaches a loop and you can measure each fragment.
+It composes the guard and body executions, their readiness proofs and their
+instruction counts. Give it the generated `View`, a stop index, an invariant
+on the index, ordinary locals, heap and arena cursor, and two uniform bounds.
+For example, the [allocating list loop](##Examples.Language.MeasuredIteration)
+starts at zero and uses the existing inferred bounds for its actual fragments.
+
+```lean
+refine ArenaMeasured.while_count View count (running count head tail cursor)
+  prependRangeGuardCost.val prependRangeBodyCost.val ?_ ?_ (Nat.zero_le count) ?_
+```
+
+1. At `i ≤ count`, measure the guard. Prove that it returns
+   `decide (i < count)` and preserves the invariant at `i` with its actual
+   output locals, heap and cursor.
+2. At `i < count`, measure the entire body from such a state. Prove normal
+   completion and the invariant at `i + 1`. In this example the imported
+   constructor needs three more words, and the increment must fit the word width.
+3. Establish the invariant at entry. For a nonzero start, supply
+   `index ≤ count` and start the invariant at that index.
+
+Each fragment also owes `steps ≤ bound`. If you already have a
+`StmtArenaCostBound`, [`with_bound`](##Ram.LanguageCompiler.ArenaMeasured.with_bound)
+applies it to that fragment's actual measured cost witness. For example, the
+guard proof begins with
+
+```lean
+refine ArenaMeasured.with_bound ?_ (prependRangeGuardCost.property w heapLimit 0 _)
+```
+
+The rule proves descent and the linear potential inequalities. It returns
+normal completion, the invariant at `count` after the last test, and the bound
+`(guardBound + bodyBound + 10) * (count - index) + guardBound + 11`.
+Even an empty range runs its false guard.
+[`prependRange_execute`](##Complexity.Language.Examples.LinkedList.NativeRange.prependRange_execute)
+combines the resulting measurement with the independent source refinement.
+The same halted invocation returns `List.replicate count head ++ values`,
+retains the shared tail and advances the cursor by exactly `3 * count`.
+The launch and capacity premises remain explicit. Cursor growth describes
+cumulative allocation here and gives no general peak-live-space bound.
+
+For an effectful guard that changes the invariant, a direct return, or
+nonuniform costs, use
+[`ArenaMeasured.while_wellFounded`](##Ram.LanguageCompiler.ArenaMeasured.while_wellFounded).
+A true guard passes its actual state and cursor to the body. A continuing
+round must supply a smaller mathematical index and pay for both fragments,
+the next potential and 10 control instructions. A false exit pays for the
+guard plus 11. A returning body pays for the guard and body plus 17, with
+no further guard or descent obligation. The potential bounds the compiler
+count independently of the well-founded relation. To reuse an existing finite
+execution for readiness alone, see `ArenaReady.while_model_of_measured` below.
+
+### Nonuniform allocation and readiness
 
 For nonuniform costs, the unchanged `ArrayRangeNative.repeatAppend` copies a
 growing array on each round. Its

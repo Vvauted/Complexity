@@ -20,6 +20,9 @@ to browse a topic.
 
 ## Start here
 
+Try [Expanding a run](ComplexityDocs/GettingStarted/Resources.html) to see one
+source definition through to a decoded answer and joint time and space bounds.
+
 1. [Getting started](ComplexityDocs/GettingStarted.html): define and run a function,
    then prove a mathematical property of its result.
 2. [Proving correctness](ComplexityDocs/Verification.html): specifications, total correctness,

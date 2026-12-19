@@ -1,20 +1,57 @@
 # Complexity
 
-A Lean library for verified programming and complexity analysis, built on mathlib.
+A Lean library for proving what a program computes and how much time and space
+its compiled word-RAM execution uses. The source language has its own semantics.
+The verified compiler connects proofs about this source to machine execution.
 
-Our goal is to write a program once and prove both its correctness and
-complexity using ordinary mathematical reasoning. Verified compilation connects
-these proofs to execution, while reusable interfaces handle machine details.
+## Start with a two-word input
 
-The library provides an independently interpreted source language, a verified
-word-RAM backend, and tools for asymptotic, recurrence and amortized analysis.
-Source programs have mathematical proof views and contracts for shared arrays,
-linked lists and scoped storage. Correctness and termination are separate from
-resource bounds, which concern the same compiled implementation.
+How much work does it take to turn `#[3, 7]` into `#[7, 7, 7]`? The input
+always has two words. The first word determines how much memory the program
+initializes, so a constant bound in the number of input words would fail.
 
-The high-level interface is still under development. It does not compile
-arbitrary Lean programs or infer algorithmic invariants. The
-[roadmap](docs/ROADMAP.md) distinguishes checked capabilities from open work.
+```lean
+import Complexity.Program.ParsedResources
+
+source_program Expand where
+  def run (xs : Array Nat) : Array Nat := do
+    let count := xs.getD 0 0
+    let value := xs.getD 1 0
+    return Array.replicate count value
+
+def expand : Complexity.Program (Array Nat) (Array Nat) := program% Expand.run
+```
+
+[Read the complete proof](Examples/Language/ExpandRun.lean) or follow the
+[walkthrough](docs/ComplexityDocs/GettingStarted/Resources.lean). The proof
+includes zero-length output, both reads, initialization and the initial input
+footprint. Correctness holds without a budget. One actual execution meets both
+resource bounds at every admitted word width.
+
+With [elan](https://github.com/leanprover/elan) installed, run these commands
+from the checkout. The toolchain and mathlib revision are pinned.
+
+```sh
+lake exe cache get
+lake build Examples.Language.ExpandRun
+lake build Complexity Examples ComplexityDocs
+```
+
+## Choose a proof path
+
+| Goal | First interface to look at | Checked example or guide |
+| --- | --- | --- |
+| Prove a mathematical property of one source entry | `program%`, `program_correct` | [Typed programs](Examples/Language/Program.lean) |
+| Interpret a fixed input format and bound a run | `CorrectParsed`, `TimeSpaceOParsed.of_measured` | [Expanding a run](Examples/Language/ExpandRun.lean) |
+| Check literal step and word budgets | `TimeSpaceBoundParsed.of_runs` | [Parsed contracts](docs/ComplexityDocs/Verification/ParsedPrograms.lean) |
+| Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |
+| Keep state between requests | `Session` | [Table service](Examples/Language/SessionResources.lean) |
+| Analyze a numerical recurrence without importing the compiler | `Complexity.Computability.Recurrence.Basic` | [Complexity guide](docs/ComplexityDocs/Complexity.lean) |
+
+The frontend supports a subset of Lean syntax. Users still prove algorithmic
+invariants, termination, numeric ranges and memory conditions. Physical space
+counts distinct addresses, including the input reservation. See the
+[roadmap](docs/ROADMAP.md) for current limitations.
 
 ## Documentation
 

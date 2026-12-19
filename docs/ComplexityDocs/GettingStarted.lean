@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity
 import ComplexityDocs.GettingStarted.Execution
 import ComplexityDocs.GettingStarted.Programs
+import ComplexityDocs.GettingStarted.Resources
 import ComplexityDocs.GettingStarted.WordRam
 import Examples.Language.Factorial
 import Examples.Language.FactorialCompiled
@@ -47,14 +48,16 @@ git = "https://github.com/Vvauted/Complexity.git"
 rev = "<commit-or-release>"
 ```
 
-Choose a commit or release, then import `Complexity` or a focused module:
+Choose a commit or release, then import `Complexity` or a focused module.
+For a first source program with a parsed input and output, open
+[Expanding a run](GettingStarted/Resources.html).
 
 ```lean
-import Complexity.Computability.Ram.Verification.Refinement
+import Complexity.Program.ParsedResources
 import Complexity.Computability.Recurrence.Basic
 ```
 
-The first import is for program proofs; the second provides numerical recurrence lemmas
+The first import supports parsed programs. The second provides numerical recurrence lemmas
 without a RAM dependency. Examples are separate and build with `lake build Examples`.
 
 ## Write a high-level function

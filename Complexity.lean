@@ -664,6 +664,7 @@ import Complexity.Program.ParsedSpace
 import Complexity.Program.Space
 import Complexity.Program.TimeSpace
 import Complexity.Program.ParsedTimeSpace
+import Complexity.Program.ParsedResources
 import Complexity.Program.ExpectedTimeSpace
 import Complexity.Probability.ProbabilityMassFunction
 import Complexity.Language.Session.Space

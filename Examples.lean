@@ -8,8 +8,10 @@ import Examples.Language.ArrayIterationCompiled
 import Examples.Language.ArrayIterationReady
 import Examples.Language.Buffer
 import Examples.Language.BufferCompiled
+import Examples.Language.ExpandRun
 import Examples.Language.Factorial
 import Examples.Language.FactorialCompiled
+import Examples.Language.FrontendRegression
 import Examples.Language.Imports
 import Examples.Language.ImportsCompiled
 import Examples.Language.ImportsTraversalCompiled
@@ -20,6 +22,7 @@ import Examples.Language.LinkedListCompiled
 import Examples.Language.LinkedListComposition
 import Examples.Language.LinkedListFoldAllocation
 import Examples.Language.LinkedListViewsCompiled
+import Examples.Language.MeasuredIteration
 import Examples.Language.OptionalBuffer
 import Examples.Language.OptionalBufferCompiled
 import Examples.Language.Program
@@ -30,6 +33,7 @@ import Examples.Language.ScalarCompiled
 import Examples.Language.Scope
 import Examples.Language.ScopeCompiled
 import Examples.Language.ScopeCompiledWork
+import Examples.Language.SessionResources
 import Examples.Language.Splay.Amortized
 import Examples.Language.Splay.Compiled
 import Examples.Language.Splay.Correctness

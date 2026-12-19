@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity.Language.Session
 import Complexity.Language.Session.Refinement
 import Complexity.Language.Session.Prepared
+import Complexity.Language.Session.TimeSpace
 import Complexity.Program.SumOutput
 import Complexity.Computability.Ram.Compiler.Language.Session
 import Complexity.Computability.Ram.Compiler.Language.Session.Induction
@@ -115,6 +116,64 @@ These resource rules currently use a fixed admissible-request domain and an
 invariant closed under all those requests. They do not infer that a finite
 protocol continues to accept requests after its terminal state.
 
+## Reusing a heap prefix and a stack
+
+Import `Complexity.Language.Session.TimeSpace` for joint bounds. The worked
+example in `Examples/Language/SessionResources.lean` keeps an array across
+arbitrarily many indexed reads. Its initializer receives only the array.
+Each step reads one cell and returns its value and the retained view.
+The proof gives the requested replies in order, time proportional to one plus
+the number of requests, and physical space proportional to one plus the array
+length. Repeating an index never requires a new copy of the table or stack.
+
+For a similar proof, choose a heap prefix of `H` words, including address zero
+for the cursor. Keep the actual stack at the public `heapLimit`. You need
+`H ≤ heapLimit` and enough room in that prefix for every call, including
+temporary allocations that have disappeared by return.
+
+1. Use `session.capacityOverhead initDepth stepDepth` and
+   `session.capacity_of_le` to obtain both code and stack capacities from one
+   admitted width. For a time-derived width, first apply
+   `Complexity.Program.width_le_timeWidth`. The two depths still have to
+   suffice for their respective bodies.
+2. Start from `State.ofInput`. Its `arena.restrict_limit` proves the smaller
+   arena from a cursor bound, separation, and a base-address bound for empty
+   objects. The last stored word supplies the bound for every nonempty object.
+   Even an empty buffer needs a valid base under the heap representation.
+3. Launch the initializer and prove one step at an arbitrary retained state.
+   For a fixed-placement body, use `FunctionRealizable.execute_regions` with
+   the existing `FunctionCostBound`. It gives an unchanged cursor, a region
+   certificate and a bound on `outcome.result.steps`, including the outer call
+   and halt. Use `outcome.post` with the independent source contract to learn
+   the returned value and the effects on the heap. A fixed cursor permits writes.
+   For an allocating or scoped body, `ArenaExecutionCost.execute_regions`
+   retains the actual result, heap, final cursor and exact body count.
+   The two initialization instructions are already in that body count.
+   Apply `outcome.steps_eq` to recover the complete invocation count.
+4. Apply `Ram.LanguageCompiler.Session.SpaceRuns.exists_le_of_step` with a
+   request encoder, invariant, admissibility predicate, complete per-request
+   budget and reply observation. Supply the initializer's actual outcome and
+   show how each callback returns a reply and next state, preserves the
+   invariant at `State.ofExecution outcome`, and satisfies its observation
+   and budget. Both calls supply `outcome.InRegions H` directly. Argument
+   ranges, rootedness and the program's own preconditions remain explicit.
+
+The history theorem threads the smaller arena and unions actual accesses,
+starting with the initial cursor prefix. Its `List.Forall₂` conclusion pairs
+each request with its reply and return-time heap. The time bound adds the
+initializer's actual count to the sum of the request budgets, even when the
+list is empty. The space bound adds only the larger stack reservation to
+`H`, since both stack intervals start at the same address. The unused gap
+between heap and stack contributes no words.
+
+For a continuation, `SpaceRun.exists_le_of_step` accepts the previous
+footprint as its seed and returns address inclusion for further composition.
+The single-call certificate exposes `regions.arena` at the actual next entry
+and `regions.accesses` for the complete invocation. These fields can also be
+used directly when composing a loader with a callback. The list rule itself
+assumes a fixed admissible request domain and no intervening loader.
+Physical words include transient accesses and differ from peak live storage.
+
 ## Preparing current heap-backed inputs
 
 Heap-backed feedback cannot be supplied by a pure request encoder: its nodes
@@ -147,6 +206,15 @@ after each actual preparation. The state relation must be transported using
 the concrete preparation's frame; arbitrary invariants do not survive heap
 extension automatically. Its `run` and `runs` theorems reuse `modelRun` and
 source preparation totality, without a resource premise.
+
+If a protocol retains a loader cache, `StatefulPreparedSpaceRuns.card_le`
+bounds the footprint by the original seed cardinality plus the actual total
+instruction count. Supply the loader's corresponding one-preparation bound,
+for example `Buffer.PrepareReuse.SpaceRun.card_le` for reusable arrays.
+The theorem includes the initializer. Use `StatefulPreparedSpaceRun.card_le`
+for a continuation with its own incoming seed. This estimate can grow with
+the history length even when all addresses are reused. For tighter space
+bounds, prove address inclusion for both the loader and the callback.
 
 `PreparedTraceTimeO` and `PreparedTraceTimeOOn` constrain the same accepted
 prepared RAM trace, using public configuration width and global mathlib bounds.
