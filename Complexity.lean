@@ -196,7 +196,10 @@ import Complexity.Computability.Ram.Compiler.Language.Encoding
 import Complexity.Computability.Ram.Compiler.Language.Execution
 import Complexity.Computability.Ram.Compiler.Language.ExecutionCost
 import Complexity.Computability.Ram.Compiler.Language.ExecutionCost.Depth
+import Complexity.Computability.Ram.Compiler.Language.BufferAccess
+import Complexity.Computability.Ram.Compiler.Language.FunctionContract
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.FunctionPrice
 import Complexity.Computability.Ram.Compiler.Language.Heap
 import Complexity.Computability.Ram.Compiler.Language.Heap.Node
 import Complexity.Computability.Ram.Compiler.Language.Heap.NodeExecution
@@ -514,6 +517,7 @@ import Complexity.Language.Eval.Simp
 import Complexity.Language.Eval.Verification
 import Complexity.Language.Heap
 import Complexity.Language.Heap.Allocation
+import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
 import Complexity.Language.Heap.Prefix
 import Complexity.Language.Heap.Restriction
@@ -608,6 +612,7 @@ import Complexity.Language.Syntax.Types
 import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
 import Complexity.Language.Verification.Recursion
+import Complexity.Language.Verification.Entry
 import Complexity.Language.Verification.Tactic
 import Complexity.LinearAlgebra.Matrix.Update
 import Complexity.Program.ArrayFunction

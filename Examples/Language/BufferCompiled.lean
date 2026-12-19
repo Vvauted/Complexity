@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Buffer
+import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.CostExecution
 import Complexity.Computability.Ram.Compiler.Language.Tactic
 
@@ -47,9 +48,9 @@ theorem clipHead_realizable {w : Nat} (hw : 0 < w) (contents : Array Nat)
       ⟨observed, lengthFits, headFits, limitFits⟩
     first
     | omega
-    | exact ⟨contents[0], observed.read nonempty, headFits⟩
+    | buffer_access
     | rcases ‹_ = min _ _ ∧ _ = _› with ⟨_, rfl⟩
-      exact (observed.write_exists nonempty _).imp (fun _ written => written.1)
+      buffer_access
 
 /-- The bound is derived by the shared primitive, branch and return cost rules. -/
 theorem clamp_costBound :

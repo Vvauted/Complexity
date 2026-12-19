@@ -5,6 +5,8 @@ Authors: vvauted
 -/
 import ComplexityDocs.Verification.AffineEnvelope
 import ComplexityDocs.Verification.Automation
+import ComplexityDocs.Verification.BufferAccess
+import ComplexityDocs.Verification.CellUpdate
 import ComplexityDocs.Verification.Compilation
 import ComplexityDocs.Verification.CountedLocals
 import ComplexityDocs.Verification.Eligibility
@@ -12,6 +14,8 @@ import ComplexityDocs.Verification.ExpectedResources
 import ComplexityDocs.Verification.Footprint
 import ComplexityDocs.Verification.FrameAutomation
 import ComplexityDocs.Verification.FragmentCost
+import ComplexityDocs.Verification.FunctionContract
+import ComplexityDocs.Verification.FunctionPrice
 import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
 import ComplexityDocs.Verification.LoopBudgets
@@ -49,6 +53,10 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Infer uniform fragment costs](ComplexityDocs/Verification/FragmentCost.html)
 - [Check word width for scalar inputs](ComplexityDocs/Verification/ScalarFootprint.html)
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
+- [Describe conditional writes and aliases](ComplexityDocs/Verification/CellUpdate.html)
+- [Check a read or write](ComplexityDocs/Verification/BufferAccess.html)
+- [Reuse the price of a function call](ComplexityDocs/Verification/FunctionPrice.html)
+- [Combine source and machine contracts](ComplexityDocs/Verification/FunctionContract.html)
 - [Bound physical addresses](ComplexityDocs/Verification/Footprint.html)
 
 ## Source-level proofs
