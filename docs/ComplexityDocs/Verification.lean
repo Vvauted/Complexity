@@ -15,6 +15,7 @@ import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.BinarySplit
 import ComplexityDocs.Verification.BufferAccess
 import ComplexityDocs.Verification.CallSeries
+import ComplexityDocs.Verification.ArenaSeries
 import ComplexityDocs.Verification.CellUpdate
 import ComplexityDocs.Verification.Compilation
 import ComplexityDocs.Verification.CountedLocals
@@ -132,6 +133,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Price calls alongside direct accesses](ComplexityDocs/Verification/FragmentCalls.html)
 - [Exchange two cells through overlapping views](ComplexityDocs/Verification/ExchangeViews.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
+- [Compose preloaded calls with changing arena state](ComplexityDocs/Verification/ArenaSeries.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
 - [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)
 - [Share stack slots between calls](ComplexityDocs/Verification/ArenaDepth.html)

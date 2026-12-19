@@ -114,6 +114,9 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Execution
 import Complexity.Computability.Ram.Compiler.Language.Arena.ExecutionCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Frame
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.Arena.Series
+import Complexity.Computability.Ram.Compiler.Language.Arena.Series.Amortized
+import Complexity.Computability.Ram.Compiler.Language.Arena.Series.Space
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources.Call

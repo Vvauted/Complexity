@@ -100,3 +100,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 30. Reuse callee observations and preserve measured call boundaries](R30.md)
 * [Round 31. Reduce lexical bindings before carrying them forward](R31.md)
 * [Round 32. Carry frames between measured calls](R32.md)
+* [Round 33. Compose actual arena calls with amortized time and cumulative space](R33.md)
