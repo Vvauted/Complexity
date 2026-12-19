@@ -17,8 +17,9 @@ import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
 Import `Complexity.Computability.Ram.Compiler.Language.ArgumentTactic` to
 build or reuse the `arguments` field of a launch. In this example the caller
 passes two views and an index. The helper receives one view and two numbers.
-Use a generated `_args` tuple or a visible chain of `Env.cons` bindings.
-An abstract environment alone cannot identify which value a bound belongs to.
+To construct a range proof, use a generated `_args` tuple or a visible
+chain of `Env.cons` bindings. To consume one, the parameter types also
+suffice. An abstract environment yields ranges for its own projections.
 -/
 
 namespace ComplexityDocs.Verification.Arguments
@@ -127,5 +128,24 @@ example (launch : FunctionLaunch Transfer.program Transfer.putId 0 limit placeme
     fail_if_success solve | clear bad; ram_arguments using launch.arguments
     ram_arguments using bad
   exact Nat.lt_irrefl _ impossible
+
+/-!
+## Parameters behind a cast
+
+At a registered entry point, `ram_arguments using p.args_fit admitted`
+makes the initial parameter ranges available before the first call.
+The tactic projects a known signature even when the environment is
+abstract. It cannot justify a separate scalar without a link to the
+arguments. For a two-call example see `Examples.Language.StagedResources`.
+-/
+
+example (args : Env [.nat, .nat]) (initial : EnvFits w args) :
+    args.tail.head < 2 ^ w ∧ args.head < 2 ^ w := by
+  ram_arguments using initial
+
+example (args : Env [.nat, .nat]) (initial : EnvFits w args) (extra : Nat)
+    (fits : extra < 2 ^ w) : extra < 2 ^ w ∧ args.head < 2 ^ w := by
+  fail_if_success solve | clear fits; ram_arguments using initial
+  ram_arguments using initial
 
 end ComplexityDocs.Verification.Arguments

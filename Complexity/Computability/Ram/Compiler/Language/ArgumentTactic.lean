@@ -13,7 +13,8 @@ import Lean.Elab.Tactic
 arguments. `ram_arguments using launch.arguments` uses such a proof to
 establish individual ranges or conjunctions, in any order. A buffer contributes
 its length. Heap validity, separation and bounds on computed values require
-their own evidence.
+their own evidence. A registered program can supply `p.args_fit admitted`
+even when its parameter environment is hidden by a signature cast.
 -/
 
 namespace Ram.LanguageCompiler.ArgumentTactic
@@ -23,14 +24,30 @@ open Lean Meta Elab Tactic
 /-- A launch indexes the environment by a lookup in the signature table.
 Recover the definitionally equal parameter list from the actual tuple so the
 structural lemmas match without unfolding the table or the program. -/
-private def exposeArguments (type : Lean.Expr) : MetaM Lean.Expr := do
+private def exposeArguments? (type : Lean.Expr) : MetaM (Option Lean.Expr) := do
   let_expr EnvFits _ w args := type |
     throwError "expected EnvFits evidence, got{indentExpr type}"
   let args ← withReducible (whnf args)
   unless args.isAppOf ``Complexity.Language.Env.cons ||
       args.isConstOf ``Complexity.Language.Env.empty do
-    throwError "expected a generated argument tuple or explicit environment, got{indentExpr args}"
-  mkAppM ``EnvFits #[w, args]
+    return none
+  return some (← mkAppM ``EnvFits #[w, args])
+
+/-- If the argument values are behind a cast, use the signature to
+project their ranges instead. This does not unfold the values or the heap. -/
+private theorem firstRange {τ : Complexity.Language.Ty} {Γ} {w : Nat}
+    {env : Complexity.Language.Env (τ :: Γ)} (h : EnvFits w env) :
+    ValueFits w env.head := h .here
+
+private partial def projectRanges (params proof : Lean.Expr) : MetaM Lean.Expr := do
+  checkSystem "ram_arguments"
+  let params ← whnf params
+  if params.isAppOf ``List.nil then return mkConst ``True.intro
+  let_expr List.cons _ _ rest := params |
+    throwError "could not determine the parameter list for ram_arguments"
+  let head ← mkAppM ``firstRange #[proof]
+  let tail ← projectRanges rest (← mkAppM ``EnvFits.tail #[proof])
+  mkAppM ``And.intro #[head, tail]
 
 private def decompose (loc : Option (TSyntax ``Lean.Parser.Tactic.location)) : TacticM Unit := do
   evalTactic (← `(tactic|
@@ -61,7 +78,14 @@ elab_rules : tactic
         -- Keep the implicit type of the first variable lookup unapplied.
         let expected ← Term.elabTerm (← `(EnvFits _ _)) none
         let proof ← Term.elabTermEnsuringType evidence expected
-        let type ← exposeArguments (← instantiateMVars expected)
+        let expected ← instantiateMVars expected
+        let (type, proof) ← match ← exposeArguments? expected with
+          | some type => pure (type, proof)
+          | none =>
+            let_expr EnvFits params _ _ := expected |
+              throwError "expected an EnvFits proof"
+            let ranges ← projectRanges params proof
+            pure (← inferType ranges, ranges)
         let goal ← (← getMainGoal).assert name type proof
         let (_, goal) ← goal.intro name
         replaceMainGoal [goal]
@@ -70,7 +94,9 @@ elab_rules : tactic
       splitRanges h
     else
       liftMetaTactic1 fun goal => do
-        let type ← exposeArguments (← instantiateMVars (← goal.getType))
+        let target ← instantiateMVars (← goal.getType)
+        let some type ← exposeArguments? target |
+          throwError "expected a generated argument tuple or explicit environment, got{indentExpr target}"
         goal.replaceTargetDefEq type
       decompose none
     unless (← getUnsolvedGoals).isEmpty do

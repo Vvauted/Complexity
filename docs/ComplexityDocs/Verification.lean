@@ -61,6 +61,8 @@ import ComplexityDocs.Verification.ReturnStep
 import ComplexityDocs.Verification.Headroom
 import ComplexityDocs.Verification.FixedCall
 import ComplexityDocs.Verification.ImportedBudget
+import ComplexityDocs.Verification.FixedContract
+import ComplexityDocs.Verification.WordHeadroom
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
@@ -95,6 +97,8 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Prove headroom for input arithmetic](ComplexityDocs/Verification/Headroom.html)
 - [Use a fixed-placement callee](ComplexityDocs/Verification/FixedCall.html)
 - [Infer charges for imported calls](ComplexityDocs/Verification/ImportedBudget.html)
+- [Reuse a fixed-placement contract](ComplexityDocs/Verification/FixedContract.html)
+- [Bound later reads by a cap in the original input](ComplexityDocs/Verification/WordHeadroom.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
 - [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)

@@ -28,6 +28,43 @@ example (cost : Nat → Nat) (h : ∀ n, cost n ≤ 3 * n ^ 2 + 4) :
     have major := h k
 
 /-!
+## Exact prices
+
+When the price is already affine, `rw` can close the inequality by
+reflexivity. Both coefficients must still be determined. Here the slope
+and the price at the empty input are available before introducing `x`.
+-/
+
+example (price : Array Nat → Nat) (slope : Nat)
+    (affine : ∀ xs, price xs = slope * xs.size + price #[]) :
+    ∃ a b : Nat, ∀ x : Array Nat × Nat, True → price x.1 ≤ a * x.1.size + b := by
+  program_envelope =>
+    intro x _
+    rw [affine]
+
+/-!
+Leave at most one inequality for the search. An exact proof may use
+outer parameters, but cannot choose a different slope for each input.
+-/
+
+example : ∃ a b : Nat, ∀ n : Nat, 3 * n + 4 ≤ a * n + b := by
+  fail_if_success
+    program_envelope =>
+      intro n
+      by_cases h : n = 0
+  program_envelope =>
+    intro n
+    exact Nat.le_refl (3 * n + 4)
+
+example : True := by
+  fail_if_success
+    have : ∃ a b : Nat, ∀ n k : Nat, k * n + 4 ≤ a * n + b := by
+      program_envelope =>
+        intro n k
+        exact Nat.le_refl (k * n + 4)
+  trivial
+
+/-!
 ## A second comparison inside a sum
 
 The first estimate leaves a linear term. The second comparison pays for
@@ -104,5 +141,12 @@ to zero, give the witnesses directly.
 example : ∃ a _b : Nat, ∀ n : Nat, n ≤ a * n + 0 := by
   fail_if_success program_envelope
   exact ⟨1, 0, fun n => by simp⟩
+
+example : ∃ a _b : Nat, ∀ n : Nat, 3 * n + 0 ≤ a * n + 0 := by
+  fail_if_success
+    program_envelope =>
+      intro n
+      exact Nat.le_refl (3 * n + 0)
+  exact ⟨3, 0, fun _ => Nat.le_refl _⟩
 
 end ComplexityDocs.Verification.AffineEnvelope

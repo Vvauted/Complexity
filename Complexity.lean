@@ -142,6 +142,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCallSeq
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedContract
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredAllocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredNode
@@ -281,6 +282,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.ReservedBases
 import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 import Complexity.Computability.Ram.Compiler.Language.Program.Headroom
+import Complexity.Computability.Ram.Compiler.Language.Program.WordHeadroom
 import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Time
 import Complexity.Computability.Ram.Compiler.Language.Program.Wrapper

@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.MapProgram
+import Examples.Language.MapContract
 import Examples.Language.TraversalPrice
+import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 import Complexity.Computability.Ram.Compiler.Language.Program.Headroom
-import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 
 /-!
 # Return the mutated array of an imported operation
@@ -30,11 +31,8 @@ private abbrev mapCharge (a : Array Nat) : {bound : Nat //
   intro limit w admitted
   have positive := ArrayFunction.width_pos (width_base admitted)
   have loaded := arrayPrefix_contents a limit
-  have size : a.size < 2 ^ w := (arrayPrefix_ranges admitted).1
-  have word : limit < 2 ^ w := RamInput.fits (a, limit) w (width_base admitted) (.there .here)
-  arena_invoke_fixed using
-    (boundedMap_realizable positive a (arrayPrefix_succ_lt admitted)),
-    (boundedMap_total_frame a), (boundedMap_costBound a)
+  ram_arguments using mapProgram.args_fit admitted
+  arena_invoke_fixed contract (mapContract positive a (arrayPrefix_succ_lt admitted))
     via Mapped.imports.Implementation.embedding
   intro value heap post fits
   arena_return_step⟩
@@ -67,7 +65,9 @@ theorem mapResources :
       (fun x => x.1.size) (fun x => x.1.size) := by
   apply TimeSpaceOParsed.of_input_space mapFootprint
   · exact fun x _ => arrayPrefix_size_le_words x.1 x.2
-  · exact ⟨mapSlope, mapPrice #[], fun x _ => (mapPrice_affine x.1).le⟩
+  · program_envelope =>
+      intro x _
+      rw [mapPrice_affine]
   · program_envelope =>
       rintro ⟨a, cap⟩ _
       rw [arrayPrefix_cursor]

@@ -65,6 +65,10 @@ import Examples.Language.TraversalCompositionCompiled
 import Examples.Language.TraversalPrice
 import Examples.Language.MapProgram
 import Examples.Language.MapResources
+import Examples.Language.MapContract
+import Examples.Language.DisjointSteps
+import Examples.Language.StagedMap
+import Examples.Language.StagedResources
 import Examples.Language.Trim
 import Examples.Language.TrimResources
 import Examples.Ram.AmortizedClear

@@ -55,3 +55,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 11. Carry existing evidence through source proofs and publication](R11.md)
 * [Round 12. From checked function budgets to public resource bounds](R12.md)
 * [Round 13. Reuse a priced imported mutator and observe its final heap](R13.md)
+* [Round 14. Chain calls on updated and disjoint views](R14.md)

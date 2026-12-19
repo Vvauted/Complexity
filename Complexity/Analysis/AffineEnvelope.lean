@@ -14,7 +14,8 @@ The size can itself be nonlinear. Sums, maxima, subtraction, division
 and scaling by parameters in scope are assembled with checked lemmas.
 
 Use `program_envelope => ...` to introduce the inputs, rewrite the cost
-or specialize comparisons with `have`. Each branch can use up to two
+or specialize comparisons with `have`. Preparation may also close the
+goal if it determines both uniform coefficients. Each branch can use up to two
 local inequalities. All bounds must hold even at size zero.
 -/
 
@@ -142,8 +143,9 @@ private def fit (prepare : TSyntax `tactic) : TacticM Unit := focus do
   let (b, inner) ← witness rest
   replaceMainGoal [inner]
   evalTactic prepare
-  let [goal] ← getUnsolvedGoals | throwError "prepare a single inequality for program_envelope"
-  goal.withContext do
+  match ← getUnsolvedGoals with
+  | [] => pure () -- For example, `rw` can finish by reflexivity.
+  | [goal] => goal.withContext do
     let target ← instantiateMVars (← goal.getType)
     let_expr Nat.le cost rhs := ← expose target | throwError "expected a natural inequality"
     let_expr Nat.add linear _ := ← expose rhs | throwError "expected a * size + b"
@@ -158,10 +160,13 @@ private def fit (prepare : TSyntax `tactic) : TacticM Unit := focus do
       withReducibleAndInstances search <|> search
     unless ← isDefEq (← inferType proof) target do
       throwError "the derived bound does not match {target}"
-    unless uniform outer (← instantiateMVars a) && uniform outer (← instantiateMVars b) do
-      throwError "could not infer both uniform coefficients in a * size + b"
     goal.assign proof
-  replaceMainGoal []
+  | _ => throwError "prepare a single inequality for program_envelope"
+  unless uniform outer (← instantiateMVars a) && uniform outer (← instantiateMVars b) do
+    throwError "could not infer both uniform coefficients in a * size + b"
+  if (← instantiateMVars (mkMVar inner)).hasExprMVar then
+    throwError "unfinished proof in program_envelope"
+  setGoals []
 
 elab "program_envelope" : tactic => do fit (← `(tactic| intros))
 elab "program_envelope" " => " body:tacticSeq : tactic => do
