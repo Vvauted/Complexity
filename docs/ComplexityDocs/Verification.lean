@@ -82,6 +82,7 @@ import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
 import ComplexityDocs.Verification.Sessions
 import ComplexityDocs.Verification.Source
+import ComplexityDocs.Verification.ComputedArguments
 import ComplexityDocs.Verification.Space
 import ComplexityDocs.Verification.State
 import ComplexityDocs.Verification.Temporary
@@ -171,6 +172,7 @@ Lean equations; mutation uses contracts about mathematical contents and the actu
 Both views describe the same declared implementation.
 
 - [Source semantics and proof views](ComplexityDocs/Verification/Source.html)
+- [Pass computed arguments to helpers](ComplexityDocs/Verification/ComputedArguments.html)
 - [Reuse a raw correctness proof with decoders](ComplexityDocs/Verification/ParsedCorrect.html)
 - [Select a function contract by input](ComplexityDocs/Verification/IndexedTotal.html)
 - [Programs over input and output sequences](ComplexityDocs/Verification/ParsedPrograms.html)

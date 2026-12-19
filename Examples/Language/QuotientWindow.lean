@@ -4,10 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Computability.Ram.Compiler.Language.Program.StaticBudget
-import Complexity.Language.Verification.Entry
-import Complexity.Program.IndexedTotal
 import Complexity.Program.Syntax
-import Std.Tactic.Do
 
 /-!
 # Hour within a repeating 24-hour window
@@ -19,41 +16,27 @@ elapsed time to zero. Each complete day resets the hour to zero.
 namespace Complexity.Language.Examples.QuotientWindow
 
 open Ram.LanguageCompiler
-open scoped Std.Do Part.TotalCorrectness
 
 source_program Ops where
-  def hours (start : Nat) (now : Nat) : Nat := do
-    let elapsed := now - start
-    return elapsed / 60
+  def hours (minutes : Nat) : Nat := do
+    return minutes / 60
 
   def hour (start : Nat) (now : Nat) : Nat := do
-    let whole ← hours start now
+    let elapsed := now - start
+    let whole ← hours elapsed
     return whole % 24
 
 /-- Only complete hours count. -/
 theorem hours_total :
-    Ops.hours_contract (fun _ _ _ => True)
-      (fun start now _ v _ => v = (now - start) / 60) := by
-  apply (Ops.hours_total_iff _ _).mpr
-  intro start now h _
-  apply eval_of_triple
-  rw [Ops.hours_eq]
-  mvcgen
+    Ops.hours_contract (fun _ _ => True)
+      (fun minutes _ v _ => v = minutes / 60) :=
+  FunctionTotal.consequence Ops.hours_total (fun _ _ h => h) (fun _ _ _ _ _ h => h.1)
 
 /-- Reduce the helper's result modulo one day. -/
 theorem hour_total :
     Ops.hour_contract (fun _ _ _ => True)
-      (fun start now _ v _ => v = (now - start) / 60 % 24) := by
-  apply (Ops.hour_total_iff _ _).mpr
-  intro start now h _
-  apply eval_of_triple
-  have whole := Ops.hours_spec hours_total
-  rw [Ops.hour_eq]
-  mvcgen [whole]
-  simp only [true_and]
-  intro v finish result
-  subst v
-  mvcgen
+      (fun start now _ v _ => v = (now - start) / 60 % 24) :=
+  FunctionTotal.consequence Ops.hour_total (fun _ _ h => h) (fun _ _ _ _ _ h => h.1)
 
 /-- Input order is start time followed by observation time, both in minutes. -/
 def hourProgram : Complexity.Program (Nat × Nat) Nat := program% Ops.hour
@@ -62,11 +45,7 @@ def hourProgram : Complexity.Program (Nat × Nat) Nat := program% Ops.hour
 theorem hourProgram_correct :
     hourProgram.Correct (fun _ => True)
       (fun x v => v = (x.2 - x.1) / 60 % 24) := by
-  refine Complexity.Program.Correct.of_functionTotalAt (fun _ => hour_total) ?_ ?_
-  · intro _ _ _
-    trivial
-  · intro _ _ v _ result
-    exact ⟨v, rfl, result⟩
+  program_correct Ops.hour using (fun _ _ => rfl)
 
 /-- Times at or before the start give hour zero. -/
 theorem hourProgram_of_le {start now : Nat} (h : now ≤ start) :

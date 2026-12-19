@@ -188,7 +188,7 @@ partial def exactTrace (trace : Array Trace) (returnedValue : Value)
         ExceptT.bind, ExceptT.bindCont, ExceptT.pure, ExceptT.mk, ExceptT.run,
         StateT.bind, StateT.pure, StateT.map, Part.bind_some, Part.map_some,
         $executionRules,*] at $executed:ident))
-    tactics := tactics.push (← `(tactic| rw [$executed:ident]))
+    tactics := tactics.push (← rewriteCallExecution executed)
     tactics := tactics.push (← normalizeAction)
     let model ← result.requireModel
     let value ← encodedValue result.type model.model

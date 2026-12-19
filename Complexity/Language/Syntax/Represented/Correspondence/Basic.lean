@@ -35,6 +35,12 @@ private theorem state_pure_bind {α β : Type} (value : α) (next : α → State
     StateT.bind (StateT.pure value) next = next value :=
   pure_bind value next
 
+/-- Consume the checked execution of the selected call. The model uses
+typeclass notation where the lowered action names primitives directly.
+Instance transparency reconciles the two without unfolding user functions. -/
+def rewriteCallExecution (executed : Ident) : TermElabM (TSyntax `tactic) :=
+  `(tactic| rw (transparency := .instances) [$executed:ident])
+
 def normalizeAction : TermElabM (TSyntax `tactic) :=
   `(tactic| simp (config := { failIfUnchanged := false }) only
     [Id.run, Id.instMonad, Bind.bind, Pure.pure, Functor.map,

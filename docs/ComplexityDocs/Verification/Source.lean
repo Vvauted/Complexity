@@ -60,6 +60,11 @@ branches when their result has a heap-independent encoding. A general mutable
 contract need not promise an unchanged heap, and a missing exact equation does
 not reject its source program.
 
+The [computed argument guide](ComplexityDocs/Verification/ComputedArguments.html)
+passes a difference directly to a helper. A local binding for the
+same expression is also supported. The generated equation consumes the
+call at its actual arguments and current heap.
+
 Fully modeled `if`/`Option` branches may mix local return and continuation,
 including nested choices inside a typed local `do` value block. Their summary
 retains the selected payload and current state; following statements run only
