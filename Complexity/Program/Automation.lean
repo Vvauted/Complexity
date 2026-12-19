@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Program.ParsedResources
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
+import Complexity.Computability.Ram.Compiler.Language.LocalsTactic
 import Complexity.Computability.Ram.Compiler.Language.Program.MeasuredFootprint
+import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
 import Complexity.Language.Heap.Automation

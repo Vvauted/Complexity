@@ -5,9 +5,11 @@ Authors: vvauted
 -/
 import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.Compilation
+import ComplexityDocs.Verification.CountedLocals
 import ComplexityDocs.Verification.ExpectedResources
 import ComplexityDocs.Verification.Footprint
 import ComplexityDocs.Verification.FrameAutomation
+import ComplexityDocs.Verification.FragmentCost
 import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
 import ComplexityDocs.Verification.LoopBudgets
@@ -19,6 +21,7 @@ import ComplexityDocs.Verification.Ram.Models
 import ComplexityDocs.Verification.RegisteredCalls
 import ComplexityDocs.Verification.Representations
 import ComplexityDocs.Verification.ReusableInputs
+import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.Sessions
 import ComplexityDocs.Verification.Source
 import ComplexityDocs.Verification.Space
@@ -37,6 +40,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Register operation certificates](ComplexityDocs/Verification/RegisteredCalls.html)
 - [Compare growth rates](ComplexityDocs/Verification/Growth.html)
 - [Sum loop costs and bound the heap independently](ComplexityDocs/Verification/LoopBudgets.html)
+- [Track local tuples by iteration](ComplexityDocs/Verification/CountedLocals.html)
+- [Infer uniform fragment costs](ComplexityDocs/Verification/FragmentCost.html)
+- [Check word width for scalar inputs](ComplexityDocs/Verification/ScalarFootprint.html)
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
 - [Bound physical addresses](ComplexityDocs/Verification/Footprint.html)
 

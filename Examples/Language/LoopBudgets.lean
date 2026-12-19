@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Program.ParsedResources
-import Complexity.Computability.Ram.Compiler.Language.Program.MeasuredFootprint
-import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
+import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.LocalsTactic
 
 /-!
@@ -51,61 +52,48 @@ theorem correct : count.CorrectParsed some some (fun _ => True) (fun n r => r = 
 
 open Visits.count_loop1 StmtCostBound
 
-private def testCost : { bound : Nat // ∀ w limit depth state,
-    StmtArenaCostBound Visits.program w limit depth Guard state bound } := by
-  ram_source_arena_cost
+private def testCost := fragment_cost% Visits.program Guard
+private def workCost := fragment_cost% Visits.program Body
 
-private def workCost : { bound : Nat // ∀ w limit depth state,
-    StmtArenaCostBound Visits.program w limit depth Body state bound } := by
-  ram_source_arena_cost
-
-private def running (n i : Nat) (locals : Locals) (_ : Heap) (cursor : Nat) : Prop :=
-  locals = (i, i, n, ()) ∧ cursor = 1
+private def atRound (n i : Nat) : Locals := (i, i, n, ())
 
 private theorem loop {w n : Nat} (heap : Heap) (fits : n < 2 ^ w) :
     ArenaMeasured Visits.program w 1 0 Code
-      (fun finish control finalCursor steps =>
-        (control = .normal ∧ running n n (View finish.locals) finish.heap finalCursor) ∧
+      (fun finish control c steps =>
+        (control = .normal ∧ View finish.locals = atRound n n ∧ c = 1) ∧
         steps ≤ whileSumBound (fun _ => testCost.val) (fun _ => workCost.val) 0 n)
-      ⟨View.symm (0, 0, n, ()), heap⟩ 1 := by
-  refine ArenaMeasured.while_count_sum View n (running n)
-    (fun _ => testCost.val) (fun _ => workCost.val) ?_ ?_ (Nat.zero_le n) ?_
-  · rintro i _ _ _ within ⟨rfl, rfl⟩
-    refine ArenaMeasured.with_bound ?_ (testCost.property w 1 0 _)
+      ⟨View.symm (atRound n 0), heap⟩ 1 := by
+  refine ArenaMeasured.while_count_locals View n (atRound n)
+    (fun _ => testCost.val) (fun _ => workCost.val) ?_ ?_ (Nat.zero_le n)
+  · intro i h _ within
+    refine testCost.with_bound ?_
+    unfold atRound
     ram_source_locals Visits.count_loop1
     ram_source_arena_step
     all_goals first | exact ⟨rfl, rfl⟩ | omega | split <;> omega
-  · rintro i _ _ _ active ⟨rfl, rfl⟩
-    refine ArenaMeasured.with_bound ?_ (workCost.property w 1 0 _)
+  · intro i h _ active
+    refine workCost.with_bound ?_
+    unfold atRound
     ram_source_locals Visits.count_loop1
     ram_source_arena_step
     all_goals first | exact ⟨rfl, rfl⟩ | omega
-  · rw [Equiv.apply_symm_apply]
-    exact ⟨rfl, rfl⟩
 
 /-- A loose constant covers the bindings and final return outside the loop. -/
 private def budget (n : Nat) := whileLinearBound testCost.val workCost.val n + 100
 
 private theorem measured : count.FootprintBound 0 0 budget (fun _ => 1) := by
-  intro n _ w admitted
-  have base := Program.width_base admitted
-  have fits : n < 2 ^ w := RamInput.fits n w base .here
-  have input := RamInput.arena n w base
-  refine ⟨input.cursor_le, ?_, ?_⟩
-  · exact ⟨HeapRep.empty _ _ _, input.cursor_pos, Nat.le_refl 1,
-      input.cursor_le.trans_lt input.limit_lt, input.cursor_eq, input.storedReserved⟩
-  · have rounds := loop (Input.heap n) fits
-    change ArenaMeasured Visits.program w 1 0 Visits.countBody _ ⟨Visits.count_args n, _⟩ 1
-    ram_source_arena_step
-    refine rounds.mono_post ?_
-    rintro ⟨locals, finalHeap⟩ _ _ steps ⟨⟨rfl, finalLocals, rfl⟩, paid⟩
-    change View locals = _ at finalLocals
-    rw [← View.symm_apply_apply locals, finalLocals]
-    ram_source_locals Visits.count_loop1
-    ram_source_arena_step
-    rw [whileSumBound_const, Nat.sub_zero] at paid
-    simp only [budget, primCodeSize, fieldCount]
-    omega
+  apply FootprintBound.of_nat
+  intro n w _ fits
+  change ArenaMeasured Visits.program w 1 0 Visits.countBody _ ⟨Visits.count_args n, _⟩ 1
+  ram_source_arena_step
+  refine (loop (Input.heap n) fits).continue_locals ?_
+  intro finalHeap steps paid
+  unfold atRound
+  ram_source_locals Visits.count_loop1
+  ram_source_arena_step
+  rw [whileSumBound_const, Nat.sub_zero] at paid
+  simp only [budget, primCodeSize, fieldCount]
+  omega
 
 /-- Linear time and constant physical space on the same implementation. -/
 theorem resources :

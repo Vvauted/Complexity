@@ -15,6 +15,15 @@ import Complexity.Computability.Ram.Compiler.Language.Program.Input
 
 [Counting visits](##Examples.Language.LoopBudgets) proves a whole scalar
 program correct and derives linear time and constant physical space.
+[Counting pairs](##Examples.Language.NestedVisits) gives the inner range
+a different cost at each outer index. Its proof uses the same partial
+sum for the mathematical result and the intermediate word range.
+
+For scalar programs, start with [the input width](ComplexityDocs/Verification/ScalarFootprint.html).
+If the index determines all locals and the cursor remains fixed, use
+[the local tuple rule](ComplexityDocs/Verification/CountedLocals.html).
+[Fragment costs](ComplexityDocs/Verification/FragmentCost.html) can supply
+uniform guard and straight-line body prices.
 
 For a counted loop with the same upper bound on every round, use
 `ArenaMeasured.while_count`. When the inner loop visits a different number of
