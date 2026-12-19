@@ -78,6 +78,8 @@ the required imports and how to handle remaining goals.
 | Use tree-dependent time and depth | `ram_source_ranges`, `FunctionLaunch.execute_le_of_rangePreserving` | [Tree operations](Examples/Language/Splay/Compiled.lean) |
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |
 | Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |
+| Reuse scratch memory on early returns | `arena_ready`, `ArenaReady.localReturn` | [Nested scopes](Examples/Language/ScopeCompiledWork.lean) |
+| Keep a source result and final arena cursor | `FunctionArenaLaunch.execute_total` | [Retained buffer](Examples/Language/ScopeCompiled.lean) |
 | Keep state between requests | `Session` | [Table service](Examples/Language/SessionResources.lean) |
 | Analyze a numerical recurrence without importing the compiler | `Complexity.Computability.Recurrence.Basic` | [Complexity guide](docs/ComplexityDocs/Complexity.lean) |
 

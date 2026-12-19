@@ -96,6 +96,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Allocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.Basic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.CallSequence
+import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.CostBound
 import Complexity.Computability.Ram.Compiler.Language.Arena.CostBound.Allocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.CostBound.Buffer
@@ -113,6 +114,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Execution
 import Complexity.Computability.Ram.Compiler.Language.Arena.ExecutionCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Frame
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources.Finite
@@ -141,6 +143,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.ProgramExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.FixedHeap
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.ReadOnly
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Restriction
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Basic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Binding
@@ -153,6 +156,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Node
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Primitive
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Scope
 import Complexity.Computability.Ram.Compiler.Language.Arena.Tactic
+import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 import Complexity.Computability.Ram.Compiler.Language.Arena.Verification
 import Complexity.Computability.Ram.Compiler.Language.Block
 import Complexity.Computability.Ram.Compiler.Language.Buffer.Copy.AppendCost

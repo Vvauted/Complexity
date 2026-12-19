@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Scope
-import Complexity.Computability.Ram.Compiler.Language.Arena.Realization
+import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
+import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 
 /-!
 # Resource readiness of the actual scratch worker
@@ -34,34 +36,12 @@ theorem inner_ready (locals : Implementation.Source.work_scope2.Locals) (heap : 
       finish control)
     (successful : control.Satisfies (fun _ => True) (fun _ _ => True) finish) :
     ArenaReady execution w limit depth cursor cursor := by
-  apply ArenaReady.scope_of_exec execution successful
-  intro after outcome body success
-  cases body with
-  | alloc body =>
-      cases body with
-      | skip =>
-          exact ⟨_, .alloc (Nat.two_pow_pos w) capacity (.skip _)⟩
-
-private theorem inner_exec (locals : Implementation.Source.work_scope2.Locals) (heap : Heap)
-    (rooted : (Implementation.Source.work_scope2.View.symm locals).Rooted heap) :
-    Exec Implementation.Source.program Implementation.Source.work_scope2.Code
-      ⟨Implementation.Source.work_scope2.View.symm locals, heap⟩
-      ⟨Implementation.Source.work_scope2.View.symm locals, heap⟩ .normal := by
-  have body : Exec Implementation.Source.program Implementation.Source.work_scope2.Body
-      ⟨Implementation.Source.work_scope2.View.symm locals, heap⟩
-      ⟨Implementation.Source.work_scope2.View.symm locals,
-        (heap.alloc (τ := .nat) (Implementation.Source.work_scope2.visible locals).2.2.1 0).2⟩
-      .normal := .alloc (.skip _)
-  have safe : ScopeSafe heap
-      ⟨Implementation.Source.work_scope2.View.symm locals,
-        (heap.alloc (τ := .nat) (Implementation.Source.work_scope2.visible locals).2.2.1 0).2⟩
-      (.normal : Control .unit) := ⟨rooted, trivial⟩
-  simpa only [Heap.take_alloc_self] using Exec.scope body safe
+  exact ArenaReady.temporary_of_exec execution successful (Nat.two_pow_pos w) capacity
 
 private theorem outer_ready (out : Buffer .nat) (n value : Nat) (heap : Heap)
     {w limit depth cursor : Nat} (hw : 0 < w)
     {finish : State _} {control : Control .unit}
-    (outRooted : out.Rooted heap) (outFits : out.length < 2 ^ w)
+    (outFits : out.length < 2 ^ w)
     (nFits : n < 2 ^ w) (valueFits : value < 2 ^ w)
     (capacity : cursor + 2 * n ≤ limit)
     (execution : Exec Implementation.Source.program Implementation.Source.work_scope1.Code
@@ -71,98 +51,17 @@ private theorem outer_ready (out : Buffer .nat) (n value : Nat) (heap : Heap)
     (successful : control.Satisfies (fun _ => True) (fun _ _ => True) finish) :
     ArenaReady execution w limit depth cursor cursor := by
   have zeroFits : 0 < 2 ^ w := Nat.two_pow_pos w
-  have oneFits : 1 < 2 ^ w := Nat.one_lt_two_pow (Nat.ne_of_gt hw)
   have outerCapacity : cursor + n ≤ limit := by omega
   have innerCapacity : cursor + n + n ≤ limit := by omega
-  have nested := inner_exec
-    (Implementation.Source.work_scope2.entry ((heap.alloc (τ := .nat) n value).1,
-      out, n, value, ())) (heap.alloc (τ := .nat) n value).2 (by
-        simp only [Implementation.Source.work_scope2.entry,
-          Implementation.Source.work_scope2.view_symm_apply,
-          Env.Rooted.cons_iff, Env.Rooted.empty, ValueRooted,
-          heap.alloc_rooted (τ := .nat) n value, outRooted.alloc (τ := .nat) n value,
-          and_self])
   apply ArenaReady.scope_of_exec execution successful
-  intro after outcome outer successful
-  cases outer with
-  | alloc continuation =>
-      refine ⟨cursor + n, .alloc (body := continuation) valueFits outerCapacity ?_⟩
-      cases continuation with
-      | seqNormal inner rest =>
-          have innerExecution := inner
-          cases inner with
-          | letPrim scopedCommit =>
-              have scopedCommitExecution := scopedCommit
-              cases scopedCommit with
-              | seqNormal scopedExecution commit =>
-                  have commitExecution := commit
-                  obtain ⟨same, _⟩ := scopedExecution.deterministic nested
-                  cases same
-                  cases commit with
-                  | matchNone selected skipped =>
-                      cases skipped
-                      have innerReady : ArenaReady innerExecution w limit depth
-                          (cursor + n) (cursor + n) := by
-                        apply ArenaReady.letPrim (body := scopedCommitExecution) trivial
-                        apply ArenaReady.seqNormal (head := scopedExecution)
-                          (tail := commitExecution) (middleCursor := cursor + n)
-                        · exact inner_ready
-                            (Implementation.Source.work_scope2.entry
-                              ((heap.alloc (τ := .nat) n value).1, out, n, value, ()))
-                            (heap.alloc (τ := .nat) n value).2
-                            innerCapacity scopedExecution (by trivial)
-                        · exact .matchNone (selected := selected) (.skip _)
-                      apply ArenaReady.seqNormal (head := innerExecution) (tail := rest)
-                        (middleCursor := cursor + n) innerReady
-                      cases rest with
-                      | matchNone selected branch =>
-                          apply ArenaReady.matchNone (selected := selected) (body := branch)
-                          cases branch with
-                          | letPrim conditional =>
-                              apply ArenaReady.letPrim (body := conditional) ⟨zeroFits, nFits⟩
-                              cases conditional with
-                              | iteTrue test reading =>
-                                  apply ArenaReady.iteTrue (test := test) (body := reading)
-                                  cases reading with
-                                  | @read _ _ _ _ _ _ _ _ _ readValue loaded tail =>
-                                      have nonempty : 0 < n := of_decide_eq_true test
-                                      have loadedValue : readValue = value :=
-                                        Except.ok.inj (loaded.symm.trans
-                                          (heap.read_alloc (τ := .nat) value nonempty))
-                                      subst readValue
-                                      apply ArenaReady.read (loaded := loaded) (body := tail)
-                                        nFits zeroFits valueFits
-                                      cases tail with
-                                      | seqNormal writing returned =>
-                                          cases writing with
-                                          | write written =>
-                                              apply ArenaReady.seqNormal (tail := returned)
-                                                (middleCursor := cursor + n)
-                                                (.write (written := written)
-                                                  outFits zeroFits valueFits)
-                                              cases returned with
-                                              | matchNone selected stored =>
-                                                  apply ArenaReady.matchNone
-                                                    (selected := selected) (body := stored)
-                                                  cases stored
-                                                  refine .assign _ _ _ ?_
-                                                  exact ⟨oneFits, trivial⟩
-                                              | matchSome selected stopped => cases selected
-                                      | seqReturn writing => cases writing
-                                      | seqFault writing => exact False.elim successful
-                                  | readFault failed => exact False.elim successful
-                              | iteFalse test stored =>
-                                  apply ArenaReady.iteFalse (test := test) (body := stored)
-                                  cases stored
-                                  refine .assign _ _ _ ?_
-                                  exact ⟨oneFits, trivial⟩
-                      | matchSome selected stopped => cases selected
-                  | matchSome selected stored => cases selected
-      | seqReturn inner =>
-          exact False.elim (inner.not_returned (by
-            simp only [Stmt.NoReturn, Implementation.Source.work_scope2.noReturn,
-              Stmt.LocalReturn.store, and_self]) _ rfl)
-      | seqFault inner => exact False.elim successful
+  intro after outcome outer success
+  refine ⟨cursor + n, ?_⟩
+  arena_ready_step
+  · exact valueFits
+  · exact outerCapacity
+  · refine ArenaReady.temporary_seq_of_exec _ success zeroFits innerCapacity ?_
+    intro rest ok
+    arena_ready
 
 /-- The actual worker can be invoked at any available call depth. Its two
 simultaneous temporary arrays fit in `2 * n` words, and both scopes have released
@@ -177,45 +76,14 @@ theorem work_ready (out : Buffer .nat) (n value : Nat) (heap : Heap)
     (execution : Exec Implementation.Source.program Implementation.Source.workBody
       ⟨Implementation.Source.work_args out n value, heap⟩ finish (.returned ())) :
     ArenaReady execution w limit depth cursor cursor := by
-  have oneFits : 1 < 2 ^ w := Nat.one_lt_two_pow (Nat.ne_of_gt hw)
-  cases execution with
-  | letPrim body =>
-      apply ArenaReady.letPrim (body := body) trivial
-      cases body with
-      | seqNormal completed continuation =>
-          have completedExecution := completed
-          cases completed with
-          | letPrim scopedCommit =>
-              have scopedCommitExecution := scopedCommit
-              cases scopedCommit with
-              | seqNormal scopedExecution commit =>
-                  apply ArenaReady.seqNormal (head := completedExecution)
-                    (tail := continuation) (middleCursor := cursor)
-                  · apply ArenaReady.letPrim (body := scopedCommitExecution) trivial
-                    apply ArenaReady.seqNormal (head := scopedExecution) (tail := commit)
-                      (middleCursor := cursor)
-                      (outer_ready out n value heap hw outRooted outFits nFits valueFits
-                        capacity scopedExecution (by trivial))
-                    cases commit with
-                    | matchNone selected skipped =>
-                        apply ArenaReady.matchNone (selected := selected) (body := skipped)
-                        cases skipped
-                        exact .skip _
-                    | matchSome selected stored =>
-                        apply ArenaReady.matchSome (selected := selected) (body := stored) trivial
-                        cases stored
-                        refine .assign _ _ _ ?_
-                        exact ⟨oneFits, trivial⟩
-                  · cases continuation with
-                    | matchNone selected skipped => cases skipped
-                    | matchSome selected returned =>
-                        apply ArenaReady.matchSome (selected := selected) (body := returned) trivial
-                        cases returned
-                        refine .ret _ _ ?_
-                        trivial
-      | seqReturn completed =>
-          exact False.elim (completed.not_returned (by
-            simp only [Stmt.NoReturn, Implementation.Source.work_scope1.noReturn,
-              Stmt.LocalReturn.store, and_self]) _ rfl)
+  -- Kept for existing callers. Successful execution already entails safe release.
+  have _ := outRooted
+  refine ArenaReady.localReturn execution ?_ trivial ?_
+  · simp only [Stmt.NoReturn, Implementation.Source.work_scope1.noReturn,
+      Stmt.LocalReturn.store, and_self]
+  intro _ completed _
+  refine ArenaReady.commit completed hw (fun _ _ _ _ => trivial) ?_
+  intro _ region
+  exact outer_ready out n value heap hw outFits nFits valueFits capacity region trivial
 
 end Complexity.Language.Examples.Scope

@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import ComplexityDocs.Verification.AffineEnvelope
+import ComplexityDocs.Verification.ArenaCompletion
+import ComplexityDocs.Verification.ArenaTotal
 import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.BufferAccess
 import ComplexityDocs.Verification.CellUpdate
@@ -29,6 +31,7 @@ import ComplexityDocs.Verification.Ram.Contracts
 import ComplexityDocs.Verification.Ram.Models
 import ComplexityDocs.Verification.RangeLaunch
 import ComplexityDocs.Verification.RangeTactic
+import ComplexityDocs.Verification.ReadyStep
 import ComplexityDocs.Verification.RegisteredCalls
 import ComplexityDocs.Verification.Representations
 import ComplexityDocs.Verification.ReusableInputs
@@ -37,6 +40,7 @@ import ComplexityDocs.Verification.Sessions
 import ComplexityDocs.Verification.Source
 import ComplexityDocs.Verification.Space
 import ComplexityDocs.Verification.State
+import ComplexityDocs.Verification.Temporary
 
 /-!
 # Proving correctness
@@ -65,6 +69,10 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Infer uniform call depth](ComplexityDocs/Verification/FunctionDepth.html)
 - [Reuse the price of a function call](ComplexityDocs/Verification/FunctionPrice.html)
 - [Combine source and machine contracts](ComplexityDocs/Verification/FunctionContract.html)
+- [Follow an allocating execution](ComplexityDocs/Verification/ReadyStep.html)
+- [Use the result of a local return](ComplexityDocs/Verification/ArenaCompletion.html)
+- [Release and reuse temporary memory](ComplexityDocs/Verification/Temporary.html)
+- [Retain an allocating function's result and cursor](ComplexityDocs/Verification/ArenaTotal.html)
 - [Bound physical addresses](ComplexityDocs/Verification/Footprint.html)
 
 ## Source-level proofs

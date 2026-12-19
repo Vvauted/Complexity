@@ -46,3 +46,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 2. From raw computations to parsed guarantees](R02.md)
 * [Round 3. Reuse the effect and cost of a mutating call](R03.md)
 * [Round 4. Lift a source execution using checked ranges and nesting](R04.md)
+* [Round 5. Scoped storage and completion on a successful execution](R05.md)

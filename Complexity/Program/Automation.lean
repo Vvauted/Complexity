@@ -4,9 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Program.ParsedResources
+import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
+import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
+import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract

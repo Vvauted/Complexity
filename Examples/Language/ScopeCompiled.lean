@@ -6,7 +6,7 @@ Authors: vvauted
 import Examples.Language.ScopeCompiledWork
 import Complexity.Computability.Ram.Compiler.Language.LoopTactic
 import Complexity.Computability.Ram.Compiler.Language.FragmentTactic
-import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space
 import Complexity.Computability.Ram.Compiler.Language.Realization.LocalReturn
 import Complexity.Computability.Ram.Compiler.Language.Tactic
@@ -129,16 +129,16 @@ def makeArgs (count n value : Nat) : Env [.nat, .nat, .nat] :=
 /-- The complete maker retains only its one result cell. Its loop contract
 tracks both ordinary completion and the actual last-round local return;
 temporary capacity is independent of `count`. -/
-theorem make_ready {w limit cursor : Nat} (hw : 0 < w)
+theorem make_ready_of_result {w limit cursor : Nat} (hw : 0 < w)
     (count n value : Nat) (heap : Heap)
     {finish : State [.nat, .nat, .nat]} {out : Buffer .nat}
     (countFits : count < 2 ^ w) (nFits : n < 2 ^ w) (valueFits : value < 2 ^ w)
     (capacity : cursor + 1 + 2 * n ≤ limit)
     (execution : Exec Implementation.Source.program Implementation.Source.makeBody
-      ⟨makeArgs count n value, heap⟩ finish (.returned out)) :
+      ⟨makeArgs count n value, heap⟩ finish (.returned out))
+    (contents : out.Contents finish.heap (resultContents count n value)) :
     ArenaReady execution w limit 1 cursor (cursor + 1) := by
   have oneFits : 1 < 2 ^ w := Nat.one_lt_two_pow (Nat.ne_of_gt hw)
-  have contents := make_total.postcondition (args := makeArgs count n value) trivial execution
   have returnedLength : out.length = 1 := by
     simpa [resultContents] using contents.size_eq.symm
   have returnedFits : ValueFits w (τ := .buffer .nat) out := by
@@ -150,75 +150,35 @@ theorem make_ready {w limit cursor : Nat} (hw : 0 < w)
     simpa using heap.alloc_contents (τ := .nat) 1 0
   have initial := invariant_initial (heap.alloc (τ := .nat) 1 0).1
     count n value initialized
-  cases execution with
-  | letPrim body =>
-      apply ArenaReady.letPrim (body := body) trivial
-      cases body with
-      | seqNormal completed continuation =>
-          apply ArenaReady.seqNormal (head := completed) (tail := continuation)
-            (middleCursor := cursor + 1)
-          · cases completed with
-            | alloc continuation =>
-                apply ArenaReady.alloc (body := continuation) (Nat.two_pow_pos w)
-                  (by change cursor + 1 ≤ limit; omega)
-                cases continuation with
-                | letPrim sequence =>
-                    apply ArenaReady.letPrim (body := sequence) countFits
-                    cases sequence with
-                    | @seqNormal _ _ _ _ _ middle _ _ loop continued =>
-                        apply ArenaReady.seqNormal (head := loop) (tail := continued)
-                          (middleCursor := cursor + 1)
-                          (loop_ready hw count (heap.alloc (τ := .nat) 1 0).1 count n value
-                            (heap.alloc (τ := .nat) 1 0).2 initial
-                            countFits nFits valueFits capacity loop trivial)
-                        have property := Stmt.BlockSpec.post_of_exec
-                          Implementation.Source.make_loop1.View Implementation.Source.make_loop1.entry
-                          (loop_spec (heap.alloc (τ := .nat) 1 0).1 count n value count)
-                          ⟨rfl, initial⟩ loop
-                        have ranges :
-                            ValueFits w (τ := .buffer .nat)
-                              (Implementation.Source.make_loop1.visible
-                                (Implementation.Source.make_loop1.View middle.locals)).2.1 ∧
-                            ValueFits w (τ := .option (.buffer .nat))
-                              (Implementation.Source.make_loop1.pending
-                                (Implementation.Source.make_loop1.View middle.locals)) := by
-                          cases completion : Implementation.Source.make_loop1.pending
-                              (Implementation.Source.make_loop1.View middle.locals) with
-                          | none =>
-                              simp only [completion] at property
-                              obtain ⟨left, same, _⟩ := property
-                              constructor
-                              · rw [same]
-                                exact oneFits
-                              · trivial
-                          | some result =>
-                              simp only [completion] at property
-                              obtain ⟨rfl, same, _⟩ := property
-                              constructor
-                              · rw [same]
-                                exact oneFits
-                              · exact ⟨oneFits, oneFits⟩
-                        rcases ranges with ⟨visibleFits, pendingFits⟩
-                        dsimp only [Implementation.Source.make_loop1.visible,
-                          Implementation.Source.make_loop1.pending,
-                          Implementation.Source.make_loop1.view_apply] at visibleFits pendingFits
-                        refine RealizationWP.arenaReady
-                          (normal := fun _ => True) (returned := fun _ _ => True)
-                          ?_ continued limit (cursor + 1)
-                        ram_source_realize_step
-                        all_goals simp_all only [ValueFits]
-                        all_goals first | omega | trivial
-          · cases continuation with
-            | matchNone selected skipped => cases skipped
-            | matchSome selected returned =>
-                cases returned
-                apply ArenaReady.matchSome (selected := selected)
-                  (body := Exec.ret _ _) returnedFits
-                exact .ret _ _ returnedFits
-      | seqReturn completed =>
-          exact False.elim (completed.not_returned (by
-            simp only [Stmt.NoReturn, Implementation.Source.make_loop1.noReturn,
-              Stmt.LocalReturn.resume, Stmt.LocalReturn.store, and_self]) _ rfl)
+  refine ArenaReady.localReturn execution ?_ returnedFits ?_
+  · simp only [Stmt.NoReturn, Implementation.Source.make_loop1.noReturn,
+      Stmt.LocalReturn.resume, Stmt.LocalReturn.store, and_self]
+  intro _ completed saved
+  arena_ready_step
+  · exact Nat.two_pow_pos w
+  · change cursor + 1 ≤ limit
+    omega
+  · arena_ready_step
+    · exact countFits
+    · arena_ready_step (middle := cursor + 1)
+      · rename_i loop _
+        exact loop_ready hw count (heap.alloc (τ := .nat) 1 0).1 count n value
+          (heap.alloc (τ := .nat) 1 0).2 initial countFits nFits valueFits capacity loop trivial
+      · rename_i continued
+        exact ArenaReady.resume_store_of_result continued hw returnedFits saved
+
+/-- Derive the returned length from the source contract when only the
+execution is available. At launch, use `make_ready_of_result` directly. -/
+theorem make_ready {w limit cursor : Nat} (hw : 0 < w)
+    (count n value : Nat) (heap : Heap)
+    {finish : State [.nat, .nat, .nat]} {out : Buffer .nat}
+    (countFits : count < 2 ^ w) (nFits : n < 2 ^ w) (valueFits : value < 2 ^ w)
+    (capacity : cursor + 1 + 2 * n ≤ limit)
+    (execution : Exec Implementation.Source.program Implementation.Source.makeBody
+      ⟨makeArgs count n value, heap⟩ finish (.returned out)) :
+    ArenaReady execution w limit 1 cursor (cursor + 1) := by
+  exact make_ready_of_result hw count n value heap countFits nFits valueFits capacity execution
+    (make_total.postcondition (args := makeArgs count n value) trivial execution)
 
 /-- A sufficient physical workspace envelope: the retained entry arena, one
 result word, two simultaneously live scratch arrays, and two actual call frames.
@@ -226,7 +186,6 @@ The frame size is derived from the fixed generated program, not from `count`. -/
 def workspaceWords (entryCursor n : Nat) : Nat :=
   heapLimit entryCursor n + 2 * Ram.ABI.frameSize (programControl Implementation.Source.program)
 
-set_option maxRecDepth 2048 in
 /-- The same high-level declaration returns its mathematical array in the real
 halted RAM invocation. Every actual memory access, and therefore every distinct
 word touched, stays within a workspace bound independent of the iteration count.
@@ -243,20 +202,14 @@ theorem make_runUntil {w cursor : Nat} (count n value : Nat) {heap : Heap}
       outcome.cursor = cursor + 1 ∧
       (∀ address ∈ outcome.heapAccesses, address.toNat < workspaceWords cursor n) ∧
       outcome.heapAccesses.card ≤ workspaceWords cursor n := by
-  have countFits : count < 2 ^ w := launch.arguments .here
-  have nFits : n < 2 ^ w := launch.arguments (.there .here)
-  have valueFits : value < 2 ^ w := launch.arguments (.there (.there .here))
-  obtain ⟨finish, out, execution, contents⟩ :=
-    make_total (makeArgs count n value) heap trivial
-  have ready := make_ready launch.toFunctionCapacity.positive count n value heap
-    countFits nFits valueFits
-    (limit := heapLimit cursor n) (cursor := cursor) (Nat.le_refl _) execution
-  obtain ⟨outcome, resultEq, heapEq, cursorEq⟩ := ready.execute launch
-  refine ⟨outcome, ?_, cursorEq, ?_, ?_⟩
-  · simpa only [resultEq, heapEq] using contents
-  · intro address member
-    exact outcome.heapAccesses_below member
-  · exact outcome.heapAccesses_card_le
+  have fits := @launch.arguments
+  simp only [makeArgs, EnvFits.cons_nat_iff] at fits
+  obtain ⟨countFits, nFits, valueFits, _⟩ := fits
+  obtain ⟨outcome, contents, cursorEq⟩ := launch.execute_total make_total trivial
+    (fun execution result => make_ready_of_result launch.positive count n value heap
+      countFits nFits valueFits (cursor := cursor) (Nat.le_refl _) execution result)
+  exact ⟨outcome, contents, cursorEq, fun _ => outcome.heapAccesses_below,
+    outcome.heapAccesses_card_le⟩
 
 /-- Repeated scratch calls have a count-independent physical footprint in their
 actual halted invocation. The seed includes the complete preloaded arena prefix,
