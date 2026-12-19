@@ -15,6 +15,7 @@ import Examples.Language.Footprint
 import Examples.Language.FrameAutomation
 import Examples.Language.PointFrame
 import Examples.Language.PathSafety
+import Examples.Language.CallObservations
 import Examples.Language.FrontendRegression
 import Examples.Language.Growth
 import Examples.Language.Imports

@@ -137,11 +137,11 @@ private def priceRule (rule : TSyntax `term) : TacticM Unit :=
 
 /-- Follow pure bindings and branch decisions up to the next effect.
 Leave arbitrary calls and memory accesses to their own certificates. -/
-private partial def returnStep : TacticM Unit := withMainContext do
+private partial def returnStep (stopAtEffect : Bool) : TacticM Unit := withMainContext do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   if target.isForall then
     evalTactic (← `(tactic| intro))
-    returnStep
+    returnStep stopAtEffect
   else if target.isAppOf ``Ram.LanguageCompiler.ArenaReturns then
     let stmt ← exposeStatement 7
     if stmt.isAppOf ``Complexity.Language.Stmt.letPrim then
@@ -151,14 +151,20 @@ private partial def returnStep : TacticM Unit := withMainContext do
     else if stmt.isAppOf ``Complexity.Language.Stmt.ret then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.ret))
     else
+      if stopAtEffect then return
       normalizeValues
       evalTactic (← `(tactic| all_goals
         simp (config := { failIfUnchanged := false }) only [decide_eq_false_iff_not] at *))
       return
-    onGoals returnStep
+    onGoals (returnStep stopAtEffect)
   else if ← isProp target then
     normalizeValues
     evalTactic (← `(tactic| all_goals try omega))
+
+/-- Compose pure return steps without unfolding an effect's
+`ArenaReturns` judgment into its measured postcondition. This keeps
+the result suitable for the next typed invocation or access rule. -/
+def returnToEffect : TacticM Unit := returnStep true
 
 /-- Normalize generated value coordinates and solve arithmetic range goals. -/
 private def solveRanges : TacticM Unit := do
@@ -207,6 +213,6 @@ elab "arena_return_step" : tactic => focus do
   unless (← instantiateMVars (← getMainTarget)).consumeMData.isAppOf
       ``Ram.LanguageCompiler.ArenaReturns do
     throwError "arena_return_step expects ArenaReturns with a price to infer"
-  returnStep
+  returnStep false
 
 end Ram.LanguageCompiler.Tactic
