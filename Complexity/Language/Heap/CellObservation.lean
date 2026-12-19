@@ -63,3 +63,14 @@ theorem PreservesOutside.read_after_cell
     exact frame.read_of_ne prior different
 
 end Complexity.Language.Heap
+
+/-- A successful read belongs to the observed view even when the caller
+does not have an index proof available beforehand. -/
+theorem Complexity.Language.Buffer.Contents.read_mem
+    {kind : Complexity.Language.CellTy} {xs : Complexity.Language.Buffer kind}
+    {heap : Complexity.Language.Heap} {a : Array (Complexity.Language.CellValue kind)}
+    (seen : xs.Contents heap a) {i : Nat} {value : Complexity.Language.CellValue kind}
+    (loaded : heap.read xs i = .ok value) : value ∈ a := by
+  obtain ⟨_, valid, current, rfl⟩ := Complexity.Language.Heap.contents_of_read loaded
+  rw [seen.unique current]
+  exact Array.getElem_mem _

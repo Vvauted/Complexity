@@ -57,3 +57,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 13. Reuse a priced imported mutator and observe its final heap](R13.md)
 * [Round 14. Chain calls on updated and disjoint views](R14.md)
 * [Round 15. Carry source totality through branches, reads, writes and scratch](R15.md)
+* [Round 16. Total continuations, inferred call bounds and reusable storage](R16.md)

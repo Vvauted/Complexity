@@ -55,7 +55,10 @@ syntax "ram_source_arena_walk" " using " term " as " ident : tactic
 private def currentType : TacticM Lean.Expr := withMainContext do
   return (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
 
-private def rangeOrOutcome : TacticM Unit := do
+private def rangeOrOutcome : TacticM Unit := withMainContext do
+  -- The caller's open price can be exposed by apply. A local Nat
+  -- with an unrelated role is not a proof of a resource obligation.
+  unless ← isProp (← currentType) do return
   evalTactic (← `(tactic| first | assumption | ram_source_arena_step))
 
 /-- Introduce equations from the checked rule. Stop at the source proof

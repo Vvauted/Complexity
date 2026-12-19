@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.CallTotal
 import Complexity.Computability.Ram.Compiler.Language.Tactic
 
 /-!
@@ -34,6 +34,9 @@ The same optional embedding supports imported measured bodies. Adding
 arguments and pauses before its structural statements. This permits preparing
 a result-dependent callee certificate once before a later branch is split;
 `ram_source_arena_step` resumes the ordinary structural pass.
+Add `carrying callerTotal as finish value cursor steps observed fits nextTotal`
+to carry the caller's source proof through that very invocation. The final
+name is the source proof of the continuation on the actual returned heap.
 `ram_source_arena_call (index := x) using total, resources, bounded` instead uses
 independent source correctness, arena resource and cost contracts. Add
 `via embedded` to use contracts for an imported source program. By default all
@@ -320,15 +323,29 @@ private def contractCall (index total resources bounded : TSyntax `term)
 
 private def measuredCallCore (measured : TSyntax `term)
     (embedded : Option (TSyntax `term))
-    (names : Option (Array (TSyntax `ident))) : TacticM Unit := withMainContext do
+    (names : Option (Array (TSyntax `ident)))
+    (sourceTotal : Option (TSyntax `term) := none) : TacticM Unit := withMainContext do
   let (fn, args, continuation, entry) ← callTerms
-  match embedded with
-  | none =>
+  match sourceTotal, embedded with
+  | some total, _ =>
+      let (sourceFn, embedding) ← match embedded with
+        | some proof => pure (← importedFunction fn proof, proof)
+        | none => do
+          let_expr Ram.LanguageCompiler.ArenaMeasured _ p _ _ _ _ _ _ _ _ _ :=
+            ← instantiateMVars (← getMainTarget) | throwError "expected a measured caller"
+          let program ← Term.exprToSyntax p
+          pure (fn, ← `(term| Complexity.Language.Program.Embeds.refl $program))
+      evalTactic (← `(tactic|
+        refine Ram.LanguageCompiler.ArenaMeasured.call_measured_imported_of_total
+          $embedding (fn := $sourceFn) rfl
+          (args := $args) (continuation := $continuation) (entry := $entry)
+          $total ?_ $measured ?_))
+  | none, none =>
       evalTactic (← `(tactic|
         refine Ram.LanguageCompiler.ArenaMeasured.call_measured
           (fn := $fn) (args := $args) (continuation := $continuation) (entry := $entry)
           rfl ?_ $measured ?_))
-  | some embedding =>
+  | none, some embedding =>
       let sourceFn ← importedFunction fn embedding
       evalTactic (← `(tactic|
         refine Ram.LanguageCompiler.ArenaMeasured.call_measured_imported
@@ -375,6 +392,11 @@ value-range proof, then pause before the continuation. Resume with
 syntax "ram_source_arena_call" &"measured" "using" term:max
   &"as" ident ident ident ident ident ident (&"via" term)? : tactic
 
+/-- Specialize the caller's source proof at the callee's actual return.
+Name the six measured facts and the source totality of the continuation. -/
+syntax "ram_source_arena_call" &"measured" "using" term:max
+  &"carrying" term:max &"as" ident ident ident ident ident ident ident (&"via" term)? : tactic
+
 /-- Compose the current source call using independent correctness, resources and
 cost contracts. An optional embedding transports original imported contracts. -/
 syntax "ram_source_arena_call" "(" &"index" ":=" term ")" "using"
@@ -396,6 +418,11 @@ elab_rules : tactic
       as $finish:ident $value:ident $cursor:ident $steps:ident $observed:ident $fits:ident
       via $embedded) =>
       measuredCall certificate (some embedded) (some #[finish, value, cursor, steps, observed, fits])
+  | `(tactic| ram_source_arena_call measured using $certificate carrying $total
+      as $finish:ident $value:ident $cursor:ident $steps:ident $observed:ident $fits:ident
+        $next:ident $[via $embedded]?) =>
+      focus (measuredCallCore certificate embedded
+        (some #[finish, value, cursor, steps, observed, fits, next]) (some total))
   | `(tactic| ram_source_arena_call (index := $resourceIndex:term) using
       $total, $resources, $bounded) =>
       contractCall resourceIndex total resources bounded none

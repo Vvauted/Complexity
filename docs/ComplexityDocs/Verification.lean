@@ -66,6 +66,8 @@ import ComplexityDocs.Verification.WordHeadroom
 import ComplexityDocs.Verification.TotalWalk
 import ComplexityDocs.Verification.ChoiceTotal
 import ComplexityDocs.Verification.ScopeTotal
+import ComplexityDocs.Verification.SequenceTotal
+import ComplexityDocs.Verification.CallTotal
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
@@ -105,6 +107,8 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Use source proofs across decisions and accesses](ComplexityDocs/Verification/TotalWalk.html)
 - [Measure the selected branch](ComplexityDocs/Verification/ChoiceTotal.html)
 - [Measure and release scratch storage](ComplexityDocs/Verification/ScopeTotal.html)
+- [Reuse totality after a measured prefix](ComplexityDocs/Verification/SequenceTotal.html)
+- [Continue after an allocating call](ComplexityDocs/Verification/CallTotal.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
 - [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)

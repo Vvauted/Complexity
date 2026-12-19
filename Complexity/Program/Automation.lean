@@ -22,6 +22,9 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.AccessTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ChoiceTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ScopeTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.TotalWalk
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.CallTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.SequenceTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.CallBound
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
@@ -45,6 +48,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program.ReservedBases
 import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 import Complexity.Computability.Ram.Compiler.Language.Program.Headroom
 import Complexity.Computability.Ram.Compiler.Language.Program.WordHeadroom
+import Complexity.Computability.Ram.Compiler.Language.Program.Reservation
 import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation

@@ -71,6 +71,10 @@ import Examples.Language.StagedMap
 import Examples.Language.StagedResources
 import Examples.Language.GuardedWrite
 import Examples.Language.GuardedWriteMeasured
+import Examples.Language.FreshView
+import Examples.Language.FreshFactoryMeasured
+import Examples.Language.FreshReaderMeasured
+import Examples.Language.ScratchPeak
 import Examples.Language.Trim
 import Examples.Language.TrimResources
 import Examples.Ram.AmortizedClear
