@@ -25,6 +25,7 @@ import Examples.Language.LinkedListCompiled
 import Examples.Language.LinkedListComposition
 import Examples.Language.LinkedListFoldAllocation
 import Examples.Language.LinkedListViewsCompiled
+import Examples.Language.LoopBudgets
 import Examples.Language.MeasuredIteration
 import Examples.Language.OptionalBuffer
 import Examples.Language.OptionalBufferCompiled

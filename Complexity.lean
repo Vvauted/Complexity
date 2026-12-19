@@ -130,6 +130,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Loop
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredAllocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredNode
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredSimulation
@@ -247,6 +248,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program.OptionArrayInput
 import Complexity.Computability.Ram.Compiler.Language.Program.StringInput
 import Complexity.Computability.Ram.Compiler.Language.Program.Packing
 import Complexity.Computability.Ram.Compiler.Language.Program.Parsed
+import Complexity.Computability.Ram.Compiler.Language.Program.MeasuredFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Time
 import Complexity.Computability.Ram.Compiler.Language.Program.Wrapper
 import Complexity.Computability.Ram.Compiler.Language.Program.WrapperTactic

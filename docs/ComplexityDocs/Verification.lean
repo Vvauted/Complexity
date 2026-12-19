@@ -10,6 +10,7 @@ import ComplexityDocs.Verification.Footprint
 import ComplexityDocs.Verification.FrameAutomation
 import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
+import ComplexityDocs.Verification.LoopBudgets
 import ComplexityDocs.Verification.Loops
 import ComplexityDocs.Verification.ParsedPrograms
 import ComplexityDocs.Verification.Ram.Automation
@@ -35,6 +36,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Choose a tactic by goal](ComplexityDocs/Verification/Automation.html)
 - [Register operation certificates](ComplexityDocs/Verification/RegisteredCalls.html)
 - [Compare growth rates](ComplexityDocs/Verification/Growth.html)
+- [Sum loop costs and bound the heap independently](ComplexityDocs/Verification/LoopBudgets.html)
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
 - [Bound physical addresses](ComplexityDocs/Verification/Footprint.html)
 

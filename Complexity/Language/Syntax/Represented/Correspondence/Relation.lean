@@ -504,8 +504,19 @@ partial def relationTrace (trace : Array Trace) (returnedValue : Value)
         simp (config := { failIfUnchanged := false }) only [$rules,*]))
       tactics := tactics.push (← normalizeAction)
     if range?.isSome && result.type.isIdentity then
+      -- The action may return just one changed coordinate. Normalize both
+      -- projections of an identity-view product before rewriting its uses.
+      let equalities ← identityCoordinateEqualities result.type.coreTy ⟨observed.raw⟩
+      let mut rules := #[← `(Lean.Parser.Tactic.simpLemma| ← $observed:ident)]
+      for eq in equalities.extract 1 equalities.size do
+        let part := mkIdent (← mkFreshUserName `rangeCoordinate)
+        tactics := tactics.push (← `(tactic| have $part:ident := $eq))
+        tactics := tactics.push (← `(tactic|
+          dsimp (config := { failIfUnchanged := false }) only
+            [Id.run, Id.instMonad, Pure.pure, Bind.bind] at $part:ident))
+        rules := rules.push (← `(Lean.Parser.Tactic.simpLemma| ← $part:ident))
       tactics := tactics.push (← `(tactic|
-        simp (config := { failIfUnchanged := false }) only [← $observed:ident]))
+        simp (config := { failIfUnchanged := false }) only [$rules,*]))
       let model ← result.requireModel
       known := (known.filter (fun entry => entry.1 != result.rawName.getId)).push
         (result.rawName.getId, model.model)
