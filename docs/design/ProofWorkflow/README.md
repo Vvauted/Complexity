@@ -77,3 +77,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 24. Recover an overlapping reader across several writes](R24.md)
 * [Round 25. Amortized range updates and online suffix automaton construction](R25.md)
 * [Round 26. Recover point reads from actual writes and frames](R26.md)
+* [Round 27. Check word ranges along fixed-cursor execution paths](R27.md)

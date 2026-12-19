@@ -164,6 +164,9 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.FixedHea
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.ReadOnly
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
+import Complexity.Computability.Ram.Compiler.Language.Arena.PathReady
+import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Restriction
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Basic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Binding

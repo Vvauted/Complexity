@@ -31,6 +31,9 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Represented
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
+import Complexity.Computability.Ram.Compiler.Language.Arena.PathReady
+import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
