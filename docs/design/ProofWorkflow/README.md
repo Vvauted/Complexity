@@ -96,3 +96,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 26. Recover point reads from actual writes and frames](R26.md)
 * [Round 27. Check word ranges along fixed-cursor execution paths](R27.md)
 * [Round 28. Reuse checked payloads through potentially aliasing writes](R28.md)
+* [Round 29. Measure path proof work and share coordinate rules](R29.md)

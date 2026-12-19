@@ -34,6 +34,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadBound
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathReady
+import Complexity.Computability.Ram.Compiler.Language.Arena.PathTrace
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
