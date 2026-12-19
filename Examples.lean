@@ -69,6 +69,8 @@ import Examples.Language.MapContract
 import Examples.Language.DisjointSteps
 import Examples.Language.StagedMap
 import Examples.Language.StagedResources
+import Examples.Language.GuardedWrite
+import Examples.Language.GuardedWriteMeasured
 import Examples.Language.Trim
 import Examples.Language.TrimResources
 import Examples.Ram.AmortizedClear

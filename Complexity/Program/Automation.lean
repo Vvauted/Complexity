@@ -18,6 +18,10 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCallSeq
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedContract
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.AccessTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ChoiceTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ScopeTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.TotalWalk
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange

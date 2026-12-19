@@ -63,6 +63,9 @@ import ComplexityDocs.Verification.FixedCall
 import ComplexityDocs.Verification.ImportedBudget
 import ComplexityDocs.Verification.FixedContract
 import ComplexityDocs.Verification.WordHeadroom
+import ComplexityDocs.Verification.TotalWalk
+import ComplexityDocs.Verification.ChoiceTotal
+import ComplexityDocs.Verification.ScopeTotal
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
@@ -99,6 +102,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Infer charges for imported calls](ComplexityDocs/Verification/ImportedBudget.html)
 - [Reuse a fixed-placement contract](ComplexityDocs/Verification/FixedContract.html)
 - [Bound later reads by a cap in the original input](ComplexityDocs/Verification/WordHeadroom.html)
+- [Use source proofs across decisions and accesses](ComplexityDocs/Verification/TotalWalk.html)
+- [Measure the selected branch](ComplexityDocs/Verification/ChoiceTotal.html)
+- [Measure and release scratch storage](ComplexityDocs/Verification/ScopeTotal.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
 - [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)
