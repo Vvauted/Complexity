@@ -62,6 +62,9 @@ import Examples.Language.Traversal
 import Examples.Language.TraversalCompiled
 import Examples.Language.TraversalComposition
 import Examples.Language.TraversalCompositionCompiled
+import Examples.Language.TraversalPrice
+import Examples.Language.MapProgram
+import Examples.Language.MapResources
 import Examples.Language.Trim
 import Examples.Language.TrimResources
 import Examples.Ram.AmortizedClear

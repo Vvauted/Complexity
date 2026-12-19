@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCallSeq
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Tactic
 import Complexity.Language.Heap.Frame
@@ -176,6 +177,29 @@ elab "arena_invoke" " using " measured:term:max ", " specification:term:max : ta
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
       unless target.isForall do
         solveRanges
+
+/-- Invoke a fixed-placement operation through its actual imported slot.
+Supply realizability, totality and its full function charge in that order.
+A standalone call additionally pays for sequencing. The remaining
+continuation receives the callee's postcondition on the actual heap. -/
+elab "arena_invoke_fixed" " using " feasible:term:max ", " total:term:max ", "
+    price:term:max " via " embedding:term:max : tactic => focus do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  unless target.isAppOf ``Ram.LanguageCompiler.ArenaReturns do
+    throwError "arena_invoke_fixed expects a measured return"
+  let stmt ← exposeStatement 7
+  if stmt.isAppOf ``Complexity.Language.Stmt.call then
+    priceRule (← `(Ram.LanguageCompiler.ArenaReturns.call_fixed_imported
+      $embedding _ $feasible $total $price))
+  else if stmt.isAppOf ``Complexity.Language.Stmt.seq then
+    priceRule (← `(Ram.LanguageCompiler.ArenaReturns.call_fixed_seq_imported
+      $embedding _ $feasible $total $price))
+  else
+    throwError "arena_invoke_fixed expects a call or a standalone call followed by a statement"
+  onGoals do
+    let obligation := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+    unless obligation.isForall do
+      solveRanges
 
 /-- Infer the price of a returning block under an open bound. Stop at
 effects and expose remaining word-range obligations as ordinary goals. -/

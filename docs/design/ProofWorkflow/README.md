@@ -54,3 +54,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 10. From recursive execution to a parsed resource bound](R10.md)
 * [Round 11. Carry existing evidence through source proofs and publication](R11.md)
 * [Round 12. From checked function budgets to public resource bounds](R12.md)
+* [Round 13. Reuse a priced imported mutator and observe its final heap](R13.md)

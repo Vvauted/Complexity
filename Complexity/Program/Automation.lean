@@ -15,6 +15,8 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCall
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCallSeq
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
@@ -36,6 +38,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program.ReservedInput
 import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.ReservedBases
 import Complexity.Computability.Ram.Compiler.Language.Program.Budget
+import Complexity.Computability.Ram.Compiler.Language.Program.Headroom
 import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation

@@ -58,6 +58,9 @@ import ComplexityDocs.Verification.RegisteredCalls
 import ComplexityDocs.Verification.Representations
 import ComplexityDocs.Verification.ReturnCall
 import ComplexityDocs.Verification.ReturnStep
+import ComplexityDocs.Verification.Headroom
+import ComplexityDocs.Verification.FixedCall
+import ComplexityDocs.Verification.ImportedBudget
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
@@ -89,6 +92,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Reuse progress in a measured loop](ComplexityDocs/Verification/RankedLoop.html)
 - [Pay for a direct return at rank zero](ComplexityDocs/Verification/RankedExit.html)
 - [Infer a returning block's price](ComplexityDocs/Verification/ReturnStep.html)
+- [Prove headroom for input arithmetic](ComplexityDocs/Verification/Headroom.html)
+- [Use a fixed-placement callee](ComplexityDocs/Verification/FixedCall.html)
+- [Infer charges for imported calls](ComplexityDocs/Verification/ImportedBudget.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
 - [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)
