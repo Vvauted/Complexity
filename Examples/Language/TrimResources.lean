@@ -7,7 +7,7 @@ import Examples.Language.Trim
 import Complexity.Program.ParsedResources
 import Complexity.Program.ParsedCorrect
 import Complexity.Program.IndexedTotal
-import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
+import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 
 /-!
 # Publishing the two-ended scan on array inputs
@@ -38,11 +38,7 @@ theorem scanProgram_correctParsed :
 /-- The existing body proof works under the exact initial reservation. -/
 theorem footprint : scanProgram.DepthFootprintBound 0 (fun _ => 0)
     (fun a => (corePrice a.size).val) RamInput.cursor := by
-  apply DepthFootprintBound.of_reserved
-  · intro a _ w _ id _ _ _
-    change (BitVec.ofNat w 1).toNat ≤ a.size + 1
-    rw [BitVec.toNat_ofNat]
-    exact (Nat.mod_le _ _).trans (Nat.le_add_left _ _)
+  apply DepthFootprintBound.of_input
   intro a _ w admitted
   have base := width_base admitted
   have obs : (Input.args a).head.Contents (Input.heap a) a := scanProgram.input_represented a

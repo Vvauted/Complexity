@@ -30,6 +30,9 @@ import Examples.Language.NestedVisits
 import Examples.Language.Offer
 import Examples.Language.OfferCompiled
 import Examples.Language.OfferCells
+import Examples.Language.RelayProgram
+import Examples.Language.ChoiceProgram
+import Examples.Language.BudgetResources
 import Examples.Language.OfferPrefix
 import Examples.Language.OfferSeries
 import Examples.Language.Payload

@@ -132,6 +132,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Loop
@@ -275,6 +276,8 @@ import Complexity.Computability.Ram.Compiler.Language.Program.MeasuredFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.FrameBounds
 import Complexity.Computability.Ram.Compiler.Language.Program.ReservedInput
 import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
+import Complexity.Computability.Ram.Compiler.Language.Program.ReservedBases
+import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Time
 import Complexity.Computability.Ram.Compiler.Language.Program.Wrapper
@@ -647,6 +650,7 @@ import Complexity.Language.Verification.Tactic
 import Complexity.LinearAlgebra.Matrix.Update
 import Complexity.Program.ArrayFunction
 import Complexity.Program.ArrayInput
+import Complexity.Program.ArraySeparation
 import Complexity.Program.RaggedArrayInput
 import Complexity.Program.Basic
 import Complexity.Program.IndexedTotal

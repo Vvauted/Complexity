@@ -24,6 +24,9 @@ import ComplexityDocs.Verification.ArrayPrefix
 import ComplexityDocs.Verification.FrameBounds
 import ComplexityDocs.Verification.ReservedInput
 import ComplexityDocs.Verification.DepthFootprint
+import ComplexityDocs.Verification.ReservedBases
+import ComplexityDocs.Verification.BudgetMeasurement
+import ComplexityDocs.Verification.ProgramBudget
 import ComplexityDocs.Verification.FrameAutomation
 import ComplexityDocs.Verification.FrameRead
 import ComplexityDocs.Verification.CellObservation
@@ -119,6 +122,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Restrict the heap to its input reservation](ComplexityDocs/Verification/ReservedInput.html)
 - [Count nested frames in physical words](ComplexityDocs/Verification/FrameBounds.html)
 - [Publish bounds with input-dependent depth](ComplexityDocs/Verification/DepthFootprint.html)
+- [Certify input object bases](ComplexityDocs/Verification/ReservedBases.html)
+- [Reuse a successful call in an arena measurement](ComplexityDocs/Verification/BudgetMeasurement.html)
+- [Publish a checked function budget](ComplexityDocs/Verification/ProgramBudget.html)
 
 ## Source-level proofs
 

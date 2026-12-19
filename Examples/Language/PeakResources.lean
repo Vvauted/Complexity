@@ -7,7 +7,7 @@ import Examples.Language.PeakCompiled
 import Examples.Language.PeakProgram
 import Complexity.Computability.Ram.Compiler.Language.Program.ArrayPrefix
 import Complexity.Computability.Ram.Compiler.Language.Program.ArrayInputResources
-import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
+import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 
 /-!
 # Interval maximum at all admitted word widths
@@ -33,9 +33,7 @@ recursive calls, even when the requested interval is empty. -/
 theorem footprint :
     peakProgram.DepthFootprintBound 1 (fun x => depth x.2.2)
       (fun x => work toll x.2.2) RamInput.cursor eligible := by
-  apply DepthFootprintBound.of_reserved
-  · rintro ⟨a, lo, n⟩ _ w _
-    exact arrayPrefix_empty_base a (lo, n) w rfl
+  apply DepthFootprintBound.of_input
   rintro ⟨a, lo, n⟩ legal w admitted
   have extra := width_extraBit (by decide : 1 ≤ 1) admitted
   have width : 2 < 2 ^ w :=

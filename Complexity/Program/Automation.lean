@@ -5,9 +5,11 @@ Authors: vvauted
 -/
 import Complexity.Program.ParsedResources
 import Complexity.Program.IndexedTotal
+import Complexity.Program.ArraySeparation
 import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
@@ -32,6 +34,8 @@ import Complexity.Computability.Ram.Compiler.Language.Program.ArrayPrefix
 import Complexity.Computability.Ram.Compiler.Language.Program.FrameBounds
 import Complexity.Computability.Ram.Compiler.Language.Program.ReservedInput
 import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
+import Complexity.Computability.Ram.Compiler.Language.Program.ReservedBases
+import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
