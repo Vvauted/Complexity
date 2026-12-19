@@ -31,6 +31,7 @@ import ComplexityDocs.Verification.ProgramBudget
 import ComplexityDocs.Verification.FrameAutomation
 import ComplexityDocs.Verification.PointReads
 import ComplexityDocs.Verification.PathReady
+import ComplexityDocs.Verification.ReadPredicate
 import ComplexityDocs.Verification.FrameRead
 import ComplexityDocs.Verification.CellObservation
 import ComplexityDocs.Verification.CellSpec
@@ -139,6 +140,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
 - [Recover a single read from local effects](ComplexityDocs/Verification/PointReads.html)
 - [Check word ranges along a successful execution](ComplexityDocs/Verification/PathReady.html)
+- [Carry value bounds through possibly overlapping writes](ComplexityDocs/Verification/ReadPredicate.html)
 - [Use single-cell rules in source proofs](ComplexityDocs/Verification/CellSpec.html)
 - [Transport reads through heap frames](ComplexityDocs/Verification/FrameRead.html)
 - [Compose calls on overlapping views](ComplexityDocs/Verification/CellObservation.html)

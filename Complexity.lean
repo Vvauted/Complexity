@@ -165,6 +165,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.ReadOnly
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadBound
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathReady
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Restriction
@@ -576,6 +577,7 @@ import Complexity.Language.Heap.Allocation
 import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
 import Complexity.Language.Heap.FrameRead
+import Complexity.Language.Heap.ReadPredicate
 import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.UpdatedView
 import Complexity.Language.Heap.ViewHistory

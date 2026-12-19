@@ -22,6 +22,23 @@ lemmas, examples, manual proofs, regression checks and axiom probes.
 Return failed proof obligations to their owners. Record failures that
 identify a missing general capability before considering a client workaround.
 
+## Generalization checks
+
+Choose rules from the public semantics. Keep algorithm names, concrete
+layouts, model behavior and demonstration-specific constants out of
+dispatch. A client can motivate a question, but cannot justify a new
+proof rule by itself. Preserve the original claims, assumptions and
+failure checks when comparing proof effort. Count private adapters as
+author work.
+
+Distinguish open replays from independent trials. Record what the
+implementer had already seen and the first result on a frozen version,
+including timeouts, residual goals and missing evidence. If a diagnostic
+or generic change warrants a revision, report the revision separately.
+A repeated success on the same client is a regression check. Assess
+transfer with another structure chosen independently. Avoid extrapolating
+a success rate or a performance gain from selected examples.
+
 ## Engineering priorities
 
 These proportions guide which bottlenecks to address. They are planning
@@ -78,3 +95,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 25. Amortized range updates and online suffix automaton construction](R25.md)
 * [Round 26. Recover point reads from actual writes and frames](R26.md)
 * [Round 27. Check word ranges along fixed-cursor execution paths](R27.md)
+* [Round 28. Reuse checked payloads through potentially aliasing writes](R28.md)

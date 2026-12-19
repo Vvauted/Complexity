@@ -38,28 +38,32 @@ private def upper? (type : Lean.Expr) : Option Lean.Expr := do
   return bound
 
 /-- Compare the complete premise, including the array access or read equation. -/
-private def specialize? (rule type proof : Lean.Expr) : MetaM (Option Lean.Expr) := do
-  let some bound := upper? type.getForallBody | return none
-  unless ← isDefEq (← inferType bound) (mkConst ``Nat) do return none
+private def addBound (facts : Array (Lean.Expr × Lean.Expr)) (rule type proof : Lean.Expr) :
+    MetaM (Array (Lean.Expr × Lean.Expr)) := do
+  let some bound := upper? type.getForallBody | return facts
+  unless ← isDefEq (← inferType bound) (mkConst ``Nat) do return facts
+  if ← facts.anyM fun (b, _) => isDefEq b bound then return facts
   let applied := mkApp rule bound
-  unless ← isDefEq (← inferType applied).bindingDomain! type do return none
+  unless ← isDefEq (← inferType applied).bindingDomain! type do return facts
   let result ← instantiateMVars (mkApp applied proof)
-  if result.hasMVar then return none
-  return some result
+  if result.hasMVar then return facts
+  return facts.push (bound, result)
 
 /-- Given a proof of `heap.read xs i = .ok v` for a natural buffer, return
-a proof of `v < bound` from a local universal read contract or matching
-contents and pointwise bound. Search leaves caller metavariables untouched. -/
-def derive? (loaded : Lean.Expr) : MetaM (Option Lean.Expr) := withoutModifyingState do
+one proof of `v < bound` per definitionally distinct upper bound from local
+universal read contracts and matching contents with pointwise bounds.
+Contracts precede contents. Search leaves caller metavariables untouched. -/
+def deriveAll (loaded : Lean.Expr) : MetaM (Array Lean.Expr) := withoutModifyingState do
   withNewMCtxDepth do
     let loaded ← instantiateMVars loaded
     let type ← instantiateMVars (← inferType loaded)
-    if loaded.hasMVar || type.hasMVar then return none
-    let some (_, lhs, rhs) := type.eq? | return none
-    let_expr Heap.read heap kind xs _ := lhs | return none
-    let_expr Except.ok _ _ _ := rhs | return none
-    unless ← isDefEq kind (mkConst ``CellTy.nat) do return none
+    if loaded.hasMVar || type.hasMVar then return #[]
+    let some (_, lhs, rhs) := type.eq? | return #[]
+    let_expr Heap.read heap kind xs _ := lhs | return #[]
+    let_expr Except.ok _ _ _ := rhs | return #[]
+    unless ← isDefEq kind (mkConst ``CellTy.nat) do return #[]
     let contract ← mkAppM ``ofContract #[loaded]
+    let mut facts := #[]
     let mut observations := #[]
     let mut bounds := #[]
     for decl in ← getLCtx do
@@ -74,8 +78,7 @@ def derive? (loaded : Lean.Expr) : MetaM (Option Lean.Expr) := withoutModifyingS
           let_expr Heap.read h _ view _ := read | continue
           if h.hasLooseBVars || view.hasLooseBVars then continue
           unless ← isDefEq h heap <&&> isDefEq view xs do continue
-          if let some proof ← specialize? contract t decl.toExpr then
-            return some proof
+          facts ← addBound facts contract t decl.toExpr
         | 2 => bounds := bounds.push (t, decl.toExpr)
         | _ => pure ()
       else
@@ -85,8 +88,11 @@ def derive? (loaded : Lean.Expr) : MetaM (Option Lean.Expr) := withoutModifyingS
     for obs in observations do
       let rule ← mkAppM ``ofContents #[loaded, obs]
       for (t, small) in bounds do
-        if let some proof ← specialize? rule t small then
-          return some proof
-    return none
+        facts ← addBound facts rule t small
+    return facts.map Prod.snd
+
+/-- First matching local range proof, preferring universal read contracts. -/
+def derive? (loaded : Lean.Expr) : MetaM (Option Lean.Expr) := do
+  return (← deriveAll loaded)[0]?
 
 end Ram.LanguageCompiler.ReadFacts

@@ -32,6 +32,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadBound
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathReady
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
@@ -68,6 +69,7 @@ import Complexity.Language.Heap.UpdatedView
 import Complexity.Language.Heap.ViewHistory
 import Complexity.Language.Heap.Exchange
 import Complexity.Language.Heap.FrameRead
+import Complexity.Language.Heap.ReadPredicate
 import Complexity.Language.Eval.CellSpec
 import Complexity.Language.Eval.ViewAutomation
 import Complexity.Language.Heap.MapPrefix

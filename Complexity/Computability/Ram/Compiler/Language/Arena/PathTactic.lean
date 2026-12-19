@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathReady
-import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadBound
 import Complexity.Computability.Ram.Compiler.Language.Tactic
 import Complexity.Language.Heap.FrameRules
 
@@ -12,8 +12,8 @@ import Complexity.Language.Heap.FrameRules
 # Word checks along successful source paths
 
 `arena_path` composes fixed-cursor readiness rules. It introduces the
-actual branch tests and access equations, specializes local read bounds
-and normalizes word checks without simplifying the execution proof.
+actual branch tests and access equations, reuses checked stores
+and read bounds and normalizes word checks locally.
 Remaining path certificates and mathematical inequalities are ordinary
 goals. A path certificate neither establishes success nor estimates time.
 -/
@@ -60,9 +60,9 @@ private def observe (name : Name) : TacticM Unit := do
       unless rhs.isAppOf ``Except.ok do return
       if lhs.isAppOf ``Complexity.Language.Heap.read then
         let index ← mkAppM ``Complexity.Language.Heap.read_index_lt_length #[decl.toExpr]
-        let bound? ← ReadFacts.derive? decl.toExpr
+        let bounds ← ReadFacts.deriveAll decl.toExpr
         keep `indexBound index
-        if let some bound := bound? then keep `readBound bound
+        for bound in bounds do keep `readBound bound
       else if lhs.isAppOf ``Complexity.Language.Heap.write then
         keep `accessBounds (← mkAppM ``Complexity.Language.Heap.write_bounds #[decl.toExpr])
 
@@ -88,6 +88,7 @@ private def range : TacticM Unit := do
         | exact Nat.two_pow_pos _
         | exact Nat.one_lt_two_pow (Nat.ne_of_gt (by assumption))
         | omega
+        | read_bound
         | skip))
 
 /-- Match the same goal after metadata insertion, a local abbreviation,
@@ -100,6 +101,20 @@ private def currentTarget : TacticM Lean.Expr := withMainContext do
 private def applyRule (name : Name) : TacticM Unit :=
   liftMetaTactic fun goal => do goal.apply (← mkConstWithFreshMVarLevels name)
 
+/-- Reuse the checked word range at the following state. No unsolved
+word premise is inserted as a hypothesis. Keep other goals in order. -/
+private def shareCheck : TacticM Unit := do
+  let tail := (← getUnsolvedGoals).reverse
+  let continuation :: value :: earlier := tail | return
+  setGoals [value]
+  range
+  let residual ← getUnsolvedGoals
+  setGoals [continuation]
+  if residual.isEmpty then
+    let proof ← instantiateMVars (mkMVar value)
+    unless proof.hasMVar do keep `checkedValue proof
+  setGoals (earlier.reverse ++ residual ++ (← getUnsolvedGoals))
+
 /-- All recursion follows the premises of a selected semantic rule.
 An unsupported statement stays at its original abstraction boundary. -/
 private partial def walk : TacticM Unit := withMainContext do
@@ -108,10 +123,12 @@ private partial def walk : TacticM Unit := withMainContext do
     let_expr PathReady _ _ _ _ _ _ _ stmt _ _ := target | return
     let some rule ← rule? stmt | return
     applyRule rule
+    if rule == ``PathReady.seq_write then shareCheck
   else if let .forallE _ domain _ _ := target then
     enter domain
   else if target.isAppOf ``And then
     applyRule ``And.intro
+    if target.appArg!.isAppOf ``PathReady then shareCheck
   else
     return ← range
   Tactic.onGoals walk
