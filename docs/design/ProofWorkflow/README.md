@@ -13,6 +13,15 @@ contracts. An invariant, a bound comparison, and any assumptions about
 memory or word size must be justified in Lean. The frontend and the machine
 certificate continue to refer to the same program.
 
+## Division of work
+
+The coordinator identifies gaps, designs general APIs and automation,
+implements tactic and tooling changes, reviews the results and integrates
+the build. Assign all Lean proof work to subagents, including library
+lemmas, examples, manual proofs, regression checks and axiom probes.
+Return failed proof obligations to their owners. Record failures that
+identify a missing general capability before considering a client workaround.
+
 ## Engineering priorities
 
 These proportions guide which bottlenecks to address. They are planning
@@ -65,3 +74,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 21. Derive static literal widths and non-expanding arithmetic bounds](R21.md)
 * [Round 22. Apply generated call equations at computed arguments](R22.md)
 * [Round 23. Carry buffer observations through reads, calls and writes](R23.md)
+* [Round 24. Recover an overlapping reader across several writes](R24.md)

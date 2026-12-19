@@ -62,6 +62,7 @@ import Complexity.Language.Heap.Automation
 import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.UpdatedView
+import Complexity.Language.Heap.ViewHistory
 import Complexity.Language.Heap.Exchange
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Eval.CellSpec

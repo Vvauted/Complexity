@@ -35,6 +35,8 @@ import Examples.Language.MixedTable
 import Examples.Language.QuotientWindow
 import Examples.Language.CellTransform
 import Examples.Language.BitOverwrite
+import Examples.Language.LastStore
+import Examples.Language.WriteThrough
 import Examples.Language.LoopBudgets
 import Examples.Language.NestedVisits
 import Examples.Language.Offer
