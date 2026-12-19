@@ -118,6 +118,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Series
 import Complexity.Computability.Ram.Compiler.Language.Arena.Series.Amortized
 import Complexity.Computability.Ram.Compiler.Language.Arena.Series.Space
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchInputs
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionResources.Finite
@@ -632,6 +633,7 @@ import Complexity.Language.Session.Refinement
 import Complexity.Language.Session.Prepared
 import Complexity.Language.Scalar.Int
 import Complexity.Language.Rooted.Execution
+import Complexity.Language.Rooted.Observation
 import Complexity.Language.Semantics
 import Complexity.Language.State
 import Complexity.Language.String

@@ -108,6 +108,7 @@ the required imports and how to handle remaining goals.
 | Bound a loaded value across potentially overlapping stores | `read_bound`, `Heap.read_write_pred`, `arena_path` | [Read predicates](docs/ComplexityDocs/Verification/ReadPredicate.lean) |
 | Use a measured callee’s result and heap equalities | `arena_resume`, `arena_resume as value heap post fits` | [Calls](Examples/Language/CallObservations.lean) · [Guide](docs/ComplexityDocs/Verification/CallObservations.lean) |
 | Transfer heap observations into the next call | `arena_call contract`, `arena_call using` | [Composition](Examples/Language/FramedCalls.lean) · [Guide](docs/ComplexityDocs/Verification/FramedCalls.lean) |
+| Prove launch assumptions and check argument roots and ranges | `arena_launch` | [Inputs](Examples/Language/LaunchInputs.lean) · [Guide](docs/ComplexityDocs/Verification/LaunchInputs.lean) |
 | Reuse scratch memory on early returns | `arena_ready`, `ArenaReady.localReturn` | [Nested scopes](Examples/Language/ScopeCompiledWork.lean) |
 | Keep a source result and final arena cursor | `FunctionArenaLaunch.execute_total` | [Retained buffer](Examples/Language/ScopeCompiled.lean) |
 | Keep state between requests | `Session` | [Table service](Examples/Language/SessionResources.lean) |

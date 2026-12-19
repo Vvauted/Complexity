@@ -17,6 +17,7 @@ import Examples.Language.PointFrame
 import Examples.Language.PathSafety
 import Examples.Language.CallObservations
 import Examples.Language.FramedCalls
+import Examples.Language.LaunchInputs
 import Examples.Language.ArenaSeries
 import Examples.Language.SegmentBeatsSeries
 import Examples.Language.FrontendRegression
