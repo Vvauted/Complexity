@@ -227,12 +227,13 @@ private def start (certificates : List Certificate) (buffers := false) : TacticM
     if exposed.isAppOf ``Subtype then inferBound exposed
   cost certificates buffers
 
-/-- Infer the whole fragment including ordinary buffer operations. The
-interactive cost pass keeps its previous stopping points. -/
-elab "ram_source_fragment_cost" : tactic => start [] true
-
 declare_syntax_cat arenaCostCertificate
 syntax term:max (&"at" term:max (&"using" term:max)?)? (&"via" term:max)? : arenaCostCertificate
+
+/-- Like `ram_source_arena_cost`, with the same optional call certificates,
+but also price ordinary buffer reads, slices and writes. With no certificates,
+calls remain as goals. -/
+syntax "ram_source_fragment_cost" ("[" arenaCostCertificate,* "]")? : tactic
 
 /-- Infer a structural bound using existing arena function certificates.
 An optional `at` selects an input-dependent bound; `using` supplies an existing
@@ -263,5 +264,9 @@ elab_rules : tactic
   | `(tactic| ram_source_arena_cost [$certificates:arenaCostCertificate,*]) => do
       let parsed ← certificates.getElems.toList.mapM parseCertificate
       start parsed
+  | `(tactic| ram_source_fragment_cost) => start [] true
+  | `(tactic| ram_source_fragment_cost [$certificates:arenaCostCertificate,*]) => do
+      let parsed ← certificates.getElems.toList.mapM parseCertificate
+      start parsed true
 
 end Ram.LanguageCompiler.Arena.CostTactic

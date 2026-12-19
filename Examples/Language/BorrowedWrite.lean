@@ -5,7 +5,7 @@ Authors: vvauted
 -/
 import Complexity.Language.Syntax
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RepresentedExecution
-import Complexity.Language.Heap.CellUpdate
+import Complexity.Language.Heap.UpdatedView
 import Complexity.Computability.Ram.Compiler.Language.Arena.CostTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.TotalWalk
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
@@ -68,9 +68,9 @@ theorem put_refines :
   · intro args heap value finish represented result
     have index : i = args.tail.head := represented.2.1
     have replacement : v = args.tail.tail.head := represented.2.2
-    obtain ⟨bound, update⟩ := result
+    obtain ⟨_, update⟩ := result
     simpa only [putRepresentation, FunctionRepresentation.ofArgument, Representation.array,
-      Array.setIfInBounds_def, index, replacement, dif_pos bound] using update.contents
+      index, replacement] using update.contents_setIfInBounds
 
 /-- Uniform compiler-derived charge for the body alone. -/
 def putCost : ArenaPrice Implementation.program Implementation.putId 0 := by

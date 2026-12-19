@@ -564,6 +564,8 @@ import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Heap.CellObservation
+import Complexity.Language.Heap.UpdatedView
+import Complexity.Language.Heap.Exchange
 import Complexity.Language.Heap.FrameSequence
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Heap.Prefix

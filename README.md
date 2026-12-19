@@ -76,6 +76,7 @@ the required imports and how to handle remaining goals.
 | Preserve observations across writes | `heap_frame`, `heap_frame_steps` | [Aliasing and slices](Examples/Language/FrameAutomation.lean) |
 | Pass a value between two in-place updates | `Buffer.CellUpdate`, `eval_of_triple` | [Conditional write and caller](Examples/Language/Offer.lean) |
 | Follow one cell through overlapping views | `mvcgen_cells`, `frame.read_after_cell` | [Two calls](Examples/Language/OfferCells.lean) · [Alias cases](docs/ComplexityDocs/Verification/CellObservation.lean) |
+| Pass a complete overlapping view to another call | `CellUpdate.contents_after_at`, `ram_source_fragment_cost [⋯]` | [Exchange](Examples/Language/ExchangeViews.lean) · [Compiled proof](Examples/Language/ExchangeViewsCompiled.lean) · [Alias and cost checks](docs/ComplexityDocs/Verification/ExchangeViews.lean) |
 | Infer call costs and nesting, reuse source safety | `function_budget%`, `FunctionBudget.execute` | [Disjoint and aliased calls](Examples/Language/OfferCompiled.lean) |
 | Use tree-dependent time and depth | `ram_source_ranges`, `FunctionLaunch.execute_le_of_rangePreserving` | [Tree operations](Examples/Language/Splay/Compiled.lean) |
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |

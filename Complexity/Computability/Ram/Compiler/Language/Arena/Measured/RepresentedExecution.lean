@@ -36,6 +36,30 @@ abbrev ArenaObservation (program : Complexity.Language.Program signatures)
       ∃ value, control = .returned value ∧ P finish.heap value last)
     ⟨args, heap⟩ cursor
 
+/-- Publish a uniform price and an ordinary source contract for the same
+measured body. Both posts can refer to the reached heap. -/
+theorem ArenaObservation.execute
+    {program : Complexity.Language.Program signatures} {fn : Fin signatures.length}
+    {w heapLimit depth cursor : Nat}
+    {args : Env signatures[fn].params} {heap : Heap}
+    {P : Heap → Value signatures[fn].result → Nat → Prop}
+    {pre : Env signatures[fn].params → Heap → Prop}
+    {post : Env signatures[fn].params → Heap → Value signatures[fn].result → Heap → Prop}
+    {placement : Nat → Word w} {entry : Source.State w}
+    (measured : ArenaObservation program fn w heapLimit depth args heap cursor P)
+    (price : ArenaPrice program fn depth)
+    (specification : FunctionTotal program fn pre post)
+    (launch : FunctionArenaLaunch program fn depth heapLimit placement args heap cursor entry)
+    (input : pre args heap) :
+    ∃ outcome : FunctionArenaExecution program fn depth heapLimit placement args heap entry,
+      post args heap outcome.value outcome.heap ∧
+      P outcome.heap outcome.value outcome.cursor ∧
+      heap.ShapeExtends outcome.heap ∧
+      outcome.bodySteps ≤ price.val + 2 ∧ outcome.result.steps ≤ price.invocation := by
+  obtain ⟨outcome, observed, result, rest⟩ :=
+    ArenaMeasured.execute_le (P := P) measured (price.core _) specification launch input
+  exact ⟨outcome, result, observed, rest⟩
+
 /-- Apply an independent refinement and price to the same measured,
 preloaded invocation. The result has its representation at the actual
 final heap. Shape extension alone conveys no mutable content equality. -/
@@ -56,10 +80,7 @@ theorem ArenaObservation.publish {α : Type u} {β : α → Type v}
       representation.post x args heap outcome.value outcome.heap (f x) ∧
       P outcome.heap outcome.value outcome.cursor ∧
       heap.ShapeExtends outcome.heap ∧
-      outcome.bodySteps ≤ price.val + 2 ∧ outcome.result.steps ≤ price.invocation := by
-  obtain ⟨outcome, observed, result, rest⟩ :=
-    ArenaMeasured.execute_le (P := P) measured (price.core _)
-      (refinement x valid) launch input
-  exact ⟨outcome, result, observed, rest⟩
+      outcome.bodySteps ≤ price.val + 2 ∧ outcome.result.steps ≤ price.invocation :=
+  measured.execute price (refinement x valid) launch input
 
 end Ram.LanguageCompiler

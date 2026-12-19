@@ -70,6 +70,10 @@ import ComplexityDocs.Verification.ScopeTotal
 import ComplexityDocs.Verification.SequenceTotal
 import ComplexityDocs.Verification.CallTotal
 import ComplexityDocs.Verification.RepresentedExecution
+import ComplexityDocs.Verification.UpdatedView
+import ComplexityDocs.Verification.ReadEvidence
+import ComplexityDocs.Verification.FragmentCalls
+import ComplexityDocs.Verification.ExchangeViews
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
@@ -112,6 +116,10 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Reuse totality after a measured prefix](ComplexityDocs/Verification/SequenceTotal.html)
 - [Continue after an allocating call](ComplexityDocs/Verification/CallTotal.html)
 - [Publish an ordinary result with an arena price](ComplexityDocs/Verification/RepresentedExecution.html)
+- [Hand off a complete overlapping view](ComplexityDocs/Verification/UpdatedView.html)
+- [Derive read ranges from the current heap](ComplexityDocs/Verification/ReadEvidence.html)
+- [Price calls alongside direct accesses](ComplexityDocs/Verification/FragmentCalls.html)
+- [Exchange two cells through overlapping views](ComplexityDocs/Verification/ExchangeViews.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
 - [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)

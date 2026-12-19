@@ -14,7 +14,8 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ScopeTotal
 # Follow successful source effects in a measured proof
 
 An existing totality certificate selects the actual access and its
-continuation. The author supplies the relevant word bounds and the
+continuation. A local heap representation supplies read ranges at its
+own heap and width. The author supplies remaining word bounds and the
 resource comparison. The simpler `ram_source_arena_step` remains
 available where a proof needs to stop before an effect.
 -/
@@ -42,6 +43,60 @@ theorem observe {signatures : List Signature}
   exact ⟨value, rfl, rfl, le, result⟩
 
 end Ram.LanguageCompiler.ArenaReturns
+
+namespace Ram.LanguageCompiler.HeapRep
+
+open Complexity.Language
+
+/-- A successful read of a represented cell fits as a source local. -/
+theorem read_fits {w limit : Nat} {placement : Nat → Word w}
+    {heap : Complexity.Language.Heap} {target : Source.State w}
+    (rep : HeapRep placement limit heap target)
+    {kind : CellTy} {buffer : Buffer kind} {index : Nat} {value : CellValue kind}
+    (loaded : heap.read buffer index = .ok value) :
+    ValueFits w (kind.toValue value) := by
+  have bounded := (rep.read loaded).2.2
+  cases kind <;> exact bounded
+
+end Ram.LanguageCompiler.HeapRep
+
+namespace Ram.LanguageCompiler.ArenaMeasured
+
+open Complexity.Language
+
+variable {signatures : List Signature} {program : Complexity.Language.Program signatures}
+variable {w heapLimit depth : Nat} {Γ : List Ty} {result : Ty}
+variable {normal : Complexity.Language.State Γ → Prop}
+variable {returned : Value result → Complexity.Language.State Γ → Prop}
+variable {post : Complexity.Language.State Γ → Control result → Nat → Nat → Prop}
+variable {entry : Complexity.Language.State Γ} {cursor : Nat}
+variable {kind : CellTy} {buffer : Atom Γ (.buffer kind)} {index : Atom Γ .nat}
+
+/-- A preloaded heap supplies the cell range. Retain the valid index as
+an argument range when the continuation reuses it in a call. -/
+theorem read_of_total_in_heap
+    {limit : Nat} {placement : Nat → Word w} {target : Source.State w}
+    {continuation : Complexity.Language.Stmt signatures (kind.toTy :: Γ) result}
+    (total : TotalWP program (.read buffer index continuation) normal returned entry)
+    (bufferFits : ValueFits w (buffer.eval entry.locals))
+    (memory : HeapRep placement limit entry.heap target)
+    (body : ∀ value,
+      entry.heap.read (buffer.eval entry.locals) (index.eval entry.locals) = .ok value →
+      ValueFits w (kind.toValue value) → index.eval entry.locals < 2 ^ w →
+      TotalWP program continuation (fun finish => normal finish.tail)
+        (fun result finish => returned result finish.tail)
+        (Complexity.Language.State.cons (kind.toValue value) entry) →
+      ArenaMeasured program w heapLimit depth continuation
+        (fun finish control finalCursor steps =>
+          post finish.tail control finalCursor (readCodeSize + steps))
+        (Complexity.Language.State.cons (kind.toValue value) entry) cursor) :
+    ArenaMeasured program w heapLimit depth (.read buffer index continuation) post entry cursor := by
+  apply read_of_total total bufferFits (fun _ read => memory.read_fits read)
+  intro value loaded small next
+  obtain ⟨_, _, _, bound, _⟩ := Heap.read_eq_ok_iff.mp loaded
+  exact body value loaded small (Nat.lt_trans bound bufferFits) next
+
+end Ram.LanguageCompiler.ArenaMeasured
 
 namespace Ram.LanguageCompiler.Arena.Tactic
 
@@ -91,11 +146,20 @@ private def startsWithWrite (statement : Lean.Expr) : MetaM Bool := do
   let_expr Complexity.Language.Stmt.seq _ _ _ head _ := statement | return false
   return (← whnf head).isAppOf ``Complexity.Language.Stmt.write
 
+/-- Match only local representations, without instantiating the caller's goals. -/
+private def readEvidence? (width entry : Lean.Expr) : MetaM (Option Lean.Expr) := do
+  let heap ← mkAppM ``Complexity.Language.State.heap #[entry]
+  for decl in ← getLCtx do
+    let_expr Ram.LanguageCompiler.HeapRep w _ _ h _ := decl.type.consumeMData | continue
+    if ← withNewMCtxDepth (do isDefEq w width <&&> isDefEq h heap) then
+      return some decl.toExpr
+  return none
+
 elab_rules : tactic
   | `(tactic| ram_source_arena_walk using $evidence as $name:ident) => focus <| withMainContext do
     if (← currentType).isAppOf ``Ram.LanguageCompiler.ArenaReturns then
       evalTactic (← `(tactic| unfold Ram.LanguageCompiler.ArenaReturns))
-    let_expr Ram.LanguageCompiler.ArenaMeasured _ p _ _ _ _ _ _ _ s _ := ← measuredTarget |
+    let_expr Ram.LanguageCompiler.ArenaMeasured _ p w _ _ _ _ _ _ s _ := ← measuredTarget |
       throwError "expected ArenaMeasured, ArenaObservation or ArenaReturns"
     let statement ← exposeStatement 7
     let program ← Term.exprToSyntax p
@@ -120,7 +184,12 @@ elab_rules : tactic
           rangeOrOutcome
       return
     if statement.isAppOf ``Complexity.Language.Stmt.read then
-      evalTactic (← `(tactic| apply Ram.LanguageCompiler.ArenaMeasured.read_of_total $total))
+      if let some proof ← readEvidence? w s then
+        let rep ← Term.exprToSyntax proof
+        evalTactic (← `(tactic| refine Ram.LanguageCompiler.ArenaMeasured.read_of_total_in_heap
+          $total ?_ $rep ?_))
+      else
+        evalTactic (← `(tactic| apply Ram.LanguageCompiler.ArenaMeasured.read_of_total $total))
     else if ← startsWithWrite statement then
       evalTactic (← `(tactic| apply Ram.LanguageCompiler.ArenaMeasured.write_then_of_total $total))
     else if statement.isAppOf ``Complexity.Language.Stmt.write then

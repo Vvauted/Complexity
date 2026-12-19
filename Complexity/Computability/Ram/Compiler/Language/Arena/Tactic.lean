@@ -333,13 +333,30 @@ private def contractCall (index total resources bounded : TSyntax `term)
           $index ?_ ?_ ?_ ?_ ?_ ?_))
   Ram.LanguageCompiler.Tactic.onGoals step
 
+/-- In a call used as a statement the generated continuation is `skip`.
+The user wants the next source statement at the restored caller state. -/
+private def enterStandalone : TacticM Bool := withMainContext do
+  let target ← measuredTarget
+  unless target.isAppOf ``Ram.LanguageCompiler.ArenaMeasured do return false
+  let stmt ← Ram.LanguageCompiler.Tactic.exposeStatement 7
+  unless stmt.isAppOf ``Complexity.Language.Stmt.seq do return false
+  let first ← whnf stmt.getAppArgs[3]!
+  unless first.isAppOf ``Complexity.Language.Stmt.call do return false
+  unless (← whnf first.getAppArgs[5]!).isAppOf ``Complexity.Language.Stmt.skip do return false
+  evalTactic (← `(tactic| apply Ram.LanguageCompiler.ArenaMeasured.seq))
+  return true
+
 private def measuredCallCore (measured : TSyntax `term)
     (embedded : Option (TSyntax `term))
     (names : Option (Array (TSyntax `ident)))
     (sourceTotal : Option (TSyntax `term) := none) : TacticM Unit := withMainContext do
+  let standalone ← if sourceTotal.isSome then enterStandalone else pure false
   let (fn, args, continuation, entry) ← callTerms
   match sourceTotal, embedded with
   | some total, _ =>
+      let total ← if standalone then
+          `(term| (Complexity.Language.TotalWP.seq_iff _ _).mp $total)
+        else pure total
       let (sourceFn, embedding) ← match embedded with
         | some proof => pure (← importedFunction fn proof, proof)
         | none => do
@@ -371,6 +388,14 @@ private def measuredCallCore (measured : TSyntax `term)
         let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
         if target.isForall then
           evalTactic (← `(tactic| intro $names:ident*))
+          if standalone then
+            let next := names.back!
+            evalTactic (← `(tactic| apply Ram.LanguageCompiler.ArenaMeasured.skip))
+            evalTactic (← `(tactic|
+              have $next:ident := Complexity.Language.TotalWP.skip_iff.mp $next:ident))
+            evalTactic (← `(tactic|
+              dsimp (config := { failIfUnchanged := false }) only
+                [Complexity.Language.State.tail_cons, Nat.add_zero]))
         else
           step
 
@@ -405,9 +430,21 @@ syntax "ram_source_arena_call" &"measured" "using" term:max
   &"as" ident ident ident ident ident ident (&"via" term)? : tactic
 
 /-- Specialize the caller's source proof at the callee's actual return.
-Name the six measured facts and the source totality of the continuation. -/
+Name the six measured facts and the source totality of the continuation.
+For a standalone call the named continuation starts after its inner skip. -/
 syntax "ram_source_arena_call" &"measured" "using" term:max
   &"carrying" term:max &"as" ident ident ident ident ident ident ident (&"via" term)? : tactic
+
+/-- Name only the measured observation and the source continuation.
+The other return fields remain available to proof search. -/
+syntax "ram_source_arena_call" &"measured" "using" term:max
+  &"carrying" term:max &"as" ident ", " ident (&"via" term)? : tactic
+
+macro_rules
+  | `(tactic| ram_source_arena_call measured using $certificate carrying $total
+      as $observed:ident, $next:ident $[via $embedded]?) =>
+    `(tactic| ram_source_arena_call measured using $certificate carrying $total
+       as finish value cursor steps $observed:ident fits $next:ident $[via $embedded]?)
 
 /-- Compose the current source call using independent correctness, resources and
 cost contracts. An optional embedding transports original imported contracts. -/
