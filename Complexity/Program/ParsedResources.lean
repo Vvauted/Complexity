@@ -5,10 +5,8 @@ Authors: vvauted
 -/
 import Complexity.Language.Syntax
 import Complexity.Program.Syntax
-import Complexity.Computability.Ram.Compiler.Language.Program.ParsedMeasured
-import Complexity.Computability.Ram.Compiler.Language.Program.WrapperTactic
-import Complexity.Computability.Ram.Compiler.Language.Program.ArrayRead
-import Complexity.Computability.Ram.Compiler.Language.Buffer.Replicate.Ready
+import Complexity.Computability.Ram.Compiler.Language.Program.BodyBound
+import Complexity.Computability.Ram.Compiler.Language.Program.ArrayCertificates
 
 /-!
 # Writing and verifying programs on word arrays

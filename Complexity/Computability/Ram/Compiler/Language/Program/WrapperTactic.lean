@@ -3,6 +3,8 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Computability.Ram.Compiler.Language.Program.Registry
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Bound
 import Complexity.Computability.Ram.Compiler.Language.Program.Wrapper
 import Complexity.Computability.Ram.Compiler.Language.Program.Packing
 import Complexity.Computability.Ram.Compiler.Language.Program.Uncurry
@@ -13,10 +15,11 @@ import Complexity.Language.Linking.Extension
 /-!
 # Composing generated source wrappers from operation certificates
 
-`program_wrapper_measured [certificate, ...]` follows the actual typed source
-body through structural bindings and calls, reusing supplied measured operation
-certificates. `program_wrapper_cost [certificate, ...]` separately combines
-function cost certificates. Both retain real call boundaries and their depth.
+`program_wrapper_measured` and `program_wrapper_cost` follow the typed source
+body, trying optional bracketed hints before the active `[program_measured]`
+and `[program_cost]` theorems. The first usable certificate wins at each call.
+A registered measurement may also carry the matching registered cost bound.
+Both passes retain real call boundaries and their depth.
 Existing `Program.extend` and `Program.link` constructions supply checked table
 embeddings; function names, record fields and argument counts are not special
 cased. Unsupported loops remain proof obligations.
@@ -51,33 +54,29 @@ private structure Embedding where
   proof : Lean.Expr
   path : Array Lean.Expr
 
-private partial def findEmbedding? (source target : Lean.Expr) : MetaM (Option Embedding) := do
+private partial def findEmbedding? (source target : Lean.Expr)
+    (accept : Lean.Expr → MetaM Bool) : MetaM (Option Embedding) := do
   if ← withNewMCtxDepth <| isDefEq source target then
-    return some ⟨← mkAppM ``Language.Program.Embeds.refl #[source], #[]⟩
+    let proof ← mkAppM ``Language.Program.Embeds.refl #[source]
+    return if ← accept proof then some ⟨proof, #[]⟩ else none
+  let through (imported next : Lean.Expr) : MetaM (Option Embedding) := do
+    let compose := fun proof => mkAppM ``Language.Program.Embeds.trans #[proof, next]
+    let some earlier ← findEmbedding? source imported (fun proof => do accept (← compose proof))
+      | return none
+    let proof ← compose earlier.proof
+    return some ⟨proof, earlier.path.push proof⟩
   if let some extended ← whnfUntil target ``Language.Program.extend then
     let fields := extended.getAppArgs
     let imported := fields[1]!
-    if let some earlier ← findEmbedding? source imported then
-      let next ← mkAppM ``Language.Program.embeds_extend
-        #[imported, fields[2]!, fields[3]!]
-      let proof ← mkAppM ``Language.Program.Embeds.trans #[earlier.proof, next]
-      return some ⟨proof, earlier.path.push proof⟩
+    return ← through imported (← mkAppM ``Language.Program.embeds_extend
+      #[imported, fields[2]!, fields[3]!])
   if let some linked ← whnfUntil target ``Language.Program.link then
     let fields := linked.getAppArgs
     for side in #[true, false] do
       let imported := fields[if side then 2 else 3]!
-      if let some earlier ← findEmbedding? source imported then
-        let next ← mkAppM (if side then ``Language.Program.embeds_link_left
-          else ``Language.Program.embeds_link_right) #[fields[2]!, fields[3]!]
-        let proof ← mkAppM ``Language.Program.Embeds.trans #[earlier.proof, next]
-        return some ⟨proof, earlier.path.push proof⟩
-  return none
-
-private def bodyFunction? (body : Lean.Expr) : Option Lean.Expr := Id.run do
-  let body := body.consumeMData.headBeta.consumeMData
-  if body.isAppOf ``Language.Program.body then return some body.getAppArgs[2]!
-  if let .proj ``Language.Program 0 _ := body.getAppFn then
-    return some body.getAppArgs[0]!
+      let next ← mkAppM (if side then ``Language.Program.embeds_link_left
+        else ``Language.Program.embeds_link_right) #[fields[2]!, fields[3]!]
+      if let some found ← through imported next then return some found
   return none
 
 private def embeddingMap (proof : Lean.Expr) : MetaM Lean.Expr := do
@@ -93,6 +92,9 @@ private partial def environmentValues (types env : Lean.Expr) : MetaM (Array Lea
   if types.isAppOf ``List.nil then return #[]
   unless types.isAppOf ``List.cons do
     throwError "the source argument types are not a resolved finite context"
+  if env.isAppOf ``Language.Env.cons then
+    let fields := env.getAppArgs
+    return #[fields[2]!] ++ (← environmentValues types.getAppArgs[2]! fields[3]!)
   let head ← mkAppM ``Language.Env.head #[env]
   let tail ← mkAppM ``Language.Env.tail #[env]
   return #[head] ++ (← environmentValues types.getAppArgs[2]! tail)
@@ -210,34 +212,171 @@ private def introduceMeasured : TacticM Unit := do
       let (_, goal) ← goal.intro1
       replaceMainGoal [goal]
 
-private def measuredCertificate? (certificates : Array (TSyntax `term))
-    (targetProgram fn args continuation entry : Lean.Expr) : TacticM Bool := do
-  for certificate in certificates do
-    let saved ← saveState
-    try
-      let proof ← Term.elabTerm certificate none
-      let type := (← instantiateMVars (← inferType proof)).consumeMData.headBeta.consumeMData
-      unless type.isAppOf ``Ram.LanguageCompiler.ArenaMeasured do
-        throwErrorAt certificate "expected an existing measured operation certificate"
-      let some sourceFn := bodyFunction? type.getAppArgs[7]!
-        | throwErrorAt certificate "the measured operation must select an actual source function body"
-      let some embedding ← findEmbedding? type.getAppArgs[1]! targetProgram | continue
-      unless ← matchesFunction embedding.proof sourceFn fn do continue
-      let embedding ← Term.exprToSyntax embedding.proof
-      let sourceFn ← Term.exprToSyntax sourceFn
-      let args ← Term.exprToSyntax args
-      let continuation ← Term.exprToSyntax continuation
-      let entry ← Term.exprToSyntax entry
-      evalTactic (← `(tactic|
-        refine Ram.LanguageCompiler.ArenaMeasured.call_measured_imported
-          $embedding (fn := $sourceFn) rfl
-          (args := $args) (continuation := $continuation) (entry := $entry)
-          ?_ $certificate ?_))
-      return true
-    catch _ => saved.restore
-  return false
+private structure Candidate where
+  hint : Option (TSyntax `term) := none
+  index : Option (TSyntax `term) := none
+  decl : Name := .anonymous
 
-private partial def measured (certificates : Array (TSyntax `term)) : TacticM Unit := do
+private def candidates (registry : LabelExtension) (hints : Array Candidate := #[]) :
+    TacticM (Array Candidate) := do
+  let names := registry.getState (← getEnv)
+  return hints ++ names.map fun decl => { decl := decl }
+
+/-- Backtrack the entire attempt, including elaboration, premise proofs and
+assignment of the enclosing budget. A successful call commits locally. -/
+private def select? {α : Type} (choices : Array Candidate)
+    (attempt : Candidate → TacticM α) : TacticM (Option α) := do
+  for choice in choices do
+    if let some result ← Tactic.tryCatchRestore
+        (some <$> Tactic.withoutRecover (attempt choice)) (fun _ => pure none) then
+      return some result
+  return none
+
+private structure Call where
+  program : Lean.Expr
+  fn : Lean.Expr
+  args : Lean.Expr
+  entry : Lean.Expr
+  actual : Lean.Expr
+  width : Lean.Expr
+  limit : Lean.Expr
+  depth : Lean.Expr
+
+/-- Reduce evaluated operands before instantiating a certificate. A later
+bound can then mention the observed scalar directly, without carrying the
+source environment or simplifying arbitrary hypotheses. -/
+private def normalizeArguments (actual : Lean.Expr) : MetaM Lean.Expr := do
+  let mut rules : SimpTheorems := {}
+  for name in #[``Language.Args.eval, ``Language.Atom.eval, ``Language.Prim.eval] do
+    rules ← rules.addDeclToUnfold name
+  for name in #[``Language.Env.cons_here, ``Language.Env.cons_there,
+      ``Language.Env.head_cons, ``Language.Env.tail_cons, ``Language.Env.get_tail,
+      ``Language.State.locals_cons, ``Language.State.locals_enter,
+      ``Language.State.locals_restore] do
+    rules ← rules.addConst name
+  let context ← Simp.mkContext (simpTheorems := #[rules])
+  return (← Meta.dsimp actual context).1
+
+private def currentCall (statement entry : Lean.Expr) : TacticM Call := do
+  let fields := (← instantiateMVars (← getMainTarget)).getAppArgs
+  let args := statement.getAppArgs[4]!
+  let locals ← mkAppM ``Language.State.locals #[entry]
+  let actual ← normalizeArguments (← mkAppM ``Language.Args.eval #[args, locals])
+  return ⟨fields[1]!, statement.getAppArgs[3]!, args, entry, actual,
+    fields[2]!, fields[3]!, fields[4]!⟩
+
+private def Candidate.term (choice : Candidate) : TacticM Lean.Expr := do
+  match choice.hint with
+  | some hint => Term.elabTermAndSynthesize hint none
+  | none => mkConstWithFreshMVarLevels choice.decl
+
+/-- Close the theorem's premises before selecting it. Assumptions may determine
+parameters such as the mathematical array in a contents observation. -/
+private def discharge (goal : MVarId) : TacticM Unit := do
+  if ← goal.assumptionCore then return
+  let remaining ← getGoals
+  setGoals [goal]
+  evalTactic (← `(tactic|
+    first
+    | rfl
+    | trivial
+    | exact Nat.two_pow_pos _
+    | exact Nat.one_lt_two_pow (Nat.ne_of_gt (by assumption))))
+  unless (← getUnsolvedGoals).isEmpty do failure
+  setGoals remaining
+
+private def provePremise (type : Lean.Expr) : TacticM Lean.Expr := do
+  let proof ← mkFreshExprSyntheticOpaqueMVar type
+  discharge proof.mvarId!
+  instantiateMVars proof
+
+private structure Selected where
+  proof : Lean.Expr
+  embedding : Embedding
+  fn : Lean.Expr
+
+/-- Only the candidate's parameters are flexible. In particular, an enclosing
+uniform bound cannot be assigned while solving a theorem premise. -/
+private def specialize (choice : Candidate) (call : Call) (cursor : Option Lean.Expr) :
+    TacticM Selected := withNewMCtxDepth do
+  let theoremTerm ← choice.term
+  let (params, _, type) ← forallMetaTelescope (← instantiateMVars (← inferType theoremTerm))
+  let type := type.consumeMData.headBeta.consumeMData
+  let measured := cursor.isSome
+  unless type.isAppOf (if measured then ``Ram.LanguageCompiler.ArenaMeasured
+      else ``Ram.LanguageCompiler.FunctionArenaCostBound) do failure
+  let fields := type.getAppArgs
+  let some fn := bodyFunction? fields[if measured then 7 else 5]! | failure
+  let source := fields[if measured then 1 else 2]!
+  let some embedding ← findEmbedding? source call.program
+      (fun proof => matchesFunction proof fn call.fn) | failure
+  let pos := if measured then 2 else 8
+  unless ← isDefEq fields[pos]! call.width do failure
+  unless ← isDefEq fields[pos+1]! call.limit do failure
+  unless ← isDefEq (mkNatSucc fields[pos+2]!) call.depth do failure
+  if let some cursor := cursor then
+    unless ← isDefEq fields[10]! cursor do failure
+    let entry ← mkAppM ``Language.State.enter #[call.entry, call.actual]
+    unless ← isDefEq fields[9]! entry do failure
+  for param in params do
+    if !(← param.mvarId!.isAssigned) && (← isProp (← inferType param)) then
+      discharge param.mvarId!
+  let proof ← instantiateMVars (mkAppN theoremTerm params)
+  if proof.hasMVar then failure
+  return ⟨proof, embedding, fn⟩
+
+private structure Indexed extends Selected where
+  index : Lean.Expr
+  arguments : Lean.Expr
+  allowed : Lean.Expr
+
+private def indexed (choice : Candidate) (call : Call) : TacticM Indexed := do
+  let selected ← specialize choice call none
+  let fields := (← instantiateMVars (← inferType selected.proof)).headBeta.getAppArgs
+  let index ← match choice.index with
+    | some supplied => Term.elabTermAndSynthesize supplied (some fields[0]!)
+    | none => rawIndex fields[0]! fields[6]! call.actual
+  let arguments ← provePremise (← mkEq (mkApp fields[6]! index) call.actual)
+  let heap ← mkAppM ``Language.State.heap #[call.entry]
+  let allowed ← provePremise (mkApp2 fields[7]! index heap)
+  return ⟨selected, index, arguments, allowed⟩
+
+/-- An independent cost theorem can enrich this very measurement. Failure to
+find a cost never turns into a readiness assumption. -/
+private def withCost (proof : Lean.Expr) (call : Call) : TacticM Lean.Expr := do
+  let bounded ← select? (← candidates costRegistry) fun choice => do
+    let cost ← indexed choice call
+    let args ← Term.exprToSyntax (← inferType cost.proof).headBeta.getAppArgs[6]!
+    let index ← Term.exprToSyntax cost.index
+    let allowed ← Term.exprToSyntax cost.allowed
+    let bounded ← Term.exprToSyntax cost.proof
+    let measured ← Term.exprToSyntax proof
+    let result ← Term.elabTerm (← `(Ram.LanguageCompiler.ArenaMeasured.with_call_bound
+      (args := $args) (x := $index) $measured $bounded $allowed)) none
+    let result ← instantiateMVars result
+    if result.hasMVar then failure
+    return result
+  return bounded.getD proof
+
+private def measuredCertificate? (certificates : Array Candidate)
+    (call : Call) (continuation cursor : Lean.Expr) : TacticM Bool := do
+  let result ← select? certificates fun choice => do
+    let selected ← specialize choice call (some cursor)
+    let proof ← if choice.hint.isSome then pure selected.proof else withCost selected.proof call
+    let certificate ← Term.exprToSyntax proof
+    let embedding ← Term.exprToSyntax selected.embedding.proof
+    let sourceFn ← Term.exprToSyntax selected.fn
+    let args ← Term.exprToSyntax call.args
+    let continuation ← Term.exprToSyntax continuation
+    let entry ← Term.exprToSyntax call.entry
+    evalTactic (← `(tactic|
+      refine Ram.LanguageCompiler.ArenaMeasured.call_measured_imported
+        $embedding (fn := $sourceFn) rfl
+        (args := $args) (continuation := $continuation) (entry := $entry)
+        ?_ $certificate ?_))
+  return result.isSome
+
+private partial def measured (certificates : Array Candidate) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
@@ -251,8 +390,8 @@ private partial def measured (certificates : Array (TSyntax `term)) : TacticM Un
           let target ← instantiateMVars (← getMainTarget)
           let statement ← Ram.LanguageCompiler.Tactic.exposeStatement 7
           let fields := statement.getAppArgs
-          unless ← measuredCertificate? certificates target.getAppArgs[1]!
-              fields[3]! fields[4]! fields[5]! target.getAppArgs[9]! do
+          let call ← currentCall statement target.getAppArgs[9]!
+          unless ← measuredCertificate? certificates call fields[5]! target.getAppArgs[10]! do
             evalTactic (← `(tactic| apply Ram.LanguageCompiler.ArenaMeasured.call_body))
           Ram.LanguageCompiler.Tactic.onGoals (measured certificates)
         else if #[``Language.Stmt.letPrim, ``Language.Stmt.ret, ``Language.Stmt.skip,
@@ -288,49 +427,28 @@ private partial def measured (certificates : Array (TSyntax `term)) : TacticM Un
             ``exists_eq', ``Nat.add_zero, ``and_true, ``true_and]
         evalTactic (← `(tactic| all_goals try first | with_reducible assumption | rfl | trivial))
 
-private structure CostCertificate where
-  proof : TSyntax `term
-  index : Option (TSyntax `term) := none
-
 private def applyCostRule (rule : TSyntax `term) : TacticM Unit :=
   evalApplyLikeTactic (fun goal proof => do
     let generated ← goal.apply proof
     generated.filterM fun pending => pending.withContext do
       return !(← whnf (← pending.getType)).isConstOf ``Nat) rule.raw
 
-private def costCertificate? (certificates : Array CostCertificate)
-    (targetProgram fn args entry : Lean.Expr) : TacticM Bool := do
-  for certificate in certificates do
-    let saved ← saveState
-    let mut matched := false
-    try
-      let proof ← Term.elabTerm certificate.proof none
-      let type := (← instantiateMVars (← inferType proof)).consumeMData.headBeta.consumeMData
-      unless type.isAppOf ``Ram.LanguageCompiler.FunctionArenaCostBound do
-        throwErrorAt certificate.proof "expected an existing function cost certificate"
-      let fields := type.getAppArgs
-      let some sourceFn := bodyFunction? fields[5]!
-        | throwErrorAt certificate.proof "the cost certificate must select an actual source body"
-      let some embedding ← findEmbedding? fields[2]! targetProgram | continue
-      unless ← matchesFunction embedding.proof sourceFn fn do continue
-      matched := true
-      let index ← match certificate.index with
-        | some supplied => Term.elabTerm supplied (some fields[0]!)
-        | none => do
-            let locals ← mkAppM ``Language.State.locals #[entry]
-            let actualArgs ← mkAppM ``Language.Args.eval #[args, locals]
-            rawIndex fields[0]! fields[6]! actualArgs
-      let proof := certificate.proof
-      let embedding ← Term.exprToSyntax embedding.proof
-      let sourceFn ← Term.exprToSyntax sourceFn
-      let index ← Term.exprToSyntax index
-      applyCostRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.call_at_imported
-        $embedding (fn := $sourceFn) $proof $index))
-      return true
-    catch error =>
-      saved.restore
-      if matched then throw error
-  return false
+private def costCertificate? (certificates : Array Candidate) (call : Call) :
+    TacticM (Option (Embedding × Lean.Expr)) :=
+  select? certificates fun choice => do
+    let cost ← indexed choice call
+    let proof ← Term.exprToSyntax cost.proof
+    let embedding ← Term.exprToSyntax cost.embedding.proof
+    let sourceFn ← Term.exprToSyntax cost.fn
+    let index ← Term.exprToSyntax cost.index
+    let args ← Term.exprToSyntax call.args
+    let entry ← Term.exprToSyntax call.entry
+    let arguments ← Term.exprToSyntax cost.arguments
+    let allowed ← Term.exprToSyntax cost.allowed
+    applyCostRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.call_at_imported
+      $embedding (fn := $sourceFn) (args := $args) (entry := $entry)
+      $proof $index $arguments $allowed))
+    return (cost.embedding, cost.fn)
 
 /-- Treat a call price as an atom except for its nested body budget. In
 particular, traversing a numerical goal never inspects a program's bodies. -/
@@ -426,26 +544,28 @@ private def finishCosts : TacticM Unit := do
     Ram.LanguageCompiler.Tactic.onGoals normalizeCostMetadata
     evalTactic (← `(tactic| all_goals try omega))
 
-private partial def cost (certificates : Array CostCertificate) : TacticM Unit := do
+private partial def cost (certificates : Array Candidate)
+    (used : IO.Ref (Array (Embedding × Lean.Expr))) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
       if target.isForall then
         evalTactic (← `(tactic| intro))
-        cost certificates
+        cost certificates used
       else if target.isAppOf ``Ram.LanguageCompiler.StmtArenaCostBound then
         let statement ← Ram.LanguageCompiler.Tactic.exposeStatement 7
         if statement.isAppOf ``Language.Stmt.call then
-          let fields := statement.getAppArgs
-          unless ← costCertificate? certificates target.getAppArgs[1]!
-              fields[3]! fields[4]! target.getAppArgs[8]! do
+          let call ← currentCall statement target.getAppArgs[8]!
+          if let some selected ← costCertificate? certificates call then
+            used.modify (·.push selected)
+          else
             applyCostRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.call_body))
-          Ram.LanguageCompiler.Tactic.onGoals (cost certificates)
+          Ram.LanguageCompiler.Tactic.onGoals (cost certificates used)
         else if #[``Language.Stmt.letPrim, ``Language.Stmt.ret, ``Language.Stmt.skip,
             ``Language.Stmt.assign, ``Language.Stmt.seq, ``Language.Stmt.ite,
             ``Language.Stmt.matchOption].any statement.isAppOf then
           evalTactic (← `(tactic| ram_source_arena_cost))
-          Ram.LanguageCompiler.Tactic.onGoals (cost certificates)
+          Ram.LanguageCompiler.Tactic.onGoals (cost certificates used)
       else
         finishCosts
 
@@ -483,34 +603,48 @@ syntax term (&"at" term)? : wrapperCostCertificate
 `at` supplies a mathematical index that cannot be read from source arguments. -/
 syntax "program_wrapper_cost" "[" wrapperCostCertificate,* "]" : tactic
 
+/-- Search active `[program_cost]` declarations at each call. -/
+macro "program_wrapper_cost" : tactic => `(tactic| program_wrapper_cost [])
+
+/-- Search active `[program_measured]` declarations at each call. -/
+macro "program_wrapper_measured" : tactic => `(tactic| program_wrapper_measured [])
+
 elab_rules : tactic
   | `(tactic| program_wrapper_measured [$certificates:term,*]) => focus do
       evalTactic (← `(tactic|
         simp (config := { failIfUnchanged := false }) only [Complexity.Program.args, cast_eq]))
       inputRanges
-      measured certificates.getElems
+      measured (← candidates measuredRegistry
+        (certificates.getElems.map fun hint => { hint := some hint }))
   | `(tactic| program_wrapper_cost [$certificates:wrapperCostCertificate,*]) => focus do
       let parsed ← certificates.getElems.mapM fun certificate => do
         match certificate with
         | `(wrapperCostCertificate| $proof:term at $index:term) =>
-            pure ({ proof, index := some index } : CostCertificate)
-        | `(wrapperCostCertificate| $proof:term) => pure ({ proof } : CostCertificate)
+            pure ({ hint := some proof, index := some index } : Candidate)
+        | `(wrapperCostCertificate| $proof:term) => pure ({ hint := some proof } : Candidate)
         | _ => throwUnsupportedSyntax
+      let parsed ← candidates costRegistry parsed
       let inferBound ← withMainContext do
         let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
         unless target.isAppOf ``Ram.LanguageCompiler.StmtArenaCostBound do
           throwError "program_wrapper_cost expects a statement cost goal"
-        if target.getAppArgs.back!.isMVar then return true
-        for certificate in parsed do
-          let proof ← Term.elabTerm certificate.proof none
-          let type ← instantiateMVars (← inferType proof)
-          if type.isAppOf ``Ram.LanguageCompiler.FunctionArenaCostBound then
-            if let some fn := bodyFunction? type.getAppArgs[5]! then
-              if let some embedding ← findEmbedding? type.getAppArgs[2]! target.getAppArgs[1]! then
-                recordCosts embedding fn
-        return false
-      unless inferBound do
+        return target.getAppArgs.back!.isMVar
+      -- Transport only the prices actually selected by this invocation. The
+      -- comparison is a sibling goal of the structural proof, outside its binders.
+      let used ← IO.mkRef #[]
+      if inferBound then
+        cost parsed used
+      else
         applyCostRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.mono))
-      Ram.LanguageCompiler.Tactic.onGoals (cost parsed)
+        let [body, budget] ← getUnsolvedGoals | throwError "expected a body and budget"
+        setGoals [body]
+        cost parsed used
+        let remaining ← getUnsolvedGoals
+        setGoals [budget]
+        withMainContext do
+          for (embedding, fn) in ← used.get do
+            recordCosts embedding fn
+        finishCosts
+        setGoals (remaining ++ (← getUnsolvedGoals))
 
 end Complexity.Program.WrapperTactic

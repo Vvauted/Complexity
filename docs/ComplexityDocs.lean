@@ -22,6 +22,8 @@ to browse a topic.
 
 Try [Expanding a run](ComplexityDocs/GettingStarted/Resources.html) to see one
 source definition through to a decoded answer and joint time and space bounds.
+If you have an open proof goal, [choose a tactic](ComplexityDocs/Verification/Automation.html)
+by the shape of that goal.
 
 1. [Getting started](ComplexityDocs/GettingStarted.html): define and run a function,
    then prove a mathematical property of its result.

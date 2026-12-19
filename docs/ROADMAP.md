@@ -50,9 +50,10 @@ work and every remaining obligation. The outstanding work is:
   buffer handle for unchanged contents.
   For non-identity fields, retain actual local witnesses and their heap-indexed
   relations: a mathematical array does not determine its handle or aliases.
-  The missing automation is transporting these observations through actual
-  effects and completion, using operation frames. Merely expanding `BlockSpec`
-  into another relational WP does not supply that automation.
+  [Heap framing](ComplexityDocs/Verification/FrameAutomation.lean) transports
+  buffer observations through supplied effects, including writes and fresh
+  allocations. Extracting those effects across general block completions and
+  transporting arbitrary representation predicates remain open.
 - Compose function equations and state contracts through the same heap-indexed
   representation, including actual aliases and intermediate heaps.
 - Migrate the remaining existing consumers, retaining their original mathematical
@@ -237,15 +238,19 @@ environment encodings or repeating source facts in a second resource proof.
 
 1. Extend the checked allocating-call proof pass from its current ordinary
    constructor, fold and typed-join consumers. Uniform wrapper budgets follow
-   from `StmtArenaCostBound` and supplied callee certificates. For `Program`
+   from `StmtArenaCostBound` and explicit or [registered operation certificates](ComplexityDocs/Verification/RegisteredCalls.lean).
+   For `Program`
    entries, `program_wrapper_cost` can determine a size-indexed budget before
    introducing the input, word width and heap limit; it follows the actual
    generated body without consumer-written packing or import-index formulas.
    The append consumer checks both this inferred budget and its complete
    `program_time_asymptotics` composition, with the public `TimeO` statement
-   unchanged. The latter combines supplied mathlib bounds and requires
-   `1 =O(growth)` to absorb constants; algorithmic bounds, capacity and termination
-   remain separate obligations.
+   unchanged. The latter uses [growth comparisons](ComplexityDocs/Verification/Growth.lean)
+   to compose products and sums. Constant absorption needs `1 =O(growth)`,
+   derived automatically for common polynomial targets at infinity.
+   [Expanding a run](../Examples/Language/ExpandRun.lean) reuses one measured
+   body to prove both pointwise affine and fixed-width budgets. The caller
+   still justifies the input domain, capacity and termination.
    The two straight-line constructor wrappers retain their exact counts.
    `ArenaMeasured.execute_le_of_bound` publishes a retained `steps + 2 ≤ bound`
    through `execute_eq`, preserving the same typed outcome; this bound already
@@ -413,7 +418,10 @@ environment encodings or repeating source facts in a second resource proof.
    complete persistent collection library.
 4. Extend space-proof automation over the physical-word interfaces. Their
    fixed input seed and actual access unions cover intermediate scratch and
-   stack accesses, including persistent prepared sessions. The scoped consumer
+   stack accesses, including persistent prepared sessions.
+   [Address covers](ComplexityDocs/Verification/Footprint.lean) compose
+   execution cuts and intervals once the caller supplies a common cover.
+   The scoped consumer
    bounds repeated scratch reuse without multiplying by repetition count.
    Exact reachable-live storage still needs a distinct lifetime observation;
    it is not implied by footprint, final cursor or sufficient capacity. Keep

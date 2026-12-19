@@ -3,7 +3,9 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Analysis.AffineEnvelope
 import Complexity.Analysis.Amortized
+import Complexity.Analysis.Asymptotics.Growth
 import Complexity.Analysis.Asymptotics.Logarithm
 import Complexity.Analysis.Asymptotics.Polynomial
 import Complexity.Analysis.Asymptotics.Sum
@@ -513,6 +515,7 @@ import Complexity.Language.Heap.Restriction
 import Complexity.Language.Heap.Backward
 import Complexity.Language.Heap.Node
 import Complexity.Language.Heap.Shape
+import Complexity.Language.Heap.Automation
 import Complexity.Language.Heap.Tactic
 import Complexity.Language.Heap.Tree
 import Complexity.Language.Heap.Tree.Update
@@ -627,6 +630,7 @@ import Complexity.Tactic.Ram.Time
 import Complexity.Tactic.Ram.Total
 import Complexity.Tactic.Ram.Word
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space
+import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
 import Complexity.Computability.Ram.Compiler.Language.ArrayFunction.Space
 import Complexity.Computability.Ram.Compiler.Language.Buffer.PrepareSpace
 import Complexity.Computability.Ram.Compiler.Language.List.PrepareSpace
@@ -664,6 +668,7 @@ import Complexity.Program.ParsedSpace
 import Complexity.Program.Space
 import Complexity.Program.TimeSpace
 import Complexity.Program.ParsedTimeSpace
+import Complexity.Program.Automation
 import Complexity.Program.ParsedResources
 import Complexity.Program.ExpectedTimeSpace
 import Complexity.Probability.ProbabilityMassFunction

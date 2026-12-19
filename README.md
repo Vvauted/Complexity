@@ -37,13 +37,42 @@ lake build Examples.Language.ExpandRun
 lake build Complexity Examples ComplexityDocs
 ```
 
+## Automate the routine goals
+
+Use `import Complexity.Program.Automation` for the tactics below. The smaller
+`Complexity.Program.ParsedResources` suffices for the packet example.
+
+The two reads have the same implementation. Their return values play different
+roles. The first determines the allocation cost and the second supplies the
+element. With `open scoped Complexity.Program.ArrayCertificates`, the body
+proof in [ExpandRun](Examples/Language/ExpandRun.lean) uses three tactics
+after introducing the input and its width proof `h`.
+
+```lean
+  program_array_input h [0, 1]
+  program_wrapper_measured
+  all_goals program_cost_arith
+```
+
+The first derives range and capacity facts for the two input fields. The next
+selects theorems for calls and carries the observations into later calls.
+The last checks the resulting charges. The same body theorem
+supports an asymptotic proof and a literal 64-bit budget. For a new primitive,
+[register a certificate](docs/ComplexityDocs/Verification/RegisteredCalls.lean).
+See [choosing a tactic](docs/ComplexityDocs/Verification/Automation.lean) for
+the required imports and how to handle remaining goals.
+
 ## Choose a proof path
 
 | Goal | First interface to look at | Checked example or guide |
 | --- | --- | --- |
 | Prove a mathematical property of one source entry | `program%`, `program_correct` | [Typed programs](Examples/Language/Program.lean) |
-| Interpret a fixed input format and bound a run | `CorrectParsed`, `TimeSpaceOParsed.of_measured` | [Expanding a run](Examples/Language/ExpandRun.lean) |
-| Check literal step and word budgets | `TimeSpaceBoundParsed.of_runs` | [Parsed contracts](docs/ComplexityDocs/Verification/ParsedPrograms.lean) |
+| Interpret a fixed input format and bound a run | `CorrectParsed`, `BodyBound`, `program_resources` | [Expanding a run](Examples/Language/ExpandRun.lean) |
+| Check literal step and word budgets | `TimeSpaceBoundParsed.of_body` | [Fixed-width proof](Examples/Language/ExpandRun.lean) |
+| Reuse operation costs and return values | `program_wrapper_cost`, `program_wrapper_measured` | [Chained calls](Examples/Language/RegisteredCalls.lean) |
+| Compare mathematical growth rates | `growth_bound` | [Products and sums](Examples/Language/Growth.lean) |
+| Preserve observations across writes | `heap_frame`, `heap_frame_steps` | [Aliasing and slices](Examples/Language/FrameAutomation.lean) |
+| Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |
 | Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |
 | Keep state between requests | `Session` | [Table service](Examples/Language/SessionResources.lean) |
 | Analyze a numerical recurrence without importing the compiler | `Complexity.Computability.Recurrence.Basic` | [Complexity guide](docs/ComplexityDocs/Complexity.lean) |

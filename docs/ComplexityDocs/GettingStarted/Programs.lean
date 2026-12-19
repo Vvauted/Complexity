@@ -338,12 +338,11 @@ provide cell ranges and room for the combined output. The
 [time publication rule](##Complexity.Computability.Ram.Compiler.Language.Program.Time)
 combines these with the measured body at every admitted width. This example
 covers all input arrays, not just inputs for which capacity was assumed.
-Resource proofs still supply operation certificates and mathematical size facts;
-general native resource inference is separate from automated correctness
-correspondence.
-The shared `program_wrapper_measured` and `program_wrapper_cost` tactics now
-perform the structural entry/call composition in this example from the supplied
-append certificate. They follow the actual generated source, preserve its
+The shared `program_wrapper_measured` and `program_wrapper_cost` tactics
+compose the entry and its calls. This example supplies the append theorem
+explicitly. For repeated use, [register operation certificates](ComplexityDocs/Verification/RegisteredCalls.html)
+and invoke either tactic without a list. Explicit hints have priority.
+The tactics follow the actual generated source, preserve its
 function-table embeddings and retain every call's initialization and return cost.
 For each size, `program_wrapper_cost` can determine a uniform `Nat` budget before
 introducing the input, word width and heap limit. The append consumer supplies
@@ -352,11 +351,12 @@ it does not write `Packing`/`Uncurry` overhead or imported-function index formul
 Mathematical loop invariants and result-dependent operation bounds are not inferred.
 
 The [asymptotic composition pass](##Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics),
-`program_time_asymptotics [leaf_BigO, one_BigO]`, combines supplied mathlib `IsBigO`
-proofs through Nat addition, maxima, constant multiples, actual `callCost` and
-`invocationBound`. Unfold the chosen wrapper budget first; operation budgets
-remain supplied leaves. Constant absorption requires `one_BigO` proving
-`(fun _ => (1 : ℝ)) =O[l] growth`, rather than assuming growth is linear.
+`program_time_asymptotics [leaf_BigO, one_BigO]`, combines mathlib `IsBigO`
+proofs through sums, maxima, products, powers, actual `callCost` and
+`invocationBound`. Unfold the chosen wrapper budget first. Constant absorption
+requires `(fun _ => (1 : ℝ)) =O[l] growth`. The underlying
+[growth tactic](ComplexityDocs/Verification/Growth.html) can derive this for
+common polynomial targets at infinity. Supply a lemma for other growth rates.
 The append example checks the inferred uniform budget and complete asymptotic
 composition with its original public statement unchanged. The pass handles
 cost-expression algebra, not loop/recurrence bounds, capacity or termination.

@@ -11,7 +11,10 @@ import Examples.Language.BufferCompiled
 import Examples.Language.ExpandRun
 import Examples.Language.Factorial
 import Examples.Language.FactorialCompiled
+import Examples.Language.Footprint
+import Examples.Language.FrameAutomation
 import Examples.Language.FrontendRegression
+import Examples.Language.Growth
 import Examples.Language.Imports
 import Examples.Language.ImportsCompiled
 import Examples.Language.ImportsTraversalCompiled
@@ -26,6 +29,7 @@ import Examples.Language.MeasuredIteration
 import Examples.Language.OptionalBuffer
 import Examples.Language.OptionalBufferCompiled
 import Examples.Language.Program
+import Examples.Language.RegisteredCalls
 import Examples.Language.ProgramCompiled
 import Examples.Language.Remainder
 import Examples.Language.Scalar

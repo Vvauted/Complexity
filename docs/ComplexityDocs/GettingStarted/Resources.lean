@@ -41,38 +41,51 @@ The fixed output parser `some` accepts the returned array unchanged.
 
 The first read determines the amount of work in the last operation.
 If a proof quantifies over an arbitrary return value at the first call, there
-is no uniform price for the allocation that follows. Instead, use
-`ArenaMeasured.with_call_bound` to carry the observed value, heap, cursor
-and the bound for that call together. Pass these certificates in program order to
-`program_wrapper_measured`. At the final arithmetic goal,
-`program_wrapper_steps` replaces each call to a concrete entry with its
-variable work plus the fixed charge computed from that entry. The example
-uses `omega` to check the resulting inequality. A read from the original input can use
+is no uniform price for the allocation that follows. This example opens
+`Complexity.Program.ArrayCertificates` with `open scoped`. The tactic
+`program_wrapper_measured` can then select a certificate at each call and
+carry its return value, heap, cursor and cost to the next one. Use
+`program_wrapper_measured [certificate]` to prioritize a particular theorem.
+See [registering operations](../Verification/RegisteredCalls.html) for custom calls.
+
+After the calls, `program_cost_arith` simplifies the operation costs with
+proved equations, expands the fixed charges with `program_wrapper_steps`
+and runs `omega`. A read from the original input can use
 `RamInput.array_getD_measured`. After mutation, establish the necessary contents
 in the current heap before reusing a read theorem.
 
 The size of the output can greatly exceed the number of words in the packet.
-`RamInput.array_reserve_getD` derives capacity from the actual input word
-scale. The allocator also needs the count and the initial value to fit the
-chosen word. Separating these goals helps distinguish a missing range proof
-from a missing bound on fresh memory.
+`program_array_input h [0, 1]` uses the width proof `h` to supply the
+initial argument ranges, the word bounds for both fields and the capacity
+facts from `RamInput.array_reserve_getD`. Each reservation starts at the
+initial cursor. After allocating one array, prove the remaining capacity
+at the new cursor before allocating another.
 
 ## 4. Publish both bounds for the same run
 
-[resources](##Complexity.Examples.ExpandRun.resources) uses
-`TimeSpaceOParsed.of_measured`. Give the maximum call depth, the width overhead
-needed by the body, and a body budget on *raw* inputs. Show that budget is
-bounded by an affine function of the time target. For space, compare the
-initial cursor plus the body budget against the space target. The rule adds
-the compiled outer call and halt costs, supplies code and stack capacity,
-and fixes all coefficients before seeing any input. At count zero, the
-constant terms still pay for the input reservation and the calls.
+[resources](##Complexity.Examples.ExpandRun.resources) uses the same
+[`BodyBound`](##Complexity.Program.BodyBound) as the fixed-width theorem.
+The certificate names the maximum call depth, required width overhead and
+body budget on *raw* inputs. Write `program_resources measured =>` and use
+the parser equation to expose the cost in terms of the decoded input.
+The block is run twice, once for time and once for the initial cursor plus
+body cost. The tactic fits independent affine envelopes. In this example
+the intercept for space includes three extra words, even at count zero.
+
+The proof rule supplies code and stack capacity for the chosen depth and
+adds the outer call and halt charges. The coefficients are fixed before the
+input. If the body has an eligibility condition, apply
+[`TimeSpaceOParsed.of_body`](##Complexity.Program.TimeSpaceOParsed.of_body)
+and show that every legal packet meets it. This separates domain assumptions
+from the two size estimates. For an input whose execution needs the extra
+word width derived from its declared time target, use
+`TimeSpaceOParsed.of_measured` directly.
 
 This last space estimate charges at most one new word per instruction and
 can be loose. To show a smaller footprint for a long computation, supply
 a direct bound on the addresses touched, then use
 `TimeSpaceOParsed.of_runs`. With a fixed machine width and literal budgets,
-use `TimeSpaceBoundParsed.of_runs` and prove admission on every legal input.
+use `TimeSpaceBoundParsed.of_body` and prove admission on every legal input.
 [byte_resources](##Complexity.Examples.ExpandRun.byte_resources) reuses the same
 body proof for counts and values up to 255. The declared caps are 5,000 steps
 and 5,003 physical words at width 64. It proves capacity separately, rewriting

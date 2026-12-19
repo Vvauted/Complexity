@@ -1,0 +1,18 @@
+/-
+Copyright (c) 2026 vvauted. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: vvauted
+-/
+import Complexity.Program.ParsedResources
+import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
+import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
+import Complexity.Language.Heap.Automation
+
+/-!
+# Proof automation for program authors
+
+This import combines measured calls, pointwise resource envelopes, growth
+comparisons, heap frames and physical address covers. Array certificates
+remain opt-in with `open scoped Complexity.Program.ArrayCertificates`.
+For statements alone prefer `Complexity.Program.ParsedTimeSpace`.
+-/

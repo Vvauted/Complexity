@@ -3,14 +3,19 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.Compilation
 import ComplexityDocs.Verification.ExpectedResources
+import ComplexityDocs.Verification.Footprint
+import ComplexityDocs.Verification.FrameAutomation
+import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
 import ComplexityDocs.Verification.Loops
 import ComplexityDocs.Verification.ParsedPrograms
 import ComplexityDocs.Verification.Ram.Automation
 import ComplexityDocs.Verification.Ram.Contracts
 import ComplexityDocs.Verification.Ram.Models
+import ComplexityDocs.Verification.RegisteredCalls
 import ComplexityDocs.Verification.Representations
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.Sessions
@@ -24,6 +29,14 @@ import ComplexityDocs.Verification.State
 Start with the mathematical result you want, then connect it to the implementation.
 The correctness interface includes safety and termination, but asks for no time budget.
 A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same invariants.
+
+## Automation
+
+- [Choose a tactic by goal](ComplexityDocs/Verification/Automation.html)
+- [Register operation certificates](ComplexityDocs/Verification/RegisteredCalls.html)
+- [Compare growth rates](ComplexityDocs/Verification/Growth.html)
+- [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
+- [Bound physical addresses](ComplexityDocs/Verification/Footprint.html)
 
 ## Source-level proofs
 
