@@ -51,6 +51,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program.ReservedInput
 import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.ReservedBases
 import Complexity.Computability.Ram.Compiler.Language.Program.Budget
+import Complexity.Computability.Ram.Compiler.Language.Program.StaticBudget
 import Complexity.Computability.Ram.Compiler.Language.Program.Headroom
 import Complexity.Computability.Ram.Compiler.Language.Program.WordHeadroom
 import Complexity.Computability.Ram.Compiler.Language.Program.Reservation

@@ -37,6 +37,7 @@ import ComplexityDocs.Verification.FragmentCost
 import ComplexityDocs.Verification.FunctionBudget
 import ComplexityDocs.Verification.LinkedBudgets
 import ComplexityDocs.Verification.CallCoverage
+import ComplexityDocs.Verification.StaticBudget
 import ComplexityDocs.Verification.FunctionContract
 import ComplexityDocs.Verification.FunctionDepth
 import ComplexityDocs.Verification.FunctionPrice
@@ -143,6 +144,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Reuse source execution and infer both bounds](ComplexityDocs/Verification/FunctionBudget.html)
 - [Link a budget and publish an arena invocation](ComplexityDocs/Verification/LinkedBudgets.html)
 - [Check the static callees of one entry](ComplexityDocs/Verification/CallCoverage.html)
+- [Infer a sufficient word width for code literals](ComplexityDocs/Verification/StaticBudget.html)
 - [Check the program for range preservation](ComplexityDocs/Verification/RangeTactic.html)
 - [Launch with input-dependent bounds](ComplexityDocs/Verification/RangeLaunch.html)
 - [Infer uniform call depth](ComplexityDocs/Verification/FunctionDepth.html)

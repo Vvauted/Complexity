@@ -294,6 +294,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program.ReservedInput
 import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.ReservedBases
 import Complexity.Computability.Ram.Compiler.Language.Program.Budget
+import Complexity.Computability.Ram.Compiler.Language.Program.StaticBudget
 import Complexity.Computability.Ram.Compiler.Language.Program.Headroom
 import Complexity.Computability.Ram.Compiler.Language.Program.WordHeadroom
 import Complexity.Computability.Ram.Compiler.Language.Program.Reservation
@@ -306,6 +307,7 @@ import Complexity.Computability.Ram.Compiler.Language.Realization
 import Complexity.Computability.Ram.Compiler.Language.Realization.Basic
 import Complexity.Computability.Ram.Compiler.Language.Realization.Finite
 import Complexity.Computability.Ram.Compiler.Language.Realization.Coverage
+import Complexity.Computability.Ram.Compiler.Language.Realization.RangeMono
 import Complexity.Computability.Ram.Compiler.Language.Realization.Launch
 import Complexity.Computability.Ram.Compiler.Language.Realization.RangeTactic
 import Complexity.Computability.Ram.Compiler.Language.Realization.ReachableTactic

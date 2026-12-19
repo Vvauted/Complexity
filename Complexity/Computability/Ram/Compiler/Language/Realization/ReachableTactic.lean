@@ -11,7 +11,8 @@ import Complexity.Computability.Ram.Compiler.Language.Realization.RangeTactic
 
 `ram_source_ranges_at` follows static calls in the selected table, including
 both branches and all continuations. It checks a finite cover even for cycles.
-This gives no termination guarantee.
+`ram_source_some_width` infers one sufficient width for the same cover.
+Neither tactic gives a termination guarantee.
 -/
 
 namespace Ram.LanguageCompiler.RangeTactic
@@ -55,14 +56,8 @@ private def cover (program fn : Lean.Expr) : MetaM (Array (Nat × Lean.Expr)) :=
       pending := (← callees included prop) ++ pending
     return seen
 
-/-- Infer a call-closed cover for `RangeClosedAt w program fn` and check the
-range fragment at every included slot. Literal bounds can use local hypotheses. -/
-elab "ram_source_ranges_at" : tactic => focus do withMainContext do
-  let target := (← instantiateMVars (← getMainTarget)).consumeMData
-  unless target.isAppOfArity ``RangeClosedAt 4 do
-    throwError "expected RangeClosedAt w program fn"
-  let args := target.getAppArgs
-  let slots ← cover args[2]! args[3]!
+private def checkCover (args : Array Lean.Expr) (slots : Array (Nat × Lean.Expr)) :
+    TacticM Unit := do
   let list ← mkListLit (← inferType args[3]!) (slots.toList.map Prod.snd)
   let proof := mkApp (mkAppN (mkConst ``ofList) args) list
   replaceMainGoal (← (← getMainGoal).apply proof)
@@ -80,5 +75,58 @@ elab "ram_source_ranges_at" : tactic => focus do withMainContext do
       unless (← getUnsolvedGoals).isEmpty do
         throwError "ram_source_ranges_at: could not verify call coverage at slot {slot}"
   evalTactic (← `(tactic| simp only [List.not_mem_nil, false_implies, implies_true]))
+
+/-- Infer a call-closed cover for `RangeClosedAt w program fn` and check the
+range fragment at every included slot. Literal bounds can use local hypotheses. -/
+elab "ram_source_ranges_at" : tactic => focus do withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless target.isAppOfArity ``RangeClosedAt 4 do
+    throwError "expected RangeClosedAt w program fn"
+  let args := target.getAppArgs
+  checkCover args (← cover args[2]! args[3]!)
+
+/-- Inspect the literal goals at an arbitrary width. Only the number escapes
+this pass; the concrete cover proof checks every bound again. -/
+private def inferWidth (program : Lean.Expr) (slots : Array (Nat × Lean.Expr)) :
+    TacticM Nat := withoutModifyingState do
+  withLocalDeclD `width (mkConst ``Nat) fun w => do
+    let mut largest := 0
+    for (slot, i) in slots do
+      let body ← mkAppM ``Complexity.Language.Program.body #[program, i]
+      let prop ← mkAppM ``RangePreserving #[w, body]
+      setGoals [(← mkFreshExprSyntheticOpaqueMVar prop).mvarId!]
+      splitBody slot
+      for goal in ← getUnsolvedGoals do
+        let target := (← instantiateMVars (← goal.getType)).consumeMData
+        let lhs := target.appFn!.appArg!
+        let some n ← getNatValue? (← whnf lhs) |
+          throwError "ram_source_some_width: symbolic literal {lhs} in function slot {slot}; \
+            supply a width and prove its bounds with ram_source_ranges_at"
+        largest := max largest n
+    return largest.log2 + 1
+
+/-- Prove `∃ w, RangeClosedAt w program fn` from the reachable static literals.
+Choose at least one bit, including when no literals occur. For symbolic literals
+use an explicit witness and `ram_source_ranges_at`. -/
+elab "ram_source_some_width" : tactic => focus do withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless target.isAppOfArity ``Exists 2 && target.appFn!.appArg!.isConstOf ``Nat do
+    throwError "expected ∃ w, RangeClosedAt w program fn"
+  let p := target.appArg!
+  unless p.isLambda do
+    throwError "expected ∃ w, RangeClosedAt w program fn"
+  let body := p.bindingBody!.consumeMData
+  unless body.isAppOfArity ``RangeClosedAt 4 do
+    throwError "expected ∃ w, RangeClosedAt w program fn"
+  let args := body.getAppArgs
+  unless args[1]!.consumeMData == mkBVar 0 &&
+      !args[2]!.hasLooseBVars && !args[3]!.hasLooseBVars do
+    throwError "expected ∃ w, RangeClosedAt w program fn"
+  let slots ← cover args[2]! args[3]!
+  let width ← inferWidth args[2]! slots
+  evalTactic (← `(tactic| refine ⟨$(quote width), ?_⟩))
+  checkCover (args.set! 1 (mkNatLit width)) slots
+  unless (← getUnsolvedGoals).isEmpty do
+    throwError "ram_source_some_width: incomplete cover proof"
 
 end Ram.LanguageCompiler.RangeTactic

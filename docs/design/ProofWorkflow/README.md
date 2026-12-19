@@ -62,3 +62,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 18. Exchange cells across overlapping views with imported writes](R18.md)
 * [Round 19. Link a budget and publish its arena execution](R19.md)
 * [Round 20. Check a call-closed part of a mixed program](R20.md)
+* [Round 21. Derive static literal widths and non-expanding arithmetic bounds](R21.md)

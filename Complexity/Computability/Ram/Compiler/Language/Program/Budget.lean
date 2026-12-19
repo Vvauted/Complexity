@@ -67,22 +67,31 @@ theorem DepthFootprintBound.of_input {depth cost : α → Nat} {overhead : Nat}
 The structural proof covers the entry and all its possible callees.
 The instruction price, body readiness and resulting depth bound all
 refer to that invocation, including its actual heap accesses. -/
+theorem Correct.footprint_of_ranges {overhead : Nat} (correct : p.Correct valid post)
+    (budget : FunctionBudget p.source p.fn)
+    (ranges : ∀ x, valid x → ∀ w, width overhead x ≤ w → RangeClosedAt w p.source p.fn) :
+    p.FootprintBound budget.nesting.val overhead (fun _ => budget.price.val - 2)
+      RamInput.cursor valid := by
+  refine DepthFootprintBound.of_input (depth := fun _ => budget.nesting.val)
+    (cost := fun _ => budget.price.val - 2) (overhead := overhead) (p := p) (valid := valid) ?_
+  intro x legal w admitted
+  obtain ⟨_, ⟨_, _, evaluated, _⟩, _⟩ := correct x legal
+  obtain ⟨_, execution, _⟩ := Language.Program.eval_eq_ok_iff.mp evaluated
+  have base := width_base admitted
+  have positive := ArrayFunction.width_pos base
+  exact budget.measured_of_exec_covered positive (ranges x legal w admitted)
+    (p.args_fit admitted) (RamInput.arena x w base).heapRep.heapFits execution _ _
+
+/-- An entry certificate at every positive width needs no extra width allowance. -/
 theorem Correct.covered_footprint (correct : p.Correct valid post)
     (budget : FunctionBudget p.source p.fn)
     (ranges : ∀ w, 0 < w → RangeClosedAt w p.source p.fn := by
       intro w positive
       ram_source_ranges_at) :
     p.FootprintBound budget.nesting.val 0 (fun _ => budget.price.val - 2)
-      RamInput.cursor valid := by
-  refine DepthFootprintBound.of_input (depth := fun _ => budget.nesting.val)
-    (cost := fun _ => budget.price.val - 2) (overhead := 0) (p := p) (valid := valid) ?_
-  intro x legal w admitted
-  obtain ⟨_, ⟨_, _, evaluated, _⟩, _⟩ := correct x legal
-  obtain ⟨_, execution, _⟩ := Language.Program.eval_eq_ok_iff.mp evaluated
-  have base := width_base admitted
-  have positive := ArrayFunction.width_pos base
-  exact budget.measured_of_exec_covered positive (ranges w positive) (p.args_fit admitted)
-    (RamInput.arena x w base).heapRep.heapFits execution _ _
+      RamInput.cursor valid :=
+  correct.footprint_of_ranges budget fun _ _ _ admitted =>
+    ranges _ (ArrayFunction.width_pos (width_base admitted))
 
 /-- Reuse a full-table certificate for all positive widths. -/
 theorem Correct.budget_footprint (correct : p.Correct valid post)
@@ -94,17 +103,16 @@ theorem Correct.budget_footprint (correct : p.Correct valid post)
       RamInput.cursor valid :=
   correct.covered_footprint budget fun w positive => .of_all (ranges w positive)
 
+omit [ReservedBases α] in
 /-- On already parsed inputs a uniform function price leaves only the
 comparison of the registered input reservation with the space scale. -/
-theorem TimeSpaceOParsed.of_coveredBudget {space : α → Nat}
-    (correct : p.Correct valid post) (budget : FunctionBudget p.source p.fn)
-    (storage : ∃ a b : Nat, ∀ x, valid x → RamInput.cursor x ≤ a * space x + b)
-    (ranges : ∀ w, 0 < w → RangeClosedAt w p.source p.fn := by
-      intro w positive
-      ram_source_ranges_at) :
+theorem TimeSpaceOParsed.of_budget_footprint {space : α → Nat} {overhead : Nat}
+    (budget : FunctionBudget p.source p.fn)
+    (body : p.FootprintBound budget.nesting.val overhead (fun _ => budget.price.val - 2)
+      RamInput.cursor valid)
+    (storage : ∃ a b : Nat, ∀ x, valid x → RamInput.cursor x ≤ a * space x + b) :
     p.TimeSpaceOParsed some valid (fun _ => 1) space := by
-  refine TimeSpaceOParsed.of_footprint (correct.covered_footprint budget ranges)
-    ?_ ⟨0, budget.price.val - 2, ?_⟩ ?_
+  refine TimeSpaceOParsed.of_footprint body ?_ ⟨0, budget.price.val - 2, ?_⟩ ?_
   · rintro _ _ ⟨⟩ ok
     exact ok
   · exact fun _ _ _ _ => Nat.le_add_left _ _
@@ -112,6 +120,16 @@ theorem TimeSpaceOParsed.of_coveredBudget {space : α → Nat}
     refine ⟨a, b, ?_⟩
     rintro _ _ ⟨⟩ ok
     exact bound _ ok
+
+/-- Cover the entry and its callees uniformly in all positive widths. -/
+theorem TimeSpaceOParsed.of_coveredBudget {space : α → Nat}
+    (correct : p.Correct valid post) (budget : FunctionBudget p.source p.fn)
+    (storage : ∃ a b : Nat, ∀ x, valid x → RamInput.cursor x ≤ a * space x + b)
+    (ranges : ∀ w, 0 < w → RangeClosedAt w p.source p.fn := by
+      intro w positive
+      ram_source_ranges_at) :
+    p.TimeSpaceOParsed some valid (fun _ => 1) space :=
+  TimeSpaceOParsed.of_budget_footprint budget (correct.covered_footprint budget ranges) storage
 
 /-- Publish the same bound when every slot preserves word ranges. -/
 theorem TimeSpaceOParsed.of_functionBudget {space : α → Nat}

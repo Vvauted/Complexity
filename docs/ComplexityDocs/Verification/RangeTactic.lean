@@ -46,7 +46,8 @@ The tactic checks the actual body at each finite index. A call checks its
 arguments and continuation. Even a recursive callee is checked once at its
 own index. Zero and `false` fit at every width. For one and `true`, the
 hypothesis `0 < w` from realization suffices. For larger literals, supply
-their bounds or use a concrete width.
+their bounds or use a concrete width. A [static budget](ComplexityDocs/Verification/StaticBudget.html)
+can infer a sufficient width for an asymptotic proof.
 -/
 
 example : ∀ fn, RangePreserving 2 (Clip.program.body fn) := by
@@ -62,7 +63,8 @@ example : ∀ fn, RangePreserving 2 (Clip.program.body fn) := by
 ## Reading a rejection
 
 The diagnostic gives a zero-based slot and any missing literal bound.
-Addition is outside this fragment even when its literal fits. A loop
+Natural subtraction, division and remainder require both operands to fit.
+Addition and multiplication require separate bounds on their results. A loop
 in slot 1 also prevents a whole-table proof, even if slot 0 never calls it.
 Use the general realization rules for such bodies.
 -/

@@ -14,15 +14,15 @@ import Complexity.Language.Heap.Frame
 # Realizing finite executions of range-preserving source programs
 
 A source correctness proof already establishes successful heap accesses and
-finite execution. For programs that only copy and compare fitting words, the
-remaining value-range proof is structural: reads obtain fitting cells, writes
+finite execution. For the fragment below, the remaining value-range proof
+is structural: reads obtain fitting cells, writes
 store fitting values, and calls preserve the same invariant on the shared heap.
 
 `RangePreserving` checks that restricted fragment syntactically. It supports
-copies, structured values, comparisons, lengths, reads, writes, branches,
-sequencing and calls.
-Arithmetic, slicing, allocation, scratch scopes and loops are deliberately not
-covered by this interface; their existing realization rules remain available.
+copies, structured values, comparisons, natural subtraction, division and
+remainder, lengths, buffer reads and writes, branches, sequencing and calls.
+Addition, multiplication, node operations, slicing, allocation, scratch scopes
+and loops require separate realization proofs.
 In particular, this predicate does not establish index validity or termination.
 
 `RealizedExec.exists_of_exec_in` checks bodies in a closed set of call targets.
@@ -106,10 +106,13 @@ def AtomBounded (w : Nat) {Γ : List Ty} : {τ : Ty} → Atom Γ τ → Prop
   | _, .bool value => (if value then 1 else 0) < 2 ^ w
   | _, .unit => True
 
-/-- Copies, comparisons and lengths do not create a larger scalar value.
-Arithmetic primitives use their separate, input-dependent realization rules. -/
+/-- Structural operand checks for primitives that preserve word ranges at
+positive widths. Natural subtraction, division and remainder never exceed
+the left operand, even for truncated subtraction, `n / 0 = 0` and `n % 0 = n`.
+Addition and multiplication require separate result bounds in `PrimFits`. -/
 def PrimBounded (w : Nat) {Γ : List Ty} : {τ : Ty} → Prim Γ τ → Prop
   | _, .atom atom => AtomBounded w atom
+  | _, .sub left right | _, .div left right | _, .mod left right
   | _, .eq left right | _, .lt left right | _, .le left right =>
       AtomBounded w left ∧ AtomBounded w right
   | _, .length buffer => AtomBounded w buffer
@@ -117,7 +120,7 @@ def PrimBounded (w : Nat) {Γ : List Ty} : {τ : Ty} → Prim Γ τ → Prop
   | _, .fst pair | _, .snd pair => AtomBounded w pair
   | _, .none _ => True
   | _, .some value => AtomBounded w value
-  | _, .add _ _ | _, .mul _ _ | _, .sub _ _ | _, .div _ _ | _, .mod _ _ => False
+  | _, .add _ _ | _, .mul _ _ => False
 
 /-- All actual call operands are drawn from fitting locals or fitting literals. -/
 def ArgsBounded (w : Nat) {Γ : List Ty} : {params : List Ty} → Args Γ params → Prop
@@ -155,8 +158,8 @@ theorem AtomBounded.fits {w : Nat} {Γ : List Ty} {τ : Ty} {atom : Atom Γ τ}
   | bool value => exact bounded
   | unit => trivial
 
-/-- The restricted primitives meet both their operand conditions and the range
-of their actual mathematical result. Positive width includes Boolean true. -/
+/-- The structural checks imply the lowering premises and a fitting source
+result. Positive width accommodates Boolean true and the `some` tag. -/
 theorem PrimBounded.fits {w : Nat} (hw : 0 < w) {Γ : List Ty} {τ : Ty}
     {prim : Prim Γ τ} (bounded : PrimBounded w prim) {env : Env Γ}
     (fits : EnvFits w env) : PrimFits w env prim ∧ ValueFits w (prim.eval env) := by
@@ -188,7 +191,16 @@ theorem PrimBounded.fits {w : Nat} (hw : 0 < w) {Γ : List Ty} {τ : Ty}
       have represented := AtomBounded.fits bounded fits
       have tag : 1 < 2 ^ w := Nat.one_lt_two_pow (Nat.ne_of_gt hw)
       exact ⟨⟨tag, represented⟩, tag, represented⟩
-  | add _ _ | mul _ _ | sub _ _ | div _ _ | mod _ _ => exact False.elim bounded
+  | sub left right =>
+      exact ⟨⟨bounded.1.fits fits, bounded.2.fits fits⟩,
+        Nat.lt_of_le_of_lt (Nat.sub_le _ _) (bounded.1.fits fits)⟩
+  | div left right =>
+      exact ⟨⟨bounded.1.fits fits, bounded.2.fits fits⟩,
+        Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (bounded.1.fits fits)⟩
+  | mod left right =>
+      exact ⟨⟨bounded.1.fits fits, bounded.2.fits fits⟩,
+        Nat.lt_of_le_of_lt (Nat.mod_le _ _) (bounded.1.fits fits)⟩
+  | add _ _ | mul _ _ => exact False.elim bounded
 
 /-- A call binds the actual fitting values in parameter order. -/
 theorem ArgsBounded.fits {w : Nat} {Γ params : List Ty} {args : Args Γ params}
@@ -284,7 +296,8 @@ theorem exists_of_exec_in {signatures : List Signature}
         (rest.mono_depth (Nat.le_trans (Nat.le_max_right _ _) (Nat.le_succ _))),
       finalLocals.tail, finalHeap⟩
 
-/-- Checking every function body gives the universal call cover. -/
+/-- The whole-table specialization of `exists_of_exec_in` checks every body,
+including functions unreachable from the entry statement. -/
 theorem exists_of_exec {signatures : List Signature}
     {program : Complexity.Language.Program signatures} {w : Nat} (hw : 0 < w)
     (bodies : ∀ fn, RangePreserving w (program.body fn))
@@ -302,7 +315,8 @@ theorem exists_of_exec {signatures : List Signature}
 end RealizedExec
 
 /-- Independent source total correctness and an established instruction bound
-give a conservative explicit call capacity for a range-preserving program.
+give a conservative explicit call capacity when every function body passes
+`RangePreserving` at the chosen width.
 The input range conditions belong only to realization; the source contract
 continues to establish correctness and termination without a resource budget.
 The postcondition and the cost concern the same finite source execution. -/
@@ -328,8 +342,8 @@ theorem FunctionRealizable.of_rangePreserving {signatures : List Signature}
   have nestingBound := capacity args heap input priced
   exact ⟨finish, value, cost.realized_at_steps.mono_depth (by omega)⟩
 
-/-- Source total correctness and an independent nesting bound give a finite-word
-realization without using instruction count as a call-stack allowance. The depth
+/-- With every function body checked at the chosen width, source total correctness
+and an independent nesting bound give a finite-word realization. The depth
 certificate changes only the capacity of the same source execution; correctness,
 heap access safety and word ranges still come from the existing contracts. -/
 theorem FunctionRealizable.of_rangePreserving_depth {signatures : List Signature}

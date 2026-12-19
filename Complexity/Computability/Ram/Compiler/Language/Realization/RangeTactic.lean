@@ -21,7 +21,7 @@ open Lean Elab Tactic
 
 /-- Expose just the selected source statement, then use the defining equations
 of the fragment. Only literal bounds should remain in a supported body. -/
-def checkBody (slot : Nat) : TacticM Unit := focus do
+def splitBody (slot : Nat) : TacticM Unit := focus do
   evalTactic (← `(tactic| conv => arg 2; whnf))
   evalTactic (← `(tactic|
     simp (config := { failIfUnchanged := false }) only
@@ -33,6 +33,11 @@ def checkBody (slot : Nat) : TacticM Unit := focus do
     let target := (← instantiateMVars (← goal.getType)).consumeMData
     unless target.isAppOf ``LT.lt do
       throwError "ram_source_ranges: unsupported syntax in function slot {slot}\n{target}"
+
+/-- Check the literal bounds at the requested width, using local facts if needed. -/
+def checkBody (slot : Nat) : TacticM Unit := focus do
+  splitBody slot
+  for goal in ← getUnsolvedGoals do
     evalTactic (← `(tactic|
       first
         | assumption
@@ -40,6 +45,7 @@ def checkBody (slot : Nat) : TacticM Unit := focus do
         | decide
         | skip))
     unless ← goal.isAssigned do
+      let target ← instantiateMVars (← goal.getType)
       throwError "ram_source_ranges: unproved literal bound in function slot {slot}\n{target}"
 
 /-- Prove `∀ fn, RangePreserving w (program.body fn)` for a concrete source
