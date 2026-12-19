@@ -13,6 +13,7 @@ import Examples.Language.Factorial
 import Examples.Language.FactorialCompiled
 import Examples.Language.Footprint
 import Examples.Language.FrameAutomation
+import Examples.Language.PointFrame
 import Examples.Language.FrontendRegression
 import Examples.Language.Growth
 import Examples.Language.Imports

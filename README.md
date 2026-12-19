@@ -74,6 +74,7 @@ the required imports and how to handle remaining goals.
 | Reuse operation costs and return values | `program_wrapper_cost`, `program_wrapper_measured` | [Chained calls](Examples/Language/RegisteredCalls.lean) |
 | Compare mathematical growth rates | `growth_bound` | [Products and sums](Examples/Language/Growth.lean) |
 | Preserve observations across writes | `heap_frame`, `heap_frame_steps` | [Aliasing and slices](Examples/Language/FrameAutomation.lean) |
+| Follow a single read through writes and caller frames | `heap_frame`, `heap_frame using [facts]` | [Queue](Examples/Language/PointFrame.lean) · [Guide](docs/ComplexityDocs/Verification/PointReads.lean) |
 | Pass a value between two in-place updates | `Buffer.CellUpdate`, `eval_of_triple` | [Conditional write and caller](Examples/Language/Offer.lean) |
 | Follow one cell through overlapping views | `mvcgen_cells`, `frame.read_after_cell` | [Two calls](Examples/Language/OfferCells.lean) · [Alias cases](docs/ComplexityDocs/Verification/CellObservation.lean) |
 | Pass a complete overlapping view to another call | `CellUpdate.contents_after_at`, `ram_source_fragment_cost [⋯]` | [Exchange](Examples/Language/ExchangeViews.lean) · [Compiled proof](Examples/Language/ExchangeViewsCompiled.lean) · [Alias and cost checks](docs/ComplexityDocs/Verification/ExchangeViews.lean) |
