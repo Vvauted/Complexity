@@ -305,8 +305,10 @@ import Complexity.Computability.Ram.Compiler.Language.Program.Uncurry
 import Complexity.Computability.Ram.Compiler.Language.Realization
 import Complexity.Computability.Ram.Compiler.Language.Realization.Basic
 import Complexity.Computability.Ram.Compiler.Language.Realization.Finite
+import Complexity.Computability.Ram.Compiler.Language.Realization.Coverage
 import Complexity.Computability.Ram.Compiler.Language.Realization.Launch
 import Complexity.Computability.Ram.Compiler.Language.Realization.RangeTactic
+import Complexity.Computability.Ram.Compiler.Language.Realization.ReachableTactic
 import Complexity.Computability.Ram.Compiler.Language.Realization.Function
 import Complexity.Computability.Ram.Compiler.Language.Realization.LocalReturn
 import Complexity.Computability.Ram.Compiler.Language.Realization.Loop
@@ -517,6 +519,7 @@ import Complexity.Data.TopTree.Rotation
 import Complexity.Data.Tree.Basic
 import Complexity.Language.ArrayFunction
 import Complexity.Language.Basic
+import Complexity.Language.CallsWithin
 import Complexity.Language.Buffer.Copy
 import Complexity.Language.Buffer.Copy.Native
 import Complexity.Language.Buffer.GetD

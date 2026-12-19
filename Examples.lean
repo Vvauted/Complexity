@@ -31,6 +31,7 @@ import Examples.Language.ExchangeViews
 import Examples.Language.ExchangeViewsCompiled
 import Examples.Language.ClipProgram
 import Examples.Language.LinkedBudgets
+import Examples.Language.MixedTable
 import Examples.Language.LoopBudgets
 import Examples.Language.NestedVisits
 import Examples.Language.Offer

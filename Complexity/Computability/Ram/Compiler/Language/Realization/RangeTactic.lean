@@ -21,7 +21,7 @@ open Lean Elab Tactic
 
 /-- Expose just the selected source statement, then use the defining equations
 of the fragment. Only literal bounds should remain in a supported body. -/
-private def checkBody (slot : Nat) : TacticM Unit := focus do
+def checkBody (slot : Nat) : TacticM Unit := focus do
   evalTactic (← `(tactic| conv => arg 2; whnf))
   evalTactic (← `(tactic|
     simp (config := { failIfUnchanged := false }) only

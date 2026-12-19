@@ -151,9 +151,11 @@ example {small : Env signatures[fn].params → Heap → Prop}
     (capacity := fun _ _ => enough)
 
 /-!
-`RangePreserving` checks the whole function table, including bodies outside
-the entry path. Arithmetic, slicing, allocation and loops lie outside this
-fragment. Use `launch.execute_le` with a separate realization proof for them.
+`execute_le_of_rangePreserving` requests evidence for the entire table.
+For a fixed budget with unrelated bodies, use the
+[entry-specific check](ComplexityDocs/Verification/CallCoverage.html).
+Calls that require additional arithmetic bounds, slicing, allocation or loops
+can use `launch.execute_le` with a separate realization proof.
 -/
 
 end ComplexityDocs.Verification.RangeLaunch

@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.Realization.RangeTactic
+import Complexity.Computability.Ram.Compiler.Language.Realization.ReachableTactic
 import Complexity.Language.Syntax
 
 /-!
@@ -62,7 +62,7 @@ example : ∀ fn, RangePreserving 2 (Clip.program.body fn) := by
 ## Reading a rejection
 
 The diagnostic gives a zero-based slot and any missing literal bound.
-Arithmetic lies outside this fragment even when its literal fits. A loop
+Addition is outside this fragment even when its literal fits. A loop
 in slot 1 also prevents a whole-table proof, even if slot 0 never calls it.
 Use the general realization rules for such bodies.
 -/
@@ -88,7 +88,16 @@ example : RangePreserving 8 (Mixed.program.body Mixed.copyId) := by
     have : ∀ fn, RangePreserving 8 (Mixed.program.body fn) := by ram_source_ranges
   exact True.intro
 
+/-- Check just the call-closed portion that starts at the copy. -/
+example : RangeClosedAt 8 Mixed.program Mixed.copyId := by
+  fail_if_success
+    have : RangeClosedAt 8 Mixed.program Mixed.raiseToId := by ram_source_ranges_at
+  ram_source_ranges_at
+
 /-!
+See [call coverage](ComplexityDocs/Verification/CallCoverage.html)
+for the closed-set condition, including cyclic and conditional calls.
+
 The range proof alone gives no valid index for `xs.get i`. The successful
 source execution supplies access safety and termination. Realization also
 requires positive width, fitting inputs and heap cells, and sufficient call

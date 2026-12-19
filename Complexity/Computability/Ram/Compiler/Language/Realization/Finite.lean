@@ -7,6 +7,7 @@ import Complexity.Computability.Ram.Compiler.Language.Heap
 import Complexity.Computability.Ram.Compiler.Language.Realization
 import Complexity.Computability.Ram.Compiler.Language.ExecutionCost.Depth
 import Complexity.Computability.Ram.Compiler.Language.DepthBound
+import Complexity.Language.CallsWithin
 import Complexity.Language.Heap.Frame
 
 /-!
@@ -24,7 +25,8 @@ Arithmetic, slicing, allocation, scratch scopes and loops are deliberately not
 covered by this interface; their existing realization rules remain available.
 In particular, this predicate does not establish index validity or termination.
 
-`RealizedExec.exists_of_exec` lifts an independently successful finite source
+`RealizedExec.exists_of_exec_in` checks bodies in a closed set of call targets.
+`RealizedExec.exists_of_exec` uses the whole table. Both lift a successful source
 execution without proving its algorithm again or choosing a runtime budget.
 Its existential depth is sufficient call nesting, not elapsed time. Buffer-cell
 ranges follow from the compiler's `HeapRep`; this restricted fragment does not
@@ -123,7 +125,7 @@ def ArgsBounded (w : Nat) {Γ : List Ty} : {params : List Ty} → Args Γ params
   | _, .cons value rest => AtomBounded w value ∧ ArgsBounded w rest
 
 /-- The finite range-preserving fragment. Call bodies are checked separately
-for every function in the same program, so recursive calls need no unfolding. -/
+for each covered function, so recursive calls need no unfolding. -/
 def RangePreserving (w : Nat) {signatures : List Signature} :
     {Γ : List Ty} → {result : Ty} → Complexity.Language.Stmt signatures Γ result → Prop
   | _, _, .skip => True
@@ -198,21 +200,24 @@ theorem ArgsBounded.fits {w : Nat} {Γ params : List Ty} {args : Args Γ params}
 
 namespace RealizedExec
 
-/-- A successful finite source execution of the restricted fragment admits
+/-- Given a closed set of range-preserving callees, a successful execution admits
 some finite call capacity and preserves local-value and buffer-cell ranges. The source proof
 supplies every successful access and recursive termination; no time or stack
 budget is assumed, and no functional property of the program is reproved. -/
-theorem exists_of_exec {signatures : List Signature}
+theorem exists_of_exec_in {signatures : List Signature}
     {program : Complexity.Language.Program signatures} {w : Nat} (hw : 0 < w)
-    (bodies : ∀ fn, RangePreserving w (program.body fn))
+    {included : Fin signatures.length → Prop}
+    (bodies : ∀ fn, included fn → RangePreserving w (program.body fn) ∧
+      (program.body fn).CallsWithin included)
     {Γ : List Ty} {result : Ty} {stmt : Complexity.Language.Stmt signatures Γ result}
     {entry finish : Complexity.Language.State Γ} {control : Control result}
     (execution : Complexity.Language.Exec program stmt entry finish control) :
-    RangePreserving w stmt → control.Satisfies (fun _ => True) (fun _ _ => True) finish →
+    RangePreserving w stmt → stmt.CallsWithin included →
+      control.Satisfies (fun _ => True) (fun _ _ => True) finish →
       EnvFits w entry.locals → HeapFits w entry.heap →
       ∃ depth, RealizedExec program w depth stmt entry finish control ∧
         EnvFits w finish.locals ∧ HeapFits w finish.heap := by
-  induction execution <;> intro fragment success locals heap
+  induction execution <;> intro fragment calls success locals heap
   all_goals first | exact False.elim fragment | exact False.elim success | skip
   case skip state => exact ⟨0, .skip state, locals, heap⟩
   case assign target value state =>
@@ -221,14 +226,14 @@ theorem exists_of_exec {signatures : List Signature}
   case letPrim value body ih =>
     obtain ⟨operands, resultFits⟩ := PrimBounded.fits hw fragment.1 locals
     obtain ⟨depth, realized, finalLocals, finalHeap⟩ :=
-      ih fragment.2 success (locals.cons _ resultFits) heap
+      ih fragment.2 calls success (locals.cons _ resultFits) heap
     exact ⟨depth, .letPrim operands realized, finalLocals.tail, finalHeap⟩
   case read kind buffer index continuation entry finish control value loaded body ih =>
     have valueFits : ValueFits w (kind.toValue value) := by
       have scalarFits := heap.read loaded
       cases kind <;> exact scalarFits
     obtain ⟨depth, realized, finalLocals, finalHeap⟩ :=
-      ih fragment.2.2 success (locals.cons _ valueFits) heap
+      ih fragment.2.2 calls success (locals.cons _ valueFits) heap
     exact ⟨depth, .read (fragment.1.fits locals) (fragment.2.1.fits locals)
       loaded valueFits realized, finalLocals.tail, finalHeap⟩
   case write kind buffer index value entry finalHeap written =>
@@ -239,23 +244,23 @@ theorem exists_of_exec {signatures : List Signature}
       locals, heap.write written scalarFits⟩
   case seqNormal head tail ihHead ihTail =>
     obtain ⟨firstDepth, first, middleLocals, middleHeap⟩ :=
-      ihHead fragment.1 trivial locals heap
+      ihHead fragment.1 calls.1 trivial locals heap
     obtain ⟨secondDepth, second, finalLocals, finalHeap⟩ :=
-      ihTail fragment.2 success middleLocals middleHeap
+      ihTail fragment.2 calls.2 success middleLocals middleHeap
     exact ⟨max firstDepth secondDepth,
       .seqNormal (first.mono_depth (Nat.le_max_left _ _))
         (second.mono_depth (Nat.le_max_right _ _)), finalLocals, finalHeap⟩
   case seqReturn head ih =>
-    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.1 trivial locals heap
+    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.1 calls.1 trivial locals heap
     exact ⟨depth, .seqReturn realized, finalLocals, finalHeap⟩
   case iteTrue test body ih =>
-    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.2.1 success locals heap
+    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.2.1 calls.1 success locals heap
     exact ⟨depth, .iteTrue test realized, finalLocals, finalHeap⟩
   case iteFalse test body ih =>
-    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.2.2 success locals heap
+    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.2.2 calls.2 success locals heap
     exact ⟨depth, .iteFalse test realized, finalLocals, finalHeap⟩
   case matchNone selected body ih =>
-    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.2.1 success locals heap
+    obtain ⟨depth, realized, finalLocals, finalHeap⟩ := ih fragment.2.1 calls.1 success locals heap
     exact ⟨depth, .matchNone selected realized, finalLocals, finalHeap⟩
   case matchSome τ value noneBranch someBranch entry payload finish control selected body ih =>
     have payloadFits : ValueFits w (τ := τ) payload := by
@@ -263,20 +268,36 @@ theorem exists_of_exec {signatures : List Signature}
       rw [selected] at optionFits
       exact optionFits.2
     obtain ⟨depth, realized, finalLocals, finalHeap⟩ :=
-      ih fragment.2.2 success (locals.cons _ payloadFits) heap
+      ih fragment.2.2 calls.2 success (locals.cons _ payloadFits) heap
     exact ⟨depth, .matchSome selected payloadFits realized, finalLocals.tail, finalHeap⟩
   case ret value state => exact ⟨0, .ret value state (fragment.fits locals), locals, heap⟩
   case callReturn fn args continuation entry calleeFinish value finish control callee body
       ihCallee ihBody =>
     have arguments : EnvFits w (args.eval entry.locals) := fragment.1.fits locals
+    obtain ⟨calleeFragment, calleeCalls⟩ := bodies fn calls.1
     obtain ⟨calleeDepth, call, calleeLocals, calleeHeap⟩ :=
-      ihCallee (bodies fn) trivial arguments heap
+      ihCallee calleeFragment calleeCalls trivial arguments heap
     obtain ⟨bodyDepth, rest, finalLocals, finalHeap⟩ :=
-      ihBody fragment.2 success (locals.cons _ call.returned_fits) calleeHeap
+      ihBody fragment.2 calls.2 success (locals.cons _ call.returned_fits) calleeHeap
     exact ⟨max calleeDepth bodyDepth + 1,
       .callReturn arguments (call.mono_depth (Nat.le_max_left _ _))
         (rest.mono_depth (Nat.le_trans (Nat.le_max_right _ _) (Nat.le_succ _))),
       finalLocals.tail, finalHeap⟩
+
+/-- Checking every function body gives the universal call cover. -/
+theorem exists_of_exec {signatures : List Signature}
+    {program : Complexity.Language.Program signatures} {w : Nat} (hw : 0 < w)
+    (bodies : ∀ fn, RangePreserving w (program.body fn))
+    {Γ : List Ty} {result : Ty} {stmt : Complexity.Language.Stmt signatures Γ result}
+    {entry finish : Complexity.Language.State Γ} {control : Control result}
+    (execution : Complexity.Language.Exec program stmt entry finish control) :
+    RangePreserving w stmt → control.Satisfies (fun _ => True) (fun _ _ => True) finish →
+      EnvFits w entry.locals → HeapFits w entry.heap →
+      ∃ depth, RealizedExec program w depth stmt entry finish control ∧
+        EnvFits w finish.locals ∧ HeapFits w finish.heap := by
+  intro fragment
+  exact exists_of_exec_in hw (included := fun _ => True)
+    (fun fn _ => ⟨bodies fn, .all _⟩) execution fragment (.all stmt)
 
 end RealizedExec
 

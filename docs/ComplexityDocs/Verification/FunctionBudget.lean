@@ -86,6 +86,10 @@ proof and `(capacity := hDepth)` for spare stack capacity. A successful
 range check does not supply aliasing, bounds or termination proofs.
 Those belong to the source contract.
 
+If the table also contains unrelated functions, `clip.execute_covered`
+checks the [entry and its callees](ComplexityDocs/Verification/CallCoverage.html).
+Pass `(cover := h)` to supply an existing closed cover.
+
 See the two-buffer caller in `Examples.Language.OfferCompiled` for an
 example with an intervening write. For recursion or input-dependent
 costs use the [conditional launch](ComplexityDocs/Verification/RangeLaunch.html).
