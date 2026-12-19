@@ -19,6 +19,10 @@ import ComplexityDocs.Verification.CountedLocals
 import ComplexityDocs.Verification.Eligibility
 import ComplexityDocs.Verification.ExpectedResources
 import ComplexityDocs.Verification.Footprint
+import ComplexityDocs.Verification.ArrayPrefix
+import ComplexityDocs.Verification.FrameBounds
+import ComplexityDocs.Verification.ReservedInput
+import ComplexityDocs.Verification.DepthFootprint
 import ComplexityDocs.Verification.FrameAutomation
 import ComplexityDocs.Verification.FrameSequence
 import ComplexityDocs.Verification.FragmentCost
@@ -102,6 +106,10 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Release and reuse temporary memory](ComplexityDocs/Verification/Temporary.html)
 - [Retain an allocating function's result and cursor](ComplexityDocs/Verification/ArenaTotal.html)
 - [Bound physical addresses](ComplexityDocs/Verification/Footprint.html)
+- [Use the leading array of a packed input](ComplexityDocs/Verification/ArrayPrefix.html)
+- [Restrict the heap to its input reservation](ComplexityDocs/Verification/ReservedInput.html)
+- [Count nested frames in physical words](ComplexityDocs/Verification/FrameBounds.html)
+- [Publish bounds with input-dependent depth](ComplexityDocs/Verification/DepthFootprint.html)
 
 ## Source-level proofs
 

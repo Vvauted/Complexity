@@ -79,6 +79,7 @@ the required imports and how to handle remaining goals.
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |
 | Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |
 | Measure sequential or recursive calls | `arena_return_step`, `arena_invoke`, `BinarySplit` | [Interval maximum](Examples/Language/PeakCompiled.lean) · [Walkthrough](docs/ComplexityDocs/Verification/ReturnStep.lean) |
+| Publish time and space with input-dependent nesting | `DepthFootprintBound`, `TimeSpaceOParsed.of_input_space` | [Interval maximum](Examples/Language/PeakResources.lean) · [Two-ended scan](Examples/Language/TrimResources.lean) · [Fixed-width bounds](docs/ComplexityDocs/Verification/DepthFootprint.lean) |
 | Link successive invocations and amortize their costs | `CallSeries.exists_history`, `History.take` | [Caller guide](docs/ComplexityDocs/Verification/CallSeries.lean) · [Repeated updates](Examples/Language/OfferPrefix.lean) · [Splay](Examples/Language/Splay/Sequence.lean) |
 | Reuse an in-place traversal proof | `Buffer.MapPrefix`, `buffer_access using`, `ram_arguments` | [Source](Examples/Language/Traversal.lean) · [Compiled proof](Examples/Language/TraversalCompiled.lean) · [Safety boundaries](docs/ComplexityDocs/Verification/TraversalSafety.lean) |
 | Reuse a data-dependent progress argument | `RankedLoop.total`, `RankedLoop.measured` | [Two-ended scan](Examples/Language/Trim.lean) |

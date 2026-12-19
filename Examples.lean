@@ -34,6 +34,8 @@ import Examples.Language.OfferSeries
 import Examples.Language.Payload
 import Examples.Language.Peak
 import Examples.Language.PeakCompiled
+import Examples.Language.PeakProgram
+import Examples.Language.PeakResources
 import Examples.Language.MeasuredIteration
 import Examples.Language.OptionalBuffer
 import Examples.Language.OptionalBufferCompiled
@@ -57,6 +59,7 @@ import Examples.Language.TraversalCompiled
 import Examples.Language.TraversalComposition
 import Examples.Language.TraversalCompositionCompiled
 import Examples.Language.Trim
+import Examples.Language.TrimResources
 import Examples.Ram.AmortizedClear
 import Examples.Ram.Arithmetic
 import Examples.Ram.ArrayArguments

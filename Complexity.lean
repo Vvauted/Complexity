@@ -257,6 +257,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program
 import Complexity.Computability.Ram.Compiler.Language.Program.ArrayFunction
 import Complexity.Computability.Ram.Compiler.Language.Program.ArrayInput
 import Complexity.Computability.Ram.Compiler.Language.Program.ArrayInputResources
+import Complexity.Computability.Ram.Compiler.Language.Program.ArrayPrefix
 import Complexity.Computability.Ram.Compiler.Language.Program.InputResources
 import Complexity.Computability.Ram.Compiler.Language.Program.RaggedArrayInput
 import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
@@ -271,6 +272,9 @@ import Complexity.Computability.Ram.Compiler.Language.Program.StringInput
 import Complexity.Computability.Ram.Compiler.Language.Program.Packing
 import Complexity.Computability.Ram.Compiler.Language.Program.Parsed
 import Complexity.Computability.Ram.Compiler.Language.Program.MeasuredFootprint
+import Complexity.Computability.Ram.Compiler.Language.Program.FrameBounds
+import Complexity.Computability.Ram.Compiler.Language.Program.ReservedInput
+import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Time
 import Complexity.Computability.Ram.Compiler.Language.Program.Wrapper

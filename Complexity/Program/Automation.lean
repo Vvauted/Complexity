@@ -27,6 +27,10 @@ import Complexity.Computability.Ram.Compiler.Language.FunctionPrice
 import Complexity.Computability.Ram.Compiler.Language.Heap.ViewRange
 import Complexity.Computability.Ram.Compiler.Language.LocalsTactic
 import Complexity.Computability.Ram.Compiler.Language.Program.MeasuredFootprint
+import Complexity.Computability.Ram.Compiler.Language.Program.ArrayPrefix
+import Complexity.Computability.Ram.Compiler.Language.Program.FrameBounds
+import Complexity.Computability.Ram.Compiler.Language.Program.ReservedInput
+import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
