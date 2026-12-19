@@ -25,16 +25,17 @@ open Lean Meta Elab Tactic
 /-- Preserve the original observation. Project conjunctions only.
 In particular, neither an implication nor a case distinction exports
 its conclusion as an unconditional equality. -/
-private partial def projections (proof : Lean.Expr) : MetaM (Array Lean.Expr) := do
+private partial def projections (expose : Bool) (proof : Lean.Expr) : MetaM (Array Lean.Expr) := do
   let type := (← instantiateMVars (← inferType proof)).consumeMData.headBeta.consumeMData
-  if type.isAppOf ``And then
-    let left ← projections (← mkAppM ``And.left #[proof])
-    return left ++ (← projections (← mkAppM ``And.right #[proof]))
+  let head ← if expose then withReducible (whnf type) else pure type
+  if head.isAppOf ``And then
+    let left ← projections expose (← mkAppM ``And.left #[proof])
+    return left ++ (← projections expose (← mkAppM ``And.right #[proof]))
   return #[proof]
 
-private def unpack (goal : MVarId) (post : FVarId) :
+private def unpack (expose : Bool) (goal : MVarId) (post : FVarId) :
     MetaM (MVarId × Array FVarId) := goal.withContext do
-  let facts ← projections (mkFVar post)
+  let facts ← projections expose (mkFVar post)
   let mut current := goal
   let mut equations := #[]
   for fact in facts do
@@ -76,7 +77,14 @@ private def replaceObserved (goal : MVarId) (outputs equations : Array FVarId) :
         break
   return goal
 
-private def resume (names : Array Name) : TacticM Unit := withoutRecover <| focus do
+/-- Resume the measured continuation, optionally looking through reducible
+views of conjunctions. The original observation remains available. -/
+def resume (expose : Bool) (requested : Option (Name × Name × Name × Name)) :
+    TacticM Unit := withoutRecover <| focus <| withMainContext do
+  let names ← match requested with
+    | some (v, h, p, r) => pure #[v, h, p, r]
+    | none =>
+      #[`callResult, `callHeap, `callPost, `callFits].mapM fun name => mkFreshUserName name
   let initial ← getMainGoal
   let (value, goal) ← initial.intro names[0]!
   let (heap, goal) ← goal.intro names[1]!
@@ -92,7 +100,7 @@ private def resume (names : Array Name) : TacticM Unit := withoutRecover <| focu
     isProp (← post.getType)
   unless valid do
     throwError "arena_resume expects the result, heap, postcondition and range of a measured call"
-  let (goal, equations) ← unpack goal post
+  let (goal, equations) ← unpack expose goal post
   let goal ← replaceObserved goal #[value, heap] equations
   setGoals [goal]
   Tactic.returnToEffect
@@ -104,9 +112,8 @@ syntax "arena_resume" (" as " ident ident ident ident)? : tactic
 elab_rules : tactic
   | `(tactic| arena_resume $[as $v $h $p $r]?) => withMainContext do
     if let (some v, some h, some p, some r) := (v, h, p, r) then
-      resume #[v.getId, h.getId, p.getId, r.getId]
+      resume false (some (v.getId, h.getId, p.getId, r.getId))
     else
-      resume (← #[`callResult, `callHeap, `callPost, `callFits].mapM fun name => do
-        mkFreshUserName name)
+      resume false none
 
 end Ram.LanguageCompiler.Resume

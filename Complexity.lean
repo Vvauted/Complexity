@@ -142,6 +142,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Resume
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCallSeq
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedContract
