@@ -79,6 +79,7 @@ the required imports and how to handle remaining goals.
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |
 | Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |
 | Measure sequential or recursive calls | `arena_return_step`, `arena_invoke`, `BinarySplit` | [Interval maximum](Examples/Language/PeakCompiled.lean) · [Walkthrough](docs/ComplexityDocs/Verification/ReturnStep.lean) |
+| Link successive invocations and amortize their costs | `CallSeries.exists_history`, `History.take` | [Caller guide](docs/ComplexityDocs/Verification/CallSeries.lean) · [Repeated updates](Examples/Language/OfferPrefix.lean) · [Splay](Examples/Language/Splay/Sequence.lean) |
 | Reuse a data-dependent progress argument | `RankedLoop.total`, `RankedLoop.measured` | [Two-ended scan](Examples/Language/Trim.lean) |
 | Price reads, branches and early returns | `fragment_cost%`, `ArenaReturns` | [Measured return](docs/ComplexityDocs/Verification/ArenaReturns.lean) |
 | Reuse scratch memory on early returns | `arena_ready`, `ArenaReady.localReturn` | [Nested scopes](Examples/Language/ScopeCompiledWork.lean) |

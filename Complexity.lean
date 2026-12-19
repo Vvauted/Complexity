@@ -207,6 +207,9 @@ import Complexity.Computability.Ram.Compiler.Language.Execution
 import Complexity.Computability.Ram.Compiler.Language.ExecutionCost
 import Complexity.Computability.Ram.Compiler.Language.ExecutionCost.Depth
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
+import Complexity.Computability.Ram.Compiler.Language.CallSeries
+import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized
+import Complexity.Computability.Ram.Compiler.Language.CallSeries.Frame
 import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract
 import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
@@ -216,6 +219,7 @@ import Complexity.Computability.Ram.Compiler.Language.Heap
 import Complexity.Computability.Ram.Compiler.Language.Heap.Node
 import Complexity.Computability.Ram.Compiler.Language.Heap.NodeExecution
 import Complexity.Computability.Ram.Compiler.Language.Heap.Observation
+import Complexity.Computability.Ram.Compiler.Language.Heap.ViewRange
 import Complexity.Computability.Ram.Compiler.Language.Heap.Shape
 import Complexity.Computability.Ram.Compiler.Language.HeapOperation
 import Complexity.Computability.Ram.Compiler.Language.Layout
@@ -534,6 +538,7 @@ import Complexity.Language.Heap
 import Complexity.Language.Heap.Allocation
 import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
+import Complexity.Language.Heap.FrameSequence
 import Complexity.Language.Heap.Prefix
 import Complexity.Language.Heap.Restriction
 import Complexity.Language.Heap.Backward

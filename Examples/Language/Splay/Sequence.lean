@@ -5,7 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.Splay.Compiled
 import Examples.Language.Splay.Amortized
-import Complexity.Computability.Ram.Compiler.Language.Heap.Observation
+import Complexity.Computability.Ram.Compiler.Language.CallSeries
 
 /-!
 # Amortized bounds for consecutive actual RAM splay calls
@@ -107,103 +107,57 @@ theorem splay_sequence_runUntil {w heapLimit : Nat} {placement : Nat → Ram.Wor
         (splayInstructionFactor : ℝ) * ((count : ℝ) *
           (3 * Real.logb 2 ((initialTree.numNodes + 1 : Nat) : ℝ) + 2) +
           potential initialTree) := by
-  classical
-  let Data := Tree Nat × Heap × Ram.Source.State w
-  let valid : Data → Prop := fun state =>
-    Input key keys left right state.1 state.2.1 ∧
-      HeapRep placement heapLimit state.2.1 state.2.2 ∧
-      state.1.inorder = initialTree.inorder ∧ state.1.numNodes = initialTree.numNodes
-  let advances (i : Nat) (before after : Data)
-      (outcome : FunctionExecution Implementation.program Implementation.splayId heapLimit placement
-        (Implementation.splay_args keys left right (root before.1) (queries i))
-        before.2.1 before.2.2) : Prop :=
-    outcome.value = root after.1 ∧ outcome.heap = after.2.1 ∧
-      after.2.2 = outcome.nextEntry ∧
-      SplayTrace (searchFocus key (queries i) before.1) before.1 after.1
-        (searchDepth key (queries i) before.1) ∧
-      Heap.PreservesOutside (linkCells left right before.1) before.2.1 after.2.1 ∧
-      outcome.result.steps ≤ splayInstructionFactor * (searchDepth key (queries i) before.1 + 1)
-  have nextExists (i : Nat) (hi : i < count) (before : Data) (current : valid before) :
-      ∃ after : Data, valid after ∧
-        ∃ outcome : FunctionExecution Implementation.program Implementation.splayId heapLimit placement
-          (Implementation.splay_args keys left right (root before.1) (queries i))
-          before.2.1 before.2.2,
-        advances i before after outcome := by
-    have depthBound : splayDepthBound before.1 ≤ initialTree.numNodes / 2 :=
-      (splayDepthBound_le_numNodes before.1).trans_eq
-        (congrArg (fun nodes => nodes / 2) current.2.2.2)
+  let plan : CallSeries Implementation.program Implementation.splayId (Tree Nat) := {
+    args := fun i tree => Implementation.splay_args keys left right (root tree) (queries i)
+    valid := fun tree h => Input key keys left right tree h ∧
+      tree.inorder = initialTree.inorder ∧ tree.numNodes = initialTree.numNodes
+    post := fun i tree h value next finish steps =>
+      value = root next ∧
+      SplayTrace (searchFocus key (queries i) tree) tree next (searchDepth key (queries i) tree) ∧
+      Heap.PreservesOutside (linkCells left right tree) h finish ∧
+      steps ≤ splayInstructionFactor * (searchDepth key (queries i) tree + 1) }
+  have advance : plan.Advances heapLimit placement count := by
+    intro i hi tree h entry current represented
+    have depthBound : splayDepthBound tree ≤ initialTree.numNodes / 2 :=
+      (splayDepthBound_le_numNodes tree).trans_eq
+        (congrArg (fun nodes => nodes / 2) current.2.2)
     let launch : FunctionLaunch Implementation.program Implementation.splayId
-        (splayDepthBound before.1) heapLimit placement
-        (Implementation.splay_args keys left right (root before.1) (queries i))
-        before.2.1 before.2.2 := {
+        (splayDepthBound tree) heapLimit placement
+        (Implementation.splay_args keys left right (root tree) (queries i)) h entry := {
       toFunctionCapacity := capacity.mono_depth depthBound
       arguments := splay_args_fits current.1.represented keysFit leftFit rightFit (queriesFit i hi)
-      memory := current.2.1 }
+      memory := represented }
     obtain ⟨outcome, ⟨final, valueEq, finalRep, trace, frame⟩, _, bounded⟩ :=
-      splay_execute key keys left right (queries i) before.1 current.1 launch
-    refine ⟨(final, outcome.heap, outcome.nextEntry), ?_, outcome,
-      valueEq, rfl, rfl, trace, frame, bounded⟩
+      splay_execute key keys left right (queries i) tree current.1 launch
+    refine ⟨outcome, final, ?_, valueEq, trace, frame, bounded⟩
     exact ⟨⟨finalRep, trace.inorder_eq.symm ▸ current.1.unique,
-        input.keysLeft, input.keysRight, input.leftRight⟩, outcome.memory,
-      trace.inorder_eq.trans current.2.2.1, trace.numNodes_eq.trans current.2.2.2⟩
-  let initial : {state : Data // valid state} :=
-    ⟨(initialTree, initialHeap, initialEntry), input, memory, rfl, rfl⟩
-  -- Choice selects witnesses of already proved runner equations; it does not
-  -- define an evaluator or extract a runtime count from a proposed bound.
-  let advance (i : Nat) (before : {state : Data // valid state}) :
-      {state : Data // valid state} :=
-    if hi : i < count then
-      ⟨Classical.choose (nextExists i hi before.val before.property),
-        (Classical.choose_spec (nextExists i hi before.val before.property)).1⟩
-    else before
-  let states : Nat → {state : Data // valid state} := Nat.rec initial advance
-  have states_succ (i : Nat) : states (i + 1) = advance i (states i) := rfl
-  have next_state (i : Nat) (hi : i < count) :
-      (states (i + 1)).val = Classical.choose
-        (nextExists i hi (states i).val (states i).property) := by
-    rw [states_succ]
-    simp only [advance, dif_pos hi]
-  have transitions (i : Nat) (hi : i < count) :
-      ∃ outcome : FunctionExecution Implementation.program Implementation.splayId heapLimit placement
-        (Implementation.splay_args keys left right (root (states i).val.1) (queries i))
-        (states i).val.2.1 (states i).val.2.2,
-        advances i (states i).val (states (i + 1)).val outcome := by
-    rw [next_state i hi]
-    exact (Classical.choose_spec (nextExists i hi (states i).val (states i).property)).2
-  let invocations (i : Nat) (hi : i < count) := Classical.choose (transitions i hi)
-  let outcomes (i : Nat) : Ram.RunResult (Ram.State w) :=
-    if hi : i < count then (invocations i hi).result else ⟨Ram.State.initial [], 0, .halted⟩
-  have outcomeEq (i : Nat) (hi : i < count) : outcomes i = (invocations i hi).result := by
-    simp only [outcomes, dif_pos hi]
-  have properties (i : Nat) (hi : i < count) :
-      advances i (states i).val (states (i + 1)).val (invocations i hi) :=
-    Classical.choose_spec (transitions i hi)
+        input.keysLeft, input.keysRight, input.leftRight⟩,
+      trace.inorder_eq.trans current.2.1, trace.numNodes_eq.trans current.2.2⟩
+  obtain ⟨chain⟩ := plan.exists_history (initial := initialTree)
+    ⟨input, rfl, rfl⟩ memory advance
   let history : SplayRunHistory heapLimit placement key keys left right queries count
       initialTree initialHeap initialEntry := {
-    trees := fun i => (states i).val.1
-    heaps := fun i => (states i).val.2.1
-    entries := fun i => (states i).val.2.2
-    targets := fun i => (outcomes i).state
-    steps := fun i => (outcomes i).steps
-    initial_tree := rfl
-    initial_heap := rfl
-    initial_entry := rfl
-    represented := fun i _ => (states i).property.1.represented
-    memory := fun i _ => (states i).property.2.1
-    inorder := fun i _ => (states i).property.2.2.1
+    trees := chain.models
+    heaps := chain.heaps
+    entries := chain.entries
+    targets := chain.targets
+    steps := chain.steps
+    initial_tree := chain.initial_model
+    initial_heap := chain.initial_heap
+    initial_entry := chain.initial_entry
+    represented := fun i hi => (chain.valid i hi).1.represented
+    memory := chain.memory
+    inorder := fun i hi => (chain.valid i hi).2.1
     source := fun i hi => by
-      simpa only [Implementation.splay, Implementation.splay_args,
-        (properties i hi).1, (properties i hi).2.1] using (invocations i hi).source
-    trace := fun i hi => (properties i hi).2.2.2.1
-    frame := fun i hi => (properties i hi).2.2.2.2.1
-    run := fun i hi => by
-      simpa only [outcomeEq i hi] using (invocations i hi).run_halted
+      simpa only [Implementation.splay, Implementation.splay_args, (chain.post i hi).1, plan]
+        using chain.source i hi
+    trace := fun i hi => (chain.post i hi).2.1
+    frame := fun i hi => (chain.post i hi).2.2.1
+    run := chain.run
     returned := fun i hi => by
-      simpa only [outcomeEq i hi, (properties i hi).1] using (invocations i hi).returned
-    resumed := fun i hi => by
-      simpa only [FunctionExecution.nextEntry, outcomeEq i hi] using (properties i hi).2.2.1
-    instruction_bound := fun i hi => by
-      simpa only [outcomeEq i hi] using (properties i hi).2.2.2.2.2 }
+      simpa only [(chain.post i hi).1] using chain.returned i hi
+    resumed := chain.resumed
+    instruction_bound := fun i hi => (chain.post i hi).2.2.2 }
   refine ⟨history, ?_⟩
   have bound := sum_steps_add_potential_le
     (trees := history.trees)

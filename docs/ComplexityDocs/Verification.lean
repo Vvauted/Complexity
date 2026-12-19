@@ -11,6 +11,7 @@ import ComplexityDocs.Verification.ArenaTotal
 import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.BinarySplit
 import ComplexityDocs.Verification.BufferAccess
+import ComplexityDocs.Verification.CallSeries
 import ComplexityDocs.Verification.CellUpdate
 import ComplexityDocs.Verification.Compilation
 import ComplexityDocs.Verification.CountedLocals
@@ -18,6 +19,7 @@ import ComplexityDocs.Verification.Eligibility
 import ComplexityDocs.Verification.ExpectedResources
 import ComplexityDocs.Verification.Footprint
 import ComplexityDocs.Verification.FrameAutomation
+import ComplexityDocs.Verification.FrameSequence
 import ComplexityDocs.Verification.FragmentCost
 import ComplexityDocs.Verification.FunctionBudget
 import ComplexityDocs.Verification.FunctionContract
@@ -44,6 +46,7 @@ import ComplexityDocs.Verification.ReturnCall
 import ComplexityDocs.Verification.ReturnStep
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
+import ComplexityDocs.Verification.SeriesPotential
 import ComplexityDocs.Verification.Sessions
 import ComplexityDocs.Verification.Source
 import ComplexityDocs.Verification.Space
@@ -70,6 +73,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Reuse progress in a measured loop](ComplexityDocs/Verification/RankedLoop.html)
 - [Pay for a direct return at rank zero](ComplexityDocs/Verification/RankedExit.html)
 - [Infer a returning block's price](ComplexityDocs/Verification/ReturnStep.html)
+- [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
+- [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
+- [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)
 - [Share stack slots between calls](ComplexityDocs/Verification/ArenaDepth.html)
 - [Pass a fresh allocation between helpers](ComplexityDocs/Verification/ReturnCall.html)
 - [Add recursive work and bound depth separately](ComplexityDocs/Verification/BinarySplit.html)
