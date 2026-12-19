@@ -25,6 +25,8 @@ import Examples.Language.LinkedListCompiled
 import Examples.Language.LinkedListComposition
 import Examples.Language.LinkedListFoldAllocation
 import Examples.Language.LinkedListViewsCompiled
+import Examples.Language.HeadOption
+import Examples.Language.BorrowedWrite
 import Examples.Language.LoopBudgets
 import Examples.Language.NestedVisits
 import Examples.Language.Offer

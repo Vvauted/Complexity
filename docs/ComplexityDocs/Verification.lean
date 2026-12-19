@@ -10,6 +10,7 @@ import ComplexityDocs.Verification.ArenaDepth
 import ComplexityDocs.Verification.ArenaReturns
 import ComplexityDocs.Verification.ArenaTotal
 import ComplexityDocs.Verification.Arguments
+import ComplexityDocs.Verification.ArgumentPayload
 import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.BinarySplit
 import ComplexityDocs.Verification.BufferAccess
@@ -68,6 +69,7 @@ import ComplexityDocs.Verification.ChoiceTotal
 import ComplexityDocs.Verification.ScopeTotal
 import ComplexityDocs.Verification.SequenceTotal
 import ComplexityDocs.Verification.CallTotal
+import ComplexityDocs.Verification.RepresentedExecution
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
@@ -109,6 +111,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Measure and release scratch storage](ComplexityDocs/Verification/ScopeTotal.html)
 - [Reuse totality after a measured prefix](ComplexityDocs/Verification/SequenceTotal.html)
 - [Continue after an allocating call](ComplexityDocs/Verification/CallTotal.html)
+- [Publish an ordinary result with an arena price](ComplexityDocs/Verification/RepresentedExecution.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)
 - [Sum instruction charges with a potential](ComplexityDocs/Verification/SeriesPotential.html)
@@ -125,6 +128,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Check a read or write](ComplexityDocs/Verification/BufferAccess.html)
 - [Track a transformed prefix](ComplexityDocs/Verification/MapPrefix.html)
 - [Unpack generated argument ranges](ComplexityDocs/Verification/Arguments.html)
+- [Use the fields of a known optional argument](ComplexityDocs/Verification/ArgumentPayload.html)
 - [Check intermediate width and separation](ComplexityDocs/Verification/TraversalSafety.html)
 - [Reuse source execution and infer both bounds](ComplexityDocs/Verification/FunctionBudget.html)
 - [Check the program for range preservation](ComplexityDocs/Verification/RangeTactic.html)

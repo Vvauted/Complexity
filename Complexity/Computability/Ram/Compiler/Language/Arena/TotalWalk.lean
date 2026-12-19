@@ -95,8 +95,8 @@ elab_rules : tactic
   | `(tactic| ram_source_arena_walk using $evidence as $name:ident) => focus <| withMainContext do
     if (← currentType).isAppOf ``Ram.LanguageCompiler.ArenaReturns then
       evalTactic (← `(tactic| unfold Ram.LanguageCompiler.ArenaReturns))
-    let_expr Ram.LanguageCompiler.ArenaMeasured _ p _ _ _ _ _ _ _ s _ := ← currentType |
-      throwError "ram_source_arena_walk expects ArenaMeasured or ArenaReturns"
+    let_expr Ram.LanguageCompiler.ArenaMeasured _ p _ _ _ _ _ _ _ s _ := ← measuredTarget |
+      throwError "expected ArenaMeasured, ArenaObservation or ArenaReturns"
     let statement ← exposeStatement 7
     let program ← Term.exprToSyntax p
     let fragment ← Term.exprToSyntax statement

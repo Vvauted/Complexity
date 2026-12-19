@@ -15,6 +15,8 @@ establish individual ranges or conjunctions, in any order. A buffer contributes
 its length. Heap validity, separation and bounds on computed values require
 their own evidence. A registered program can supply `p.args_fit admitted`
 even when its parameter environment is hidden by a signature cast.
+For an optional argument, a local equation identifying its `some` value
+also exposes the tag and payload ranges without splitting on the option.
 -/
 
 namespace Ram.LanguageCompiler.ArgumentTactic
@@ -54,11 +56,41 @@ private def decompose (loc : Option (TSyntax ``Lean.Parser.Tactic.location)) : T
     simp only [EnvFits.cons_nat_iff, EnvFits.cons_buffer_iff,
       EnvFits.cons_iff, EnvFits.empty, ValueFits, true_and, and_true] $[$loc]?))
 
+private theorem someRange {τ : Complexity.Language.Ty} {w : Nat}
+    {arg : Option (Complexity.Language.Value τ)} {value : Complexity.Language.Value τ}
+    (fits : ValueFits w (τ := .option τ) arg) (tag : arg = some value) :
+    ValueFits w (τ := .option τ) (some value) := tag ▸ fits
+
+/-- Transport only this optional range along a matching local equation. -/
+private def knownSome? (range : LocalDecl) : MetaM (Option Lean.Expr) := do
+  let_expr ValueFits w ty arg := range.type | return none
+  let_expr Complexity.Language.Ty.option τ := ty | return none
+  let transport := mkApp3 (mkConst ``someRange) τ w arg
+  for decl in ← getLCtx do
+    if decl.isImplementationDetail then continue
+    let_expr Eq _ lhs rhs := decl.type | continue
+    if rhs.isAppOf ``Option.some then
+      if ← withNewMCtxDepth <| withReducible (isDefEq arg lhs) then
+        return some (mkApp3 transport rhs.appArg! range.toExpr decl.toExpr)
+    if lhs.isAppOf ``Option.some then
+      if ← withNewMCtxDepth <| withReducible (isDefEq arg rhs) then
+        return some (mkApp3 transport lhs.appArg! range.toExpr (← mkEqSymm decl.toExpr))
+  return none
+
 /-- Expose only the supplied conjunction. Individual assumptions match even
 when a caller's goal still contains projections from a generated tuple. -/
 private partial def splitRanges (h : TSyntax `ident) : TacticM Unit := withMainContext do
   let some decl := (← getLCtx).findFromUserName? h.getId | return
-  unless decl.type.isAppOf ``And do return
+  unless decl.type.isAppOf ``And do
+    let some proof ← knownSome? decl | return
+    let name ← mkFreshUserName `payloadRange
+    let goal ← (← getMainGoal).assert name (← inferType proof) proof
+    let (_, goal) ← goal.intro name
+    replaceMainGoal [goal]
+    let payload := mkIdent name
+    decompose (some (← `(Lean.Parser.Tactic.location| at $payload:ident)))
+    splitRanges payload
+    return
   let left := mkIdent (← mkFreshUserName `argumentRange)
   let right := mkIdent (← mkFreshUserName `argumentRange)
   evalTactic (← `(tactic| rcases $h:ident with ⟨$left:ident, $right:ident⟩))

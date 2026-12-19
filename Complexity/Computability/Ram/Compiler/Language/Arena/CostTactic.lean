@@ -49,8 +49,7 @@ private structure Certificate where
 
 /-- Introduce only the requested bound witness. Its value is determined by
 the later statement rules, and is not exposed as an ordinary proof goal. -/
-private def inferBound : TacticM Unit := withMainContext do
-  let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+private def inferBound (target : Lean.Expr) : TacticM Unit := withMainContext do
   let arguments := target.getAppArgs
   unless target.isAppOf ``Subtype && arguments[0]!.isConstOf ``Nat do
     throwError "expected a subtype of natural-number cost bounds"
@@ -222,7 +221,10 @@ private partial def cost (certificates : List Certificate) (buffers : Bool) : Ta
 private def start (certificates : List Certificate) (buffers := false) : TacticM Unit := focus do
   withMainContext do
     let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
-    if target.isAppOf ``Subtype then inferBound
+    -- Only unfold reducible price aliases. Preserve the original statement
+    -- when the user supplies a direct cost goal.
+    let exposed ← withReducible <| whnf target
+    if exposed.isAppOf ``Subtype then inferBound exposed
   cost certificates buffers
 
 /-- Infer the whole fragment including ordinary buffer operations. The

@@ -165,9 +165,8 @@ existing `inspectAndPrepend` consumer retains the old optional head/tail and
 returns a new list together. Conditional and match result bindings now also
 support scalars and recursive products/options containing Lists. Matching still
 requires exactly two branches, returning do-blocks and an explicit result type.
-`headOr` and `inspectOrPrepend` have checked source correctness, generated
-correspondence and the end-to-end RAM theorems described below. `headOption`
-still has only source correctness and generated correspondence.
+`headOr`, `inspectOrPrepend` and `headOption` have checked source correctness,
+generated correspondence and the end-to-end RAM theorems described below.
 Initialization and payload copies remain real source operations; bare node and
 buffer slots and general patterns remain outside this fragment. Heap preservation
 is composed only from proved-stable representations.
@@ -288,15 +287,19 @@ with exact body and whole-invocation counts. `prependPair_execute` and
 `choosePrepend_execute` use this interface without unpacking execution witnesses;
 the branch-dependent cost still follows the branch actually taken.
 
-The [typed-join RAM consumer](##Examples.Language.LinkedListViewsCompiled) uses
-this rule for both scalar and compound results. `headOr_execute_le` returns
+The [typed-join RAM consumer](##Examples.Language.LinkedListViewsCompiled)
+uses [represented publication](ComplexityDocs/Verification/RepresentedExecution.html)
+for scalar and compound results. `headOr_execute_le` returns
 `values.head?.getD fallback` and leaves the heap and cursor unchanged.
+[Optional projection](##Examples.Language.HeadOption) takes an already
+decomposed pair and proves `parts.map Prod.fst` for the halted invocation.
+It copies the selected fields without reading a tail node.
 `inspectOrPrepend_execute_le` returns its represented optional head/tail and List
 together, retains the original List, and advances the cursor by three words only
-on the true path. The false path has no cursor growth. Both have uniform full
-invocation bounds including actual join initialization and field copies, not
-exact branch-dependent instruction counts. Real launch and selected-path capacity
-conditions remain explicit; input loading is outside this boundary.
+on the true path. The false path has no cursor growth. All three have uniform full
+invocation bounds including actual join initialization and field copies.
+Real launch and selected-path capacity conditions remain explicit.
+Input loading is outside this boundary.
 
 The [allocating-fold consumer](##Examples.Language.LinkedListFoldAllocation)
 proves `reverseAppend_execute` for the actual generated wrapper above, not just

@@ -5,7 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.LinkedListAllocation
 import Complexity.Computability.Ram.Compiler.Language.List.IsEmpty
-import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RepresentedExecution
 
 /-!
 # Scalar and compound native branch results on RAM
@@ -26,29 +26,22 @@ open Ram.LanguageCompiler
 
 /-- Native emptiness uses the actual root-tag call, with a bound inferred from
 its supplied certificate and the generated caller's return instructions. -/
-def isEmptyCost : { bound : Nat // ∀ w heapLimit initial,
-    StmtArenaCostBound NativeViews.Source.program w heapLimit 1
-      (NativeViews.Source.program.body NativeViews.Source.isEmptyId) initial bound } := by
+def isEmptyCost : ArenaPrice NativeViews.Source.program NativeViews.Source.isEmptyId 1 := by
   ram_source_arena_cost [
     (Ram.LanguageCompiler.List.IsEmpty.arenaCostBound .nat _ _ _)
       via NativeViews.Source.imports.NativeViews.Operations.isEmptyNat.embedding]
 
 /-- Complete native invocation accounting, including initialization, call and halt. -/
-def isEmptySteps : Nat :=
-  Ram.LocalCompiler.Function.callSteps (programControl NativeViews.Source.program)
-    (lowerFunc NativeViews.Source.program NativeViews.Source.isEmptyId)
-    (isEmptyCost.val + 2) + 1
+def isEmptySteps : Nat := isEmptyCost.invocation
 
 /-- The native wrapper reuses the tag test's actual execution at any heap and
 cursor. No node is read, so readiness needs neither head ranges nor a heap
 representation; complete RAM invocation retains its usual launch conditions. -/
 theorem isEmpty_measured {w heapLimit cursor : Nat}
     (root : Option (NodeRef .nat)) (heap : Heap) (positive : 0 < w) :
-    ArenaMeasured NativeViews.Source.program w heapLimit 1
-      (NativeViews.Source.program.body NativeViews.Source.isEmptyId)
-      (fun finish control finalCursor _ =>
-        ∃ value, control = .returned value ∧ finish.heap = heap ∧ finalCursor = cursor)
-      ⟨NativeViews.Source.isEmpty_args root, heap⟩ cursor := by
+    ArenaObservation NativeViews.Source.program NativeViews.Source.isEmptyId
+      w heapLimit 1 (NativeViews.Source.isEmpty_args root) heap cursor
+      (fun finalHeap _ last => finalHeap = heap ∧ last = cursor) := by
   have checked := Ram.LanguageCompiler.List.IsEmpty.arenaMeasured .nat root heap
     (heapLimit := heapLimit) (depth := 0) (cursor := cursor) positive
   ram_source_arena_call measured using checked
@@ -69,29 +62,20 @@ theorem isEmpty_execute_le {w heapLimit cursor : Nat} {placement : Nat → Ram.W
         (NativeViews.Source.isEmpty_args root) heap entry,
       outcome.value = values.isEmpty ∧ outcome.heap = heap ∧ outcome.cursor = cursor ∧
       outcome.bodySteps ≤ isEmptyCost.val + 2 ∧ outcome.result.steps ≤ isEmptySteps := by
-  obtain ⟨outcome, ⟨heapEq, cursorEq⟩, ⟨answer, represented, answerEq⟩,
-      _shape, bodyBound, stepsBound⟩ :=
-    (isEmpty_measured root heap launch.positive).execute_le
-      (P := fun finalHeap _ finalCursor => finalHeap = heap ∧ finalCursor = cursor)
-      (isEmptyCost.property w heapLimit _) (nativeIsEmpty_correct values trivial)
-      launch observed
-  change answer = outcome.value at represented
-  exact ⟨outcome, represented.symm.trans answerEq, heapEq, cursorEq, bodyBound, stepsBound⟩
+  obtain ⟨outcome, result, ⟨heapEq, cursorEq⟩, _, bounds⟩ :=
+    (isEmpty_measured root heap launch.positive).publish isEmptyCost
+      nativeIsEmpty_correct.toRefines launch values trivial observed
+  exact ⟨outcome, Eq.symm result, heapEq, cursorEq, bounds⟩
 
 /-- Scalar head selection has a uniform bound inferred from the real node read
 and generated branch, assignment and return instructions. -/
-def headOrCost : { bound : Nat // ∀ w heapLimit initial,
-    StmtArenaCostBound NativeViews.Source.program w heapLimit 1
-      (NativeViews.Source.program.body NativeViews.Source.headOrId) initial bound } := by
+def headOrCost : ArenaPrice NativeViews.Source.program NativeViews.Source.headOrId 1 := by
   ram_source_arena_cost [
     (Ram.LanguageCompiler.List.Uncons.arenaCostBound .nat _ _ _)
       via NativeViews.Source.imports.NativeViews.Operations.unconsNat.embedding]
 
 /-- Complete preloaded invocation bound, including initialization, call and halt. -/
-def headOrSteps : Nat :=
-  Ram.LocalCompiler.Function.callSteps (programControl NativeViews.Source.program)
-    (lowerFunc NativeViews.Source.program NativeViews.Source.headOrId)
-    (headOrCost.val + 2) + 1
+def headOrSteps : Nat := headOrCost.invocation
 
 /-- An ordinary scalar List match returns the mathematical head or fallback on
 RAM, without changing the heap or allocation cursor. Its complete instruction
@@ -113,26 +97,19 @@ theorem headOr_execute_le {w heapLimit cursor : Nat} {placement : Nat → Ram.Wo
   have fallbackFits : fallback < 2 ^ w := launch.arguments .here
   have read := Ram.LanguageCompiler.List.Uncons.arenaMeasured_of_heapRep .nat values root heap
       (depth := 0) (cursor := cursor) positive launch.arena.heapRep observed
-  have measured : ArenaMeasured NativeViews.Source.program w heapLimit 1
-      (NativeViews.Source.program.body NativeViews.Source.headOrId)
-      (fun finish control finalCursor _ =>
-        ∃ value, control = .returned value ∧ finish.heap = heap ∧ finalCursor = cursor)
-      ⟨NativeViews.Source.headOr_args fallback root, heap⟩ cursor := by
+  have measured : ArenaObservation NativeViews.Source.program NativeViews.Source.headOrId
+      w heapLimit 1 (NativeViews.Source.headOr_args fallback root) heap cursor
+      (fun finalHeap _ last => finalHeap = heap ∧ last = cursor) := by
     ram_source_arena_step
     ram_source_arena_call measured using read via
       NativeViews.Source.imports.NativeViews.Operations.unconsNat.embedding
-  obtain ⟨outcome, ⟨heapEq, cursorEq⟩, ⟨answer, represented, answerEq⟩,
-      _shape, bodyBound, stepsBound⟩ :=
-    measured.execute_le (P := fun finalHeap _ finalCursor =>
-      finalHeap = heap ∧ finalCursor = cursor) (headOrCost.property w heapLimit _)
-      (headOr_correct (fallback, values) trivial) launch ⟨rfl, observed⟩
-  change answer = outcome.value at represented
-  exact ⟨outcome, represented.symm.trans answerEq, heapEq, cursorEq, bodyBound, stepsBound⟩
+  obtain ⟨outcome, result, ⟨heapEq, cursorEq⟩, _, bounds⟩ :=
+    measured.publish headOrCost headOr_correct.toRefines launch
+      (fallback, values) trivial ⟨rfl, observed⟩
+  exact ⟨outcome, Eq.symm result, heapEq, cursorEq, bounds⟩
 
 /-- The two-call helper's bound is inferred without reopening either callee. -/
-def inspectAndPrependCost : { bound : Nat // ∀ w heapLimit initial,
-    StmtArenaCostBound NativeViews.Source.program w heapLimit 2
-      (NativeViews.Source.program.body NativeViews.Source.inspectAndPrependId) initial bound } := by
+def inspectAndPrependCost : ArenaPrice NativeViews.Source.program NativeViews.Source.inspectAndPrependId 2 := by
   ram_source_arena_cost [
     (Ram.LanguageCompiler.List.Uncons.arenaCostBound .nat _ _ _)
       via NativeViews.Source.imports.NativeViews.Operations.unconsNat.embedding,
@@ -143,10 +120,8 @@ def inspectAndPrependCost : { bound : Nat // ∀ w heapLimit initial,
 theorem inspectAndPrepend_arenaCostBound (w heapLimit : Nat) :
     FunctionArenaCostBound NativeViews.Source.program
       (NativeViews.Source.program.body NativeViews.Source.inspectAndPrependId)
-      id (fun _ _ => True) w heapLimit 2 (fun _ => inspectAndPrependCost.val + 2) := by
-  apply FunctionArenaCostBound.of_stmt
-  intro args heap _
-  exact inspectAndPrependCost.property w heapLimit _
+      id (fun _ _ => True) w heapLimit 2 (fun _ => inspectAndPrependCost.val + 2) :=
+  inspectAndPrependCost.callee
 
 /-- Compose the actual node read and constructor at the returned heap and
 cursor. The mathematical compound result remains an independent source
@@ -197,16 +172,11 @@ theorem inspectAndPrepend_ready_cost {w heapLimit cursor : Nat}
 
 /-- The compound join's bound includes real initialization of all result fields,
 and uses the selected branch maximum instead of charging both branch executions. -/
-def inspectOrPrependCost : { bound : Nat // ∀ w heapLimit initial,
-    StmtArenaCostBound NativeViews.Source.program w heapLimit 3
-      (NativeViews.Source.program.body NativeViews.Source.inspectOrPrependId) initial bound } := by
+def inspectOrPrependCost : ArenaPrice NativeViews.Source.program NativeViews.Source.inspectOrPrependId 3 := by
   ram_source_arena_cost [(inspectAndPrepend_arenaCostBound _ _)]
 
 /-- Full preloaded invocation bound of the compound conditional. -/
-def inspectOrPrependSteps : Nat :=
-  Ram.LocalCompiler.Function.callSteps (programControl NativeViews.Source.program)
-    (lowerFunc NativeViews.Source.program NativeViews.Source.inspectOrPrependId)
-    (inspectOrPrependCost.val + 2) + 1
+def inspectOrPrependSteps : Nat := inspectOrPrependCost.invocation
 
 /-- A conditional returns an optional head/tail together with a List, through
 the actual RAM runner. Only its true path allocates; both retain every old List
@@ -235,12 +205,9 @@ theorem inspectOrPrepend_execute_le {w heapLimit cursor : Nat}
       outcome.result.steps ≤ inspectOrPrependSteps := by
   have positive : 0 < w := launch.positive
   have headFits : head < 2 ^ w := launch.arguments (.there .here)
-  have measured : ArenaMeasured NativeViews.Source.program w heapLimit 3
-      (NativeViews.Source.program.body NativeViews.Source.inspectOrPrependId)
-      (fun _ control finalCursor _ =>
-        ∃ value, control = .returned value ∧
-          finalCursor = cursor + (if flag then 3 else 0))
-      ⟨NativeViews.Source.inspectOrPrepend_args flag head root, heap⟩ cursor := by
+  have measured : ArenaObservation NativeViews.Source.program NativeViews.Source.inspectOrPrependId
+      w heapLimit 3 (NativeViews.Source.inspectOrPrepend_args flag head root) heap cursor
+      (fun _ _ last => last = cursor + (if flag then 3 else 0)) := by
     cases flag with
     | false =>
         ram_source_arena_step
@@ -249,12 +216,9 @@ theorem inspectOrPrepend_execute_le {w heapLimit cursor : Nat}
             launch.arena.heapRep observed space
         ram_source_arena_step
         ram_source_arena_call measured using inspected
-  obtain ⟨outcome, cursorEq, ⟨_, result, rfl⟩, shape, bodyBound, stepsBound⟩ :=
-    measured.execute_le (P := fun _ _ finalCursor =>
-      finalCursor = cursor + (if flag then 3 else 0))
-      (inspectOrPrependCost.property w heapLimit _)
-      (inspectOrPrepend_correct (flag, head, values) trivial) launch ⟨rfl, rfl, observed⟩
-  exact ⟨outcome, result, Representation.list_mono observed shape, shape,
-    cursorEq, bodyBound, stepsBound⟩
+  obtain ⟨outcome, result, cursorEq, shape, bounds⟩ :=
+    measured.publish inspectOrPrependCost inspectOrPrepend_correct.toRefines launch
+      (flag, head, values) trivial ⟨rfl, rfl, observed⟩
+  exact ⟨outcome, result, Representation.list_mono observed shape, shape, cursorEq, bounds⟩
 
 end Complexity.Language.Examples.LinkedList

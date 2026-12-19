@@ -98,7 +98,7 @@ private def normalizeLeaves : TacticM Unit := do
     evalTactic (← `(tactic|
       all_goals
         (simp (config := { failIfUnchanged := false }) (disch := assumption) only
-          [Ram.LanguageCompiler.ValueFits.option_node, and_true, true_and] at * <;>
+          [Ram.LanguageCompiler.ValueFits.option_node, Nat.add_zero, and_true, true_and] at * <;>
           try exact Nat.one_lt_two_pow (Nat.ne_of_gt (by assumption)))))
     Ram.LanguageCompiler.Tactic.onGoals closeConjunct
     Ram.LanguageCompiler.Tactic.onGoals do
@@ -154,13 +154,25 @@ private def optionMatch (statement target : Lean.Expr) : TacticM Unit := do
         | refine Ram.LanguageCompiler.ArenaMeasured.matchSome
             (by first | rfl | assumption) ?_ ?_)))
 
+/-- Unwrap a reducible return observation before indexing the statement.
+Leave unrelated propositions and the measured predicate itself intact. -/
+def measuredTarget : TacticM Lean.Expr := withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  if target.isAppOf ``Ram.LanguageCompiler.ArenaMeasured || target.isForall then
+    return target
+  let exposed ← withReducible <| whnf target
+  if exposed.isAppOf ``Ram.LanguageCompiler.ArenaMeasured then
+    liftMetaTactic1 fun goal => goal.replaceTargetDefEq exposed
+    return exposed
+  return target
+
 /-- Compose the structural measured-execution rules with a supplied leaf pass.
 Calls remain intact, and non-propositional metavariables are never filled by search.
 Clients can normalize their own proof coordinates without duplicating these rules. -/
 partial def stepWith (normalizeLeaf : TacticM Unit) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
-      let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+      let target ← measuredTarget
       unless ← isProp target do return
       if target.isForall then
         evalTactic (← `(tactic| intro))
@@ -204,7 +216,7 @@ private def step : TacticM Unit := stepWith normalizeLeaves
 the measured goal. Keep the next fragment's proof named instead of unfolding it. -/
 private partial def stepTotal (total : TSyntax `term) (name : TSyntax `ident) : TacticM Unit :=
   withMainContext do
-    let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+    let target ← measuredTarget
     unless target.isAppOf ``Ram.LanguageCompiler.ArenaMeasured do
       throwError "expected an ArenaMeasured goal for source totality transport"
     let statement ← Ram.LanguageCompiler.Tactic.exposeStatement 7
@@ -236,7 +248,7 @@ rules. `exprToSyntax` uses typed metavariables, not lossy pretty-printed binders
 private def callTerms : TacticM
     (TSyntax `term × TSyntax `term × TSyntax `term × TSyntax `term) :=
   withMainContext do
-    let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+    let target ← measuredTarget
     unless target.isAppOf ``Ram.LanguageCompiler.ArenaMeasured do
       throwError "expected an ArenaMeasured goal for an actual source call"
     let statement ← Ram.LanguageCompiler.Tactic.exposeStatement 7

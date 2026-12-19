@@ -319,8 +319,10 @@ environment encodings or repeating source facts in a second resource proof.
    at the next other statement; this consumer obtains loop totality automatically.
    A sequence retains continuation totality at the actual intermediate state only
    on normal completion; early return neither executes nor charges the suffix.
-   Transport across branches, calls and scopes remains open, as do further layouts,
-   general allocating-loop setup and automatic source-space inference. Algorithmic/element
+   `ram_source_arena_walk` also covers decisions, option matches, access,
+   allocation and scratch scopes. Measured calls can carry totality across
+   an actual returned heap. Further layouts, general allocating-loop setup
+   and automatic source-space inference remain open. Algorithmic/element
    ranges, scalar-update equations and capacity remain supplied. Recursive or
    shared-continuation proofs without published contracts remain outside the
    named range entry.
@@ -401,8 +403,11 @@ environment encodings or repeating source facts in a second resource proof.
 3. Extend the represented native frontend from its checked scalar, List and
    recursive product/option result joins. These compose their heap-indexed
    relations across allocation, with real slot initialization and field copies.
-   Scalar `headOr` and compound `inspectOrPrepend` have same-invocation RAM
-   resource theorems; `headOption` still has only source correctness. Extend
+   Scalar `headOr`, optional `headOption` and compound `inspectOrPrepend`
+   have same-invocation RAM bounds. `ArenaObservation.publish` combines
+   their ordinary results with the observed heap, cursor and structural
+   price. A mutable consumer observes a borrowed argument after a write
+   and retains its cell frame. Extend
    remaining operation and pattern interfaces through these shared cost and
    publication rules, retaining actual callee readiness and capacity. Preserve the
    selected branch's heap, old shared tails and separate compiler-derived cost; do not

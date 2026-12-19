@@ -58,3 +58,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 14. Chain calls on updated and disjoint views](R14.md)
 * [Round 15. Carry source totality through branches, reads, writes and scratch](R15.md)
 * [Round 16. Total continuations, inferred call bounds and reusable storage](R16.md)
+* [Round 17. Publish a represented result with its inferred invocation price](R17.md)
