@@ -163,6 +163,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Primitive
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Scope
 import Complexity.Computability.Ram.Compiler.Language.Arena.Tactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
+import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Verification
 import Complexity.Computability.Ram.Compiler.Language.Block
 import Complexity.Computability.Ram.Compiler.Language.Buffer.Copy.AppendCost
@@ -539,6 +540,7 @@ import Complexity.Language.Heap.Allocation
 import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
 import Complexity.Language.Heap.FrameSequence
+import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Heap.Prefix
 import Complexity.Language.Heap.Restriction
 import Complexity.Language.Heap.Backward

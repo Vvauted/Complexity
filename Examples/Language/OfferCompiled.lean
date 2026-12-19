@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Offer
+import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract
 import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
@@ -158,10 +159,7 @@ theorem relay_execute {w heapLimit : Nat} {placement : Nat → Ram.Word w}
     relayPrice.property input ?_
   intro current ranges
   change inputs a b xs ys i j v h at current
-  have args : EnvFits (Γ := [.buffer .nat, .buffer .nat, .nat, .nat, .nat]) w
-      (Ops.relay_args xs ys i j v) := @ranges
-  exact ⟨current, fun hi => (launch.memory.read (current.1.read hi)).2.2,
-    second,
-    args .here, args (.there .here), args (.there (.there (.there (.there .here))))⟩
+  refine ⟨current, fun hi => (launch.memory.read (current.1.read hi)).2.2, second, ?_⟩
+  ram_arguments using ranges
 
 end Complexity.Language.Examples.Offer

@@ -4,7 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Traversal
+import Complexity.Computability.Ram.Compiler.Language.BufferAccess
+import Complexity.Language.Heap.MapPrefix
 import Complexity.Control.Part.StateT
+import Complexity.Computability.Ram.Compiler.Language.FunctionContract
 import Complexity.Computability.Ram.Compiler.Language.CostExecution
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.RepresentedFunction
@@ -102,21 +105,7 @@ theorem loop_costBound (xs : Buffer .nat) (limit : Nat) (contents : Array Nat)
   ram_source_loop_cost (remaining := fun locals _ => contents.size - locals.1)
     using (guard_contract xs limit contents), (body_contract xs limit contents)
     costs guard_costBound, body_costBound
-  · intro _ _ _ _ _ ready
-    exact ⟨ready.2.2.1, ready.2.2.2.mp rfl⟩
-  · intro _ _ _ _ _ _ _ _ completed
-    exact completed.2.1
-  · rintro ⟨j, ⟨⟩⟩ entry ⟨k, ⟨⟩⟩ afterHeap ⟨l, ⟨⟩⟩ bodyHeap initial ready completed
-    have next : l = j + 1 := completed.1.trans (congrArg (· + 1) ready.1)
-    have nextBound : l ≤ contents.size := completed.2.1.1
-    dsimp only
-    omega
-  · rintro ⟨j, ⟨⟩⟩ entry ⟨k, ⟨⟩⟩ afterHeap initial ready
-    have inside : k < contents.size := ready.2.2.2.mp rfl
-    have same : k = j := ready.1
-    dsimp only
-    omega
-  · exact current
+  all_goals first | assumption | grind only [invariant, Buffer.MapPrefix]
 
 /-- Guard realization only needs the compared natural values and its Boolean
 result to fit. No assumption on the array's contents is used by the guard. -/
@@ -145,26 +134,13 @@ theorem body_realizable {w : Nat} (hw : 0 < w) (xs : Buffer .nat) (limit : Nat)
       (fun _ => True) (fun _ _ => True)
       ⟨Implementation.boundedMap_loop1.View.symm (i, xs, limit, ()), heap⟩ := by
   have booleanFits : 1 < 2 ^ w := Nat.one_lt_two_pow (Nat.ne_of_gt hw)
-  have size : contents.size = xs.length := by
-    simpa only [Array.size_mapIdx] using current.2.size_eq
-  have loaded : heap.read xs i = .ok contents[i] :=
-    invariant_read xs limit contents current bound
-  have writable (value : Nat) : ∃ finish, heap.write xs i value = .ok finish := by
-    have available : i <
-        (contents.mapIdx fun j x => if j < i then min (x + 1) limit else x).size := by
-      simpa only [Array.size_mapIdx] using bound
-    obtain ⟨finish, written, _⟩ := current.2.write_exists available value
-    exact ⟨finish, written⟩
+  have size := Buffer.MapPrefix.size_eq current
+  have loaded := invariant_read xs limit contents current bound
   ram_source_locals Implementation.boundedMap_loop1
   ram_source_realize_step using increment_realizable, increment_total
-  all_goals
-    simp only [loaded, Except.ok.injEq] at *
-    first
-    | omega
-    | exact ⟨contents[i], rfl, by omega⟩
-    | have sameHeap : _ = heap := (‹_ ∧ _ = heap›).2
-      rw [sameHeap]
-      exact writable _
+  all_goals first
+    | buffer_access using loaded
+    | simp only [loaded, Except.ok.injEq] at *; omega
 
 /-- Source totality already proves termination of this loop. The additional
 proof only checks guard/body realizability and reuses the source step's closed
@@ -184,8 +160,7 @@ theorem loop_realizable {w : Nat} (hw : 0 < w) (xs : Buffer .nat) (limit : Nat)
     exact ⟨ready.2.2.1, ready.2.2.2.mp rfl⟩
   · exact ⟨current, Buffer.PreservesOutside.refl xs heap⟩
   · rintro ⟨j, ⟨⟩⟩ entry initial
-    have size : contents.size = xs.length := by
-      simpa only [Array.size_mapIdx] using initial.2.size_eq
+    have size := Buffer.MapPrefix.size_eq initial
     exact guard_realizable hw xs limit j entry (by have := initial.1; omega) lengthFits
   · rintro ⟨j, ⟨⟩⟩ entry ⟨k, ⟨⟩⟩ afterHeap initial ready
     have available : k < contents.size := ready.2.2.2.mp rfl
@@ -271,14 +246,10 @@ theorem boundedMap_execute {w heapLimit : Nat} {placement : Nat → Ram.Word w}
       xs.Contents outcome.heap (contents.map fun x => min (x + 1) limit) ∧
       xs.PreservesOutside heap outcome.heap ∧
       outcome.result.steps ≤ boundedMapInvocationBound contents.size := by
-  have arguments : EnvFits (Γ := [.buffer .nat, .nat]) w
-      (Implementation.boundedMap_args xs limit) := launch.arguments
-  have lengthFits : xs.length < 2 ^ w := arguments .here
-  have limitFits : limit < 2 ^ w := arguments (.there .here)
   obtain ⟨outcome, property, bounded⟩ :=
-    (boundedMap_realizable launch.positive contents incrementsFit).execute_le
-      (boundedMap_total_frame contents) (boundedMap_costBound contents) launch
-      ⟨observed, lengthFits, limitFits⟩ observed observed
+    launch.execute_le (boundedMap_total_frame contents)
+      (boundedMap_realizable launch.positive contents incrementsFit)
+      (boundedMap_costBound contents) observed
   exact ⟨outcome,
     outcome.refines boundedMap_refines (x := (contents, limit)) trivial ⟨observed, rfl⟩,
     property.2, bounded⟩

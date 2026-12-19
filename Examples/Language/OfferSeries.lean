@@ -60,9 +60,9 @@ theorem lower_history
   have launch : FunctionLaunch Ops.program Ops.lowerId 0 limit placement
       (Ops.lower_args xs (indices i) (offers i)) h e := by
     refine ⟨capacity, ?_, represented⟩
-    simp only [Ops.lower_args, EnvFits.cons_buffer_iff, EnvFits.cons_nat_iff,
-      EnvFits.empty, and_true]
-    exact ⟨lengthFits, (legal i hi).trans lengthFits, fits i hi⟩
+    have indexFits := (legal i hi).trans lengthFits
+    have offerFits := fits i hi
+    ram_arguments
   obtain ⟨outcome, ⟨bound, old, update⟩, paid⟩ :=
     lowerBudget.execute launch (lower_total model) ⟨observed, index⟩
   exact ⟨outcome, _, update.contents, bound, old, rfl, update, paid⟩

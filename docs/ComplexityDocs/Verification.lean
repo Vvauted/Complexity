@@ -8,6 +8,7 @@ import ComplexityDocs.Verification.ArenaCompletion
 import ComplexityDocs.Verification.ArenaDepth
 import ComplexityDocs.Verification.ArenaReturns
 import ComplexityDocs.Verification.ArenaTotal
+import ComplexityDocs.Verification.Arguments
 import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.BinarySplit
 import ComplexityDocs.Verification.BufferAccess
@@ -29,6 +30,7 @@ import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
 import ComplexityDocs.Verification.LoopBudgets
 import ComplexityDocs.Verification.Loops
+import ComplexityDocs.Verification.MapPrefix
 import ComplexityDocs.Verification.ParsedCorrect
 import ComplexityDocs.Verification.ParsedPrograms
 import ComplexityDocs.Verification.Ram.Automation
@@ -52,6 +54,7 @@ import ComplexityDocs.Verification.Source
 import ComplexityDocs.Verification.Space
 import ComplexityDocs.Verification.State
 import ComplexityDocs.Verification.Temporary
+import ComplexityDocs.Verification.TraversalSafety
 
 /-!
 # Proving correctness
@@ -84,6 +87,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
 - [Describe conditional writes and aliases](ComplexityDocs/Verification/CellUpdate.html)
 - [Check a read or write](ComplexityDocs/Verification/BufferAccess.html)
+- [Track a transformed prefix](ComplexityDocs/Verification/MapPrefix.html)
+- [Unpack generated argument ranges](ComplexityDocs/Verification/Arguments.html)
+- [Check intermediate width and separation](ComplexityDocs/Verification/TraversalSafety.html)
 - [Reuse source execution and infer both bounds](ComplexityDocs/Verification/FunctionBudget.html)
 - [Check the program for range preservation](ComplexityDocs/Verification/RangeTactic.html)
 - [Launch with input-dependent bounds](ComplexityDocs/Verification/RangeLaunch.html)

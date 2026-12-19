@@ -1,0 +1,131 @@
+/-
+Copyright (c) 2026 vvauted. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: vvauted
+-/
+import Complexity.Language.Syntax
+import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
+import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
+
+/-!
+# Checking the word ranges of function arguments
+
+[Verification](ComplexityDocs/Verification.html) ·
+[Function budgets](ComplexityDocs/Verification/FunctionBudget.html) ·
+[Repeated calls](ComplexityDocs/Verification/CallSeries.html)
+
+Import `Complexity.Computability.Ram.Compiler.Language.ArgumentTactic` to
+build or reuse the `arguments` field of a launch. In this example the caller
+passes two views and an index. The helper receives one view and two numbers.
+Use a generated `_args` tuple or a visible chain of `Env.cons` bindings.
+An abstract environment alone cannot identify which value a bound belongs to.
+-/
+
+namespace ComplexityDocs.Verification.Arguments
+
+open Complexity.Language Ram.LanguageCompiler
+
+source_program Transfer where
+  def put (dst : Buffer Nat) (slot : Nat) (value : Nat) : Unit := do
+    dst.set slot value
+    return
+
+  def copyAt (src : Buffer Nat) (slot : Nat) (dst : Buffer Nat) : Unit := do
+    let value ← src.get slot
+    put dst slot value
+    return
+
+variable {w limit : Nat} {placement : Nat → Ram.Word w} {heap : Heap}
+  {entry : Ram.Source.State w} {xs ys : Buffer .nat} {i v : Nat}
+
+/-!
+## Build a launch
+
+`ram_arguments` splits the tuple into word bounds. A legal index fits
+by transitivity with the source length bound. The two views may alias.
+Successful reads and writes still need the corresponding heap facts and
+index bounds for each view.
+-/
+
+example (capacity : FunctionCapacity Transfer.program Transfer.copyAtId w 1 limit)
+    (memory : HeapRep placement limit heap entry) (inside : i < xs.length)
+    (left : xs.length < 2 ^ w) (right : ys.length < 2 ^ w) :
+    FunctionLaunch Transfer.program Transfer.copyAtId 1 limit placement
+      (Transfer.copyAt_args xs i ys) heap entry := by
+  refine ⟨capacity, ?_, memory⟩
+  ram_arguments
+
+/-!
+Each missing bound becomes a separate goal. Here the author selects
+the current value from a family of bounds.
+-/
+
+example (incoming : Nat → Nat) (j count : Nat) (hj : j < count)
+    (fits : ∀ k, k < count → incoming k < 2 ^ w)
+    (inside : i < ys.length) (len : ys.length < 2 ^ w) :
+    EnvFits w (Transfer.put_args ys i (incoming j)) := by
+  fail_if_success solve | clear fits; ram_arguments
+  ram_arguments
+  exact fits j hj
+
+/-!
+## Recover individual bounds
+
+Pass `launch.arguments` to request the bounds in the order the next proof
+needs them. The tactic also combines them with local arithmetic facts.
+-/
+
+example (launch : FunctionLaunch Transfer.program Transfer.copyAtId 1 limit placement
+    (Transfer.copyAt_args xs i ys) heap entry) (j : Nat) (before : j < i) :
+    xs.length < 2 ^ w ∧ ys.length < 2 ^ w ∧ j < 2 ^ w := by
+  have lengthFits : xs.length < 2 ^ w := by ram_arguments using launch.arguments
+  refine ⟨lengthFits, ?_⟩
+  ram_arguments using launch.arguments
+
+/-!
+The `ready` premise of `FunctionLaunch.execute_le` supplies a local
+`EnvFits` proof. Use it directly. Here the current source precondition
+also implies that the next index fits when the length fits.
+-/
+
+example : EnvFits w (Transfer.put_args ys i v) → v < 2 ^ w := by
+  intro ranges
+  ram_arguments using ranges
+
+example : i < ys.length →
+    EnvFits (Γ := Transfer.signatures[Transfer.putId].params) w (Transfer.put_args ys i v) →
+    v < 2 ^ w ∧ i + 1 < 2 ^ w ∧ ys.length < 2 ^ w := by
+  intro current ranges
+  ram_arguments using ranges
+
+/-!
+Generated `_onArgs` predicates project the arguments from the tuple.
+The same ranges apply to these projections. The caller's separate proof
+of both views' validity remains available for the last goal.
+-/
+
+example (current : xs.Valid heap ∧ ys.Valid heap)
+    (ranges : EnvFits w (Transfer.copyAt_args xs i ys)) :
+    Transfer.copyAt_onArgs (fun src slot dst =>
+      dst.length < 2 ^ w ∧ src.length < 2 ^ w ∧ slot < 2 ^ w ∧ dst.Valid heap)
+      (Transfer.copyAt_args xs i ys) := by
+  ram_arguments using ranges
+  exact current.2
+
+/-!
+Fitting the helper's original value cannot justify a different value.
+In particular the first number outside the word range is rejected.
+-/
+
+example (launch : FunctionLaunch Transfer.program Transfer.putId 0 limit placement
+    (Transfer.put_args ys i v) heap entry) :
+    v < 2 ^ w ∧ ¬ EnvFits w (Transfer.put_args ys i (2 ^ w)) := by
+  constructor
+  · ram_arguments using launch.arguments
+  intro bad
+  have impossible : 2 ^ w < 2 ^ w := by
+    fail_if_success solve | clear bad; ram_arguments using launch.arguments
+    ram_arguments using bad
+  exact Nat.lt_irrefl _ impossible
+
+end ComplexityDocs.Verification.Arguments

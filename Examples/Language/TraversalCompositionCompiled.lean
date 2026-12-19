@@ -119,18 +119,12 @@ theorem boundedMapPair_execute {w heapLimit : Nat} {placement : Nat → Ram.Word
         xs.Disjoint other → ys.Disjoint other →
           other.Contents heap contents → other.Contents outcome.heap contents) ∧
       outcome.result.steps ≤ boundedMapPairInvocationBound leftContents.size rightContents.size := by
-  have arguments : EnvFits (Γ := [.buffer .nat, .buffer .nat, .nat]) w
-      (Implementation.boundedMapPair_args xs ys limit) := launch.arguments
-  have leftLengthFits : xs.length < 2 ^ w := arguments .here
-  have rightLengthFits : ys.length < 2 ^ w := arguments (.there .here)
-  have limitFits : limit < 2 ^ w := arguments (.there (.there .here))
   obtain ⟨outcome, property, bounded⟩ :=
-    (boundedMapPair_realizable launch.positive leftContents rightContents
-      leftIncrementsFit rightIncrementsFit).execute_le
-      (boundedMapPair_total leftContents rightContents)
-      (boundedMapPair_costBound leftContents rightContents) launch
-      ⟨observedLeft, observedRight, separated, leftLengthFits, rightLengthFits, limitFits⟩
-      ⟨observedLeft, observedRight, separated⟩ ⟨observedLeft, observedRight, separated⟩
+    launch.execute_le (boundedMapPair_total leftContents rightContents)
+      (boundedMapPair_realizable launch.positive leftContents rightContents
+        leftIncrementsFit rightIncrementsFit)
+      (boundedMapPair_costBound leftContents rightContents)
+      ⟨observedLeft, observedRight, separated⟩
   exact ⟨outcome, property.1, property.2.1, property.2.2, bounded⟩
 
 /-- The actual compiled pair invocation returns both mapped arrays and the

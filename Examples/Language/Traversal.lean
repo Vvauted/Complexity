@@ -6,7 +6,7 @@ Authors: vvauted
 import Complexity.Language.Syntax
 import Complexity.Language.RepresentedFunction
 import Complexity.Language.Eval.Locals.Verification
-import Complexity.Data.Array.MapIdx
+import Complexity.Language.Heap.MapPrefix
 import Complexity.Control.Part.StateT
 import Complexity.Control.Triple
 import Std.Tactic.Do
@@ -57,46 +57,20 @@ theorem increment_eval (x : Nat) :
 update while the unread suffix still has its original values. -/
 def invariant (xs : Buffer .nat) (limit : Nat) (contents : Array Nat)
     (i : Nat) (heap : Heap) : Prop :=
-  i ≤ contents.size ∧ xs.Contents heap
-    (contents.mapIdx fun j x => if j < i then min (x + 1) limit else x)
+  xs.MapPrefix contents (fun x => min (x + 1) limit) i heap
 
 /-- Before the first iteration, the mapped prefix is empty. -/
 theorem invariant_zero (xs : Buffer .nat) (limit : Nat) (contents : Array Nat)
     {heap : Heap} (observed : xs.Contents heap contents) :
-    invariant xs limit contents 0 heap := by
-  refine ⟨Nat.zero_le _, ?_⟩
-  have values :
-      (contents.mapIdx fun j x => if j < 0 then min (x + 1) limit else x) = contents := by
-    apply Array.ext (by simp)
-    intro j leftBound rightBound
-    simp only [Array.getElem_mapIdx, Nat.not_lt_zero, if_false]
-  exact values.symm ▸ observed
-
-/-- Finishing the prefix gives the ordinary native array map specification. -/
-private theorem invariant_done (xs : Buffer .nat) (limit : Nat) (contents : Array Nat)
-    {i : Nat} {heap : Heap} (current : invariant xs limit contents i heap)
-    (finished : contents.size ≤ i) :
-    xs.Contents heap (contents.map fun x => min (x + 1) limit) := by
-  have same : i = contents.size := Nat.le_antisymm current.1 finished
-  subst i
-  have values :
-      (contents.mapIdx fun j x => if j < contents.size then min (x + 1) limit else x) =
-        contents.map (fun x => min (x + 1) limit) := by
-    apply Array.ext (by simp)
-    intro j leftBound rightBound
-    simp only [Array.getElem_mapIdx, Array.getElem_map]
-    exact if_pos (by simpa only [Array.size_map] using rightBound)
-  exact values ▸ current.2
+    invariant xs limit contents 0 heap :=
+  Buffer.MapPrefix.zero observed
 
 /-- The next cell still contains its original mathematical value. -/
 theorem invariant_read (xs : Buffer .nat) (limit : Nat) (contents : Array Nat)
     {i : Nat} {heap : Heap} (current : invariant xs limit contents i heap)
     (bound : i < contents.size) :
-    heap.read xs i = .ok contents[i] := by
-  have available : i <
-      (contents.mapIdx fun j x => if j < i then min (x + 1) limit else x).size := by
-    simpa only [Array.size_mapIdx] using bound
-  simpa only [Array.getElem_mapIdx, Nat.lt_irrefl, if_false] using current.2.read available
+    heap.read xs i = .ok contents[i] :=
+  current.read bound
 
 /-- The guard returns its ordinary mathematical decision and preserves the
 index and heap. Fixed captures stay inside the generated block interface. -/
@@ -111,9 +85,7 @@ theorem guard_contract (xs : Buffer .nat) (limit : Nat) (contents : Array Nat) :
   apply Std.Do.Triple.pure
   intro finish same
   subst finish
-  have size : contents.size = xs.length := by
-    simpa only [Array.size_mapIdx] using current.2.size_eq
-  exact ⟨rfl, rfl, current, by simp only [decide_eq_true_eq, size]⟩
+  exact ⟨rfl, rfl, current, by simp only [decide_eq_true_eq, current.size_eq]⟩
 
 /-- One native body proof advances the mathematical prefix and retains every
 outside-buffer observation at the same actual final heap. -/
@@ -130,41 +102,17 @@ theorem body_contract (xs : Buffer .nat) (limit : Nat) (contents : Array Nat) :
   mvcgen
   rename_i entry same
   subst entry
-  let values := contents.mapIdx fun j x => if j < i then min (x + 1) limit else x
-  have available : i < values.size := by simpa only [values, Array.size_mapIdx] using bound
-  refine ⟨values, available, current.2, ?_⟩
-  have next : values[i] = contents[i] := by simp only [values, Array.getElem_mapIdx,
-    Nat.lt_irrefl, if_false]
+  obtain ⟨values, available, seen, next⟩ := current.next bound
+  refine ⟨values, available, seen, ?_⟩
   simp only [next]
   mvcgen
-  · rename_i small
-    have small : contents[i] + 1 ≤ limit := by
-      simpa only [decide_eq_true_eq] using small
-    refine ⟨values, available, current.2, ?_⟩
-    intro finish written updated
+  all_goals
+    rename_i selected
+    simp only [decide_eq_true_eq] at selected
+    refine ⟨values, available, seen, ?_⟩
+    intro finish written _
     mvcgen
-    have advanced : invariant xs limit contents (i + 1) finish := by
-      refine ⟨by omega, ?_⟩
-      rw [← Nat.min_eq_left small] at updated
-      simpa only [values,
-        Array.set_mapIdx_ite_lt (fun x => min (x + 1) limit) bound] using updated
-    simpa using And.intro advanced
-      (fun {kind : CellTy} => Buffer.PreservesOutside.write written (σ := kind))
-  · rename_i large
-    have large : limit ≤ contents[i] + 1 := by
-      have : ¬contents[i] + 1 ≤ limit := by
-        simpa only [decide_eq_true_eq] using large
-      omega
-    refine ⟨values, available, current.2, ?_⟩
-    intro finish written updated
-    mvcgen
-    have advanced : invariant xs limit contents (i + 1) finish := by
-      refine ⟨by omega, ?_⟩
-      rw [← Nat.min_eq_right large] at updated
-      simpa only [values,
-        Array.set_mapIdx_ite_lt (fun x => min (x + 1) limit) bound] using updated
-    simpa using And.intro advanced
-      (fun {kind : CellTy} => Buffer.PreservesOutside.write written (σ := kind))
+    simpa using current.advance bound written (by simp [Nat.min_def, selected])
 
 /-- The prefix invariant and outside-buffer frame compose across the actual
 iterations. Descent is ordinary subtraction on the number of unread cells;
@@ -181,7 +129,7 @@ theorem loop_contract (xs : Buffer .nat) (limit : Nat) (contents : Array Nat)
     xs.PreservesOutside Buffer.PreservesOutside.trans
     (fun heap => xs.Contents heap (contents.map fun x => min (x + 1) limit))
     (guard_contract xs limit contents) (body_contract xs limit contents)
-    (fun _ _ current finished => invariant_done xs limit contents current finished) initial
+    (fun _ _ current finished => current.done finished) initial
 
 /-- The traversal's ordinary array result and its outside-buffer frame hold at
 the same actual final heap. This includes disjoint slices of the same object. -/

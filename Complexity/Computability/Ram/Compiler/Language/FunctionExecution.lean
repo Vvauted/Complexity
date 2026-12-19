@@ -184,7 +184,10 @@ variable {feasible pre costPre : Env signatures[fn].params → Heap → Prop}
 variable {post : Env signatures[fn].params → Heap → Value signatures[fn].result → Heap → Prop}
 variable {bound : Env signatures[fn].params → Heap → Nat}
 
-private theorem fits_of_eval (realizable : FunctionRealizable program w depth fn feasible)
+/-- A proved feasible invocation bounds its actual source return at the
+chosen word width. This also applies when a caller discards or clips the
+value immediately after the call. -/
+theorem fits_of_eval (realizable : FunctionRealizable program w depth fn feasible)
     (hfeasible : feasible args initialHeap)
     {value : Value signatures[fn].result} {finalHeap : Heap}
     (source : program.eval fn args initialHeap = Part.some (.ok value, finalHeap)) :

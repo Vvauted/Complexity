@@ -16,6 +16,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
+import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.CallSeries
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized
@@ -31,6 +32,7 @@ import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
 import Complexity.Language.Heap.Automation
 import Complexity.Language.Heap.CellUpdate
+import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Verification.Entry
 
 /-!
