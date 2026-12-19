@@ -135,13 +135,37 @@ private def shareCheck (rules : MkSimpContextResult) : TacticM Unit := do
     unless proof.hasMVar do keep `checkedValue proof
   setGoals (earlier.reverse ++ residual ++ (← getUnsolvedGoals))
 
+/-- Normalize only the right-hand side of a newly installed primitive.
+The prior state, including its actual heap, and the continuation are
+shared intact. An unknown state or binding needs no conversion. -/
+private def reduceBinding (rules : MkSimpContextResult) : TacticM Unit :=
+  liftMetaTactic fun goal => do
+    let target := (← instantiateMVars (← goal.getType)).consumeMData.headBeta.consumeMData
+    let_expr PathReady _ _ _ _ _ _ _ _ entry cursor := target | return [goal]
+    let entry := entry.consumeMData
+    let binding : Lean.Expr × (Lean.Expr → Lean.Expr) ←
+      if entry.isAppOfArity ``Complexity.Language.State.cons 4 then
+        pure (entry.appFn!.appArg!, fun v => mkApp2 entry.appFn!.appFn! v entry.appArg!)
+      else if entry.isAppOfArity ``Complexity.Language.State.set 5 then
+        pure (entry.appArg!, fun v => mkApp entry.appFn! v)
+      else
+        return [goal]
+    let (value, rebuild) := binding
+    unless value.isAppOf ``Complexity.Language.Prim.eval do return [goal]
+    let (result, _) ← Meta.dsimp value rules.ctx rules.simprocs
+    if result == value then return [goal]
+    unless ← withNewMCtxDepth (isDefEq value result) do return [goal]
+    let updated := mkApp2 target.appFn!.appFn! (rebuild result) cursor
+    return [← goal.replaceTargetDefEq updated]
+
 /-- Return true only after a structural step. Unsupported statements
 and residual range checks stay at their original boundary. -/
-private def step (rules : MkSimpContextResult) : TacticM Bool := withMainContext do
+private def step (compact : Bool) (rules : MkSimpContextResult) : TacticM Bool := withMainContext do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   if target.isAppOf ``PathReady then
     let_expr PathReady _ _ _ _ _ _ _ stmt _ _ := target | return false
     let some rule ← measure "dispatch" (rule? stmt) | return false
+    if compact then measure "binding" (reduceBinding rules)
     applyRule rule
     if rule == ``PathReady.seq_write then shareCheck rules
   else if let .forallE _ domain _ _ := target then
@@ -156,7 +180,7 @@ private def step (rules : MkSimpContextResult) : TacticM Bool := withMainContext
 
 /-- Visit premises in source order. End each local elaboration context
 before starting the next one, including through long binding chains. -/
-private def walk (rules : MkSimpContextResult) : TacticM Unit := do
+private def walk (compact : Bool) (rules : MkSimpContextResult) : TacticM Unit := do
   let mut work ← getUnsolvedGoals
   let mut remaining := #[]
   while !work.isEmpty do
@@ -164,7 +188,7 @@ private def walk (rules : MkSimpContextResult) : TacticM Unit := do
     work := tail
     if ← goal.isAssigned then continue
     setGoals [goal]
-    if ← step rules then
+    if ← step compact rules then
       work := (← getUnsolvedGoals) ++ work
     else
       remaining := remaining ++ (← getUnsolvedGoals).toArray
@@ -172,17 +196,22 @@ private def walk (rules : MkSimpContextResult) : TacticM Unit := do
 
 /-- Prove word safety from a path certificate or for an existing successful
 execution. Missing success evidence remains a separate obligation. -/
-elab "arena_path" : tactic => withoutRecover <| focus do
+private def checkPath (compact : Bool) : TacticM Unit := withoutRecover <| focus do
   let target ← currentTarget
   if target.isAppOf ``ArenaReady then
     applyRule ``PathReady.at_exec
     Tactic.onGoals do
       let ty ← currentTarget
-      if ty.isAppOf ``PathReady then walk (← measure "prepare" prepare)
+      if ty.isAppOf ``PathReady then walk compact (← measure "prepare" prepare)
       else evalTactic (← `(tactic| first | exact True.intro | assumption | skip))
   else if target.isAppOf ``PathReady then
-    walk (← measure "prepare" prepare)
+    walk compact (← measure "prepare" prepare)
   else
     throwError "arena_path expects PathReady or a fixed-cursor ArenaReady goal"
+
+elab "arena_path" : tactic => checkPath false
+
+/-- Also reduce primitive right-hand sides as new bindings enter the path. -/
+elab "arena_path" " +reduceBindings" : tactic => checkPath true
 
 end Ram.LanguageCompiler.PathTactic

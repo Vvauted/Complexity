@@ -86,6 +86,33 @@ private theorem advanceReady {out : State []} {result : Nat}
   arena_path
 
 /-!
+## Simplify nested bindings
+
+Try `arena_path +reduceBindings` when later operations reuse earlier
+bindings. It simplifies the right-hand side of a primitive binding before
+carrying its value forward, keeping the program and heap intact. The option
+can cost more to set up than it saves on short paths.
+
+Here the sum fits, but doubling it can overflow. Delay the final bound
+until we have checked the remaining goals for the addition and return.
+-/
+
+private def twiceSum (x y : Nat) : Stmt signatures [] .nat :=
+  .letPrim (.add (.nat x) (.nat y))
+    (.letPrim (.add (.var .here) (.var .here)) (.ret (.var .here)))
+
+private theorem twiceSumReady {out : State []} {result : Nat}
+    (run : Exec program (twiceSum x y) ⟨Env.empty, h⟩ out (.returned result))
+    (sumFits : x + y < 2 ^ w) (room : Unit → x + y + (x + y) < 2 ^ w) :
+    ArenaReady run w limit depth cursor cursor := by
+  fail_if_success (clear room; arena_path +reduceBindings; done)
+  arena_path +reduceBindings
+  · guard_target = x + y + (x + y) < 2 ^ w
+    exact room ()
+  · guard_target = x + y + (x + y) < 2 ^ w
+    exact room ()
+
+/-!
 ## Bind the observation to the heap of the read
 
 An arbitrary control can be a fault. With success established, the read

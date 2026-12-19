@@ -98,3 +98,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 28. Reuse checked payloads through potentially aliasing writes](R28.md)
 * [Round 29. Measure path proof work and share coordinate rules](R29.md)
 * [Round 30. Reuse callee observations and preserve measured call boundaries](R30.md)
+* [Round 31. Reduce lexical bindings before carrying them forward](R31.md)
