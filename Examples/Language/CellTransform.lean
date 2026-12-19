@@ -6,7 +6,7 @@ Authors: vvauted
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BudgetExecution
 import Complexity.Language.Syntax
 import Complexity.Language.Verification.Entry
-import Complexity.Language.Eval.CellSpec
+import Complexity.Language.Eval.ViewAutomation
 import Complexity.Language.Heap.UpdatedView
 
 /-!
@@ -60,25 +60,11 @@ theorem transform_total (a : Array Nat) :
   apply (Ops.transform_total_iff _ _).mpr
   rintro xs i threshold limit h ⟨seen, hi⟩
   apply eval_of_triple
-  have loaded := seen.read hi
   have select := Ops.cap_spec cap_total
   rw [Ops.transform_eq]
-  mvcgen_cells
-  rename_i entry same
-  subst entry
-  refine ⟨_, loaded, ?_⟩
-  mvcgen [select]
-  refine ⟨trivial, ?_⟩
-  intro v middle result unchanged
-  subst middle
-  mvcgen_cells
-  refine ⟨_, loaded, ?_⟩
-  intro finish written
-  have update := Buffer.CellUpdate.of_write seen written
-  mvcgen_cells
-  refine ⟨_, update.read, ?_⟩
-  mvcgen
-  exact ⟨hi, result, update, fun _ _ obs => update.contents_after obs⟩
+  mvcgen_views [select]
+  rename_i update
+  exact ⟨hi, rfl, update, fun _ _ obs => update.contents_after obs⟩
 
 /-- Both branches of the selector are covered. -/
 def capBudget := function_budget% Ops.program Ops.capId

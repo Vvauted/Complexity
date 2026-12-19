@@ -567,6 +567,7 @@ import Complexity.Language.Eval.Node.Verification
 import Complexity.Language.Eval.Simp
 import Complexity.Language.Eval.Verification
 import Complexity.Language.Eval.CellSpec
+import Complexity.Language.Eval.ViewAutomation
 import Complexity.Language.Heap
 import Complexity.Language.Heap.Allocation
 import Complexity.Language.Heap.CellUpdate

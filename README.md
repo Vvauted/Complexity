@@ -82,6 +82,7 @@ the required imports and how to handle remaining goals.
 | Use a fixed budget in a mixed table | `ram_source_ranges_at`, `TimeSpaceOParsed.of_coveredBudget` | [Mixed caller](Examples/Language/MixedTable.lean) · [Call coverage](docs/ComplexityDocs/Verification/CallCoverage.lean) |
 | Infer word width for static literals | `ram_source_some_width`, `TimeSpaceOParsed.of_staticBudget` | [Hour of day](Examples/Language/QuotientWindow.lean) · [Guide](docs/ComplexityDocs/Verification/StaticBudget.lean) |
 | Pass a computed argument to a helper | `source_program`, `program_correct` | [Direct call](docs/ComplexityDocs/Verification/ComputedArguments.lean) · [In-place update](Examples/Language/CellTransform.lean) |
+| Carry array observations across reads, pure calls and writes | `mvcgen_views`, `view_access` | [Boolean copy](Examples/Language/BitOverwrite.lean) · [Guide](docs/ComplexityDocs/Verification/ViewProofs.lean) |
 | Use tree-dependent time and depth | `ram_source_ranges`, `FunctionLaunch.execute_le_of_rangePreserving` | [Tree operations](Examples/Language/Splay/Compiled.lean) |
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |
 | Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |

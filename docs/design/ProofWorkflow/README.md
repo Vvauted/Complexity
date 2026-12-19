@@ -64,3 +64,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 20. Check a call-closed part of a mixed program](R20.md)
 * [Round 21. Derive static literal widths and non-expanding arithmetic bounds](R21.md)
 * [Round 22. Apply generated call equations at computed arguments](R22.md)
+* [Round 23. Carry buffer observations through reads, calls and writes](R23.md)

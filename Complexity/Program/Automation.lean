@@ -65,6 +65,7 @@ import Complexity.Language.Heap.UpdatedView
 import Complexity.Language.Heap.Exchange
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Eval.CellSpec
+import Complexity.Language.Eval.ViewAutomation
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Verification.Entry
 
