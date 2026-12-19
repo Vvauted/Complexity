@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import ComplexityDocs.Verification.AffineEnvelope
+import ComplexityDocs.Verification.AffineCharges
 import ComplexityDocs.Verification.ArenaCompletion
 import ComplexityDocs.Verification.ArenaDepth
 import ComplexityDocs.Verification.ArenaReturns
@@ -24,6 +25,9 @@ import ComplexityDocs.Verification.FrameBounds
 import ComplexityDocs.Verification.ReservedInput
 import ComplexityDocs.Verification.DepthFootprint
 import ComplexityDocs.Verification.FrameAutomation
+import ComplexityDocs.Verification.FrameRead
+import ComplexityDocs.Verification.CellObservation
+import ComplexityDocs.Verification.CellSpec
 import ComplexityDocs.Verification.FrameSequence
 import ComplexityDocs.Verification.FragmentCost
 import ComplexityDocs.Verification.FunctionBudget
@@ -36,6 +40,7 @@ import ComplexityDocs.Verification.LoopBudgets
 import ComplexityDocs.Verification.Loops
 import ComplexityDocs.Verification.MapPrefix
 import ComplexityDocs.Verification.ParsedCorrect
+import ComplexityDocs.Verification.IndexedTotal
 import ComplexityDocs.Verification.ParsedPrograms
 import ComplexityDocs.Verification.Ram.Automation
 import ComplexityDocs.Verification.Ram.Contracts
@@ -71,6 +76,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 
 - [Choose a tactic by goal](ComplexityDocs/Verification/Automation.html)
 - [Fit pointwise bounds](ComplexityDocs/Verification/AffineEnvelope.html)
+- [Keep fixed charges symbolic](ComplexityDocs/Verification/AffineCharges.html)
 - [Justify an input restriction](ComplexityDocs/Verification/Eligibility.html)
 - [Register operation certificates](ComplexityDocs/Verification/RegisteredCalls.html)
 - [Compare growth rates](ComplexityDocs/Verification/Growth.html)
@@ -89,6 +95,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Include bindings and a fallthrough return](ComplexityDocs/Verification/ArenaReturns.html)
 - [Check word width for scalar inputs](ComplexityDocs/Verification/ScalarFootprint.html)
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
+- [Use single-cell rules in source proofs](ComplexityDocs/Verification/CellSpec.html)
+- [Transport reads through heap frames](ComplexityDocs/Verification/FrameRead.html)
+- [Compose calls on overlapping views](ComplexityDocs/Verification/CellObservation.html)
 - [Describe conditional writes and aliases](ComplexityDocs/Verification/CellUpdate.html)
 - [Check a read or write](ComplexityDocs/Verification/BufferAccess.html)
 - [Track a transformed prefix](ComplexityDocs/Verification/MapPrefix.html)
@@ -119,6 +128,7 @@ Both views describe the same declared implementation.
 
 - [Source semantics and proof views](ComplexityDocs/Verification/Source.html)
 - [Reuse a raw correctness proof with decoders](ComplexityDocs/Verification/ParsedCorrect.html)
+- [Select a function contract by input](ComplexityDocs/Verification/IndexedTotal.html)
 - [Programs over input and output sequences](ComplexityDocs/Verification/ParsedPrograms.html)
 - [Represented data and collection contracts](ComplexityDocs/Verification/Representations.html)
 - [Proving linked-list programs](ComplexityDocs/Verification/Lists.html)

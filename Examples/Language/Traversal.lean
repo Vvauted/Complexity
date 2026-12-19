@@ -7,6 +7,7 @@ import Complexity.Language.Syntax
 import Complexity.Language.RepresentedFunction
 import Complexity.Language.Eval.Locals.Verification
 import Complexity.Language.Heap.MapPrefix
+import Complexity.Language.Eval.CellSpec
 import Complexity.Control.Part.StateT
 import Complexity.Control.Triple
 import Std.Tactic.Do
@@ -99,18 +100,17 @@ theorem body_contract (xs : Buffer .nat) (limit : Nat) (contents : Array Nat) :
   rintro i heap ⟨current, bound⟩
   rw [Implementation.boundedMap_loop1.body_eq]
   simp only [increment_eval]
-  mvcgen
+  have loaded := current.read bound
+  mvcgen_cells
   rename_i entry same
   subst entry
-  obtain ⟨values, available, seen, next⟩ := current.next bound
-  refine ⟨values, available, seen, ?_⟩
-  simp only [next]
-  mvcgen
+  refine ⟨_, loaded, ?_⟩
+  mvcgen_cells
   all_goals
     rename_i selected
     simp only [decide_eq_true_eq] at selected
-    refine ⟨values, available, seen, ?_⟩
-    intro finish written _
+    refine ⟨_, loaded, ?_⟩
+    intro finish written
     mvcgen
     simpa using current.advance bound written (by simp [Nat.min_def, selected])
 

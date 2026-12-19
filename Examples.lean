@@ -29,6 +29,7 @@ import Examples.Language.LoopBudgets
 import Examples.Language.NestedVisits
 import Examples.Language.Offer
 import Examples.Language.OfferCompiled
+import Examples.Language.OfferCells
 import Examples.Language.OfferPrefix
 import Examples.Language.OfferSeries
 import Examples.Language.Payload

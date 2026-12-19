@@ -52,3 +52,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 8. Consecutive mutating calls](R08.md)
 * [Round 9. Reuse the current cell across a call and a write](R09.md)
 * [Round 10. From recursive execution to a parsed resource bound](R10.md)
+* [Round 11. Carry existing evidence through source proofs and publication](R11.md)

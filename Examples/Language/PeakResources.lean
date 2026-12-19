@@ -59,10 +59,9 @@ theorem resources :
     peakProgram.TimeSpaceOParsed some eligible (fun x => x.2.2) (fun x => x.1.size) := by
   apply TimeSpaceOParsed.of_input_space footprint
   · exact fun x _ => arrayPrefix_size_le_words x.1 x.2
-  · generalize toll = t
-    program_envelope =>
+  · program_envelope =>
       intro raw _
-      have steps := work_le t raw.2.2
+      have steps := work_le toll raw.2.2
   · program_envelope =>
       rintro ⟨a, lo, n⟩ _
       rw [arrayPrefix_cursor]

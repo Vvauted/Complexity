@@ -68,12 +68,14 @@ the required imports and how to handle remaining goals.
 | --- | --- | --- |
 | Prove a mathematical property of one source entry | `program%`, `program_correct` | [Typed programs](Examples/Language/Program.lean) |
 | Reuse a raw proof through partial decoders | `CorrectParsed.of_correct`, `program_footprint … using …` | [Payload length](Examples/Language/Payload.lean) |
+| Publish an input-indexed function contract | `Correct.of_functionTotalAt` | [Array query](Examples/Language/PeakProgram.lean) · [Other input types](docs/ComplexityDocs/Verification/IndexedTotal.lean) |
 | Interpret a fixed input format and bound a run | `CorrectParsed`, `BodyBound`, `program_resources` | [Expanding a run](Examples/Language/ExpandRun.lean) |
 | Check literal step and word budgets | `TimeSpaceBoundParsed.of_body` | [Fixed-width proof](Examples/Language/ExpandRun.lean) |
 | Reuse operation costs and return values | `program_wrapper_cost`, `program_wrapper_measured` | [Chained calls](Examples/Language/RegisteredCalls.lean) |
 | Compare mathematical growth rates | `growth_bound` | [Products and sums](Examples/Language/Growth.lean) |
 | Preserve observations across writes | `heap_frame`, `heap_frame_steps` | [Aliasing and slices](Examples/Language/FrameAutomation.lean) |
 | Pass a value between two in-place updates | `Buffer.CellUpdate`, `eval_of_triple` | [Conditional write and caller](Examples/Language/Offer.lean) |
+| Follow one cell through overlapping views | `mvcgen_cells`, `frame.read_after_cell` | [Two calls](Examples/Language/OfferCells.lean) · [Alias cases](docs/ComplexityDocs/Verification/CellObservation.lean) |
 | Infer call costs and nesting, reuse source safety | `function_budget%`, `FunctionBudget.execute` | [Disjoint and aliased calls](Examples/Language/OfferCompiled.lean) |
 | Use tree-dependent time and depth | `ram_source_ranges`, `FunctionLaunch.execute_le_of_rangePreserving` | [Tree operations](Examples/Language/Splay/Compiled.lean) |
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |

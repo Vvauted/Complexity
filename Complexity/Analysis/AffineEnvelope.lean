@@ -149,7 +149,13 @@ private def fit (prepare : TSyntax `tactic) : TacticM Unit := focus do
     let_expr Nat.add linear _ := ← expose rhs | throwError "expected a * size + b"
     let_expr Nat.mul _ size := ← expose linear | throwError "expected a * size + b"
     let proof ← withNewMCtxDepth do
-      (derive outer (← comparisons) (← expose size) cost 2).run
+      let facts ← comparisons
+      let size ← expose size
+      -- Comparing a cost with an unrelated subterm of its own bound can
+      -- evaluate a large fixed charge. First search with notation and
+      -- instances exposed, then retry for matches that need ordinary defs.
+      let search := (derive outer facts size cost 2).run
+      withReducibleAndInstances search <|> search
     unless ← isDefEq (← inferType proof) target do
       throwError "the derived bound does not match {target}"
     unless uniform outer (← instantiateMVars a) && uniform outer (← instantiateMVars b) do

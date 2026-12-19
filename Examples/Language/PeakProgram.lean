@@ -7,6 +7,7 @@ import Examples.Language.Peak
 import Complexity.Computability.Ram.Compiler.Language.Program.ArrayInput
 import Complexity.Program.ParsedCorrect
 import Complexity.Program.Syntax
+import Complexity.Program.IndexedTotal
 
 /-!
 # Interval maximum on a preloaded array
@@ -27,11 +28,9 @@ def eligible (x : Array Nat × Nat × Nat) : Prop := x.2.1 + x.2.2 ≤ x.1.size
 /-- The actual invocation returns the maximum of the requested interval. -/
 theorem peakProgram_correct :
     peakProgram.Correct eligible (fun x v => IsPeak x.1 x.2.1 x.2.2 v) := by
-  intro x legal
-  obtain ⟨value, heap, evaluated, _, result⟩ :=
-    FunctionTotal.iff_eval.mp (peak_total x.1) (peakProgram.args x)
-      (Complexity.Program.Input.heap x) ⟨(peakProgram.input_represented x).1, legal⟩
-  exact ⟨value, ⟨value, heap, evaluated, rfl⟩, result⟩
+  refine Complexity.Program.Correct.of_functionTotalAt (fun x => peak_total x.1) ?_ ?_
+  · exact fun _ legal rep => ⟨rep.1, legal⟩
+  · exact fun _ _ v _ h => ⟨v, rfl, h.2⟩
 
 /-- Both parsers keep the input and output of the same invocation. -/
 theorem peakProgram_correctParsed :

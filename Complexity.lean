@@ -539,10 +539,13 @@ import Complexity.Language.Eval.Node.Basic
 import Complexity.Language.Eval.Node.Verification
 import Complexity.Language.Eval.Simp
 import Complexity.Language.Eval.Verification
+import Complexity.Language.Eval.CellSpec
 import Complexity.Language.Heap
 import Complexity.Language.Heap.Allocation
 import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
+import Complexity.Language.Heap.FrameRead
+import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.FrameSequence
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Heap.Prefix
@@ -646,6 +649,7 @@ import Complexity.Program.ArrayFunction
 import Complexity.Program.ArrayInput
 import Complexity.Program.RaggedArrayInput
 import Complexity.Program.Basic
+import Complexity.Program.IndexedTotal
 import Complexity.Program.CharInput
 import Complexity.Program.Deriving
 import Complexity.Program.Input

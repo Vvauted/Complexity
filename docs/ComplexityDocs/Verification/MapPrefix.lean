@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Heap.MapPrefix
+import Complexity.Language.Eval.CellSpec
 import Complexity.Language.Syntax
 import Complexity.Language.Verification.Entry
 import Std.Tactic.Do
@@ -57,9 +58,9 @@ Indices below `i` hold flipped values. Every later index still holds its
 original value. The separate bound `i ≤ n` lets the exit proof identify
 the exact stopping point even when `n < a.size`.
 
-`current.next` supplies the witnesses for both buffer operations in
-`mvcgen`. The helper contract justifies reusing the same witnesses after
-the call. Pass the actual write and the result equality to `advance` to
+`current.read` identifies the current flag. `mvcgen_cells` reuses
+that read after the helper returns with the heap unchanged.
+Pass the actual write and the result equality to `advance` to
 obtain both the new prefix and the frame for disjoint views.
 -/
 
@@ -85,22 +86,22 @@ theorem flipFirst_total (a : Array Bool) :
       rw [body_contract_iff]
       rintro i h ⟨⟨_, current⟩, active⟩
       have hi : i < a.size := Nat.lt_of_lt_of_le active fits
-      obtain ⟨values, bound, observed, old⟩ := current.next hi
+      have loaded := current.read hi
       have call := Flags.toggle_spec toggle_total
       rw [body_eq]
-      mvcgen
+      mvcgen_cells
       rename_i entry same
       subst entry
-      refine ⟨values, bound, observed, ?_⟩
+      refine ⟨_, loaded, ?_⟩
       mvcgen [call]
       refine ⟨trivial, ?_⟩
       intro result middle eq same
       subst middle
+      mvcgen_cells
+      refine ⟨_, loaded, ?_⟩
+      intro finish written
       mvcgen
-      refine ⟨values, bound, observed, ?_⟩
-      intro finish written _
-      mvcgen
-      obtain ⟨next, frame⟩ := current.advance hi written (eq.trans (congrArg Bool.not old))
+      obtain ⟨next, frame⟩ := current.advance hi written eq
       exact ⟨rfl, ⟨active, next⟩, frame⟩)
     (fun _ _ current stopped => (Nat.le_antisymm current.1 stopped) ▸ current.2) initial
   apply eval_of_triple

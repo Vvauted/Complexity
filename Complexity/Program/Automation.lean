@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Program.ParsedResources
+import Complexity.Program.IndexedTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
@@ -36,6 +37,9 @@ import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
 import Complexity.Language.Heap.Automation
 import Complexity.Language.Heap.CellUpdate
+import Complexity.Language.Heap.CellObservation
+import Complexity.Language.Heap.FrameRead
+import Complexity.Language.Eval.CellSpec
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Verification.Entry
 

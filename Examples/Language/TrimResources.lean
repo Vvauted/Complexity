@@ -6,6 +6,7 @@ Authors: vvauted
 import Examples.Language.Trim
 import Complexity.Program.ParsedResources
 import Complexity.Program.ParsedCorrect
+import Complexity.Program.IndexedTotal
 import Complexity.Computability.Ram.Compiler.Language.Program.DepthFootprint
 
 /-!
@@ -25,11 +26,9 @@ def scanProgram : Complexity.Program (Array Nat) Nat := program% Strip.width
 
 /-- The original interval proof, independent of capacity and budgets. -/
 theorem scanProgram_correct : scanProgram.Correct (fun _ => True) MinimumWidth := by
-  intro a _
-  obtain ⟨value, heap, evaluated, _, result⟩ :=
-    FunctionTotal.iff_eval.mp (width_total a) (scanProgram.args a)
-      (Input.heap a) (scanProgram.input_represented a)
-  exact ⟨value, ⟨value, heap, evaluated, rfl⟩, result⟩
+  refine Complexity.Program.Correct.of_functionTotalAt width_total ?_ ?_
+  · exact fun _ _ rep => rep
+  · exact fun _ _ v _ h => ⟨v, rfl, h.2⟩
 
 /-- The public parsers keep the invocation's input and output. -/
 theorem scanProgram_correctParsed :
