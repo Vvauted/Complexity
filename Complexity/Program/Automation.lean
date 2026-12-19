@@ -10,6 +10,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BudgetExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
@@ -37,6 +38,7 @@ import Complexity.Computability.Ram.Compiler.Language.CallSeries
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Frame
 import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
+import Complexity.Computability.Ram.Compiler.Language.Linking.Budget
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract
 import Complexity.Computability.Ram.Compiler.Language.FunctionPrice
 import Complexity.Computability.Ram.Compiler.Language.Heap.ViewRange

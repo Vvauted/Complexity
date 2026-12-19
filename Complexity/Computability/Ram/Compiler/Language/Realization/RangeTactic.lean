@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.Realization.Finite
+import Complexity.Computability.Ram.Compiler.Language.Linking.Range
 import Lean.Elab.Tactic.Conv
 
 /-!
@@ -25,9 +25,10 @@ private def checkBody (slot : Nat) : TacticM Unit := focus do
   evalTactic (← `(tactic| conv => arg 2; whnf))
   evalTactic (← `(tactic|
     simp (config := { failIfUnchanged := false }) only
-      [RangePreserving, PrimBounded, ArgsBounded, AtomBounded, Bool.false_eq_true,
+      [RangePreserving.renameCalls_iff, RangePreserving.callOfEq_iff,
+        RangePreserving, PrimBounded, ArgsBounded, AtomBounded, Bool.false_eq_true,
         ↓reduceIte, Nat.two_pow_pos, true_and, and_true, false_and, and_false] <;>
-      repeat' apply And.intro))
+      (repeat' apply And.intro) <;> try exact True.intro))
   for goal in ← getUnsolvedGoals do
     let target := (← instantiateMVars (← goal.getType)).consumeMData
     unless target.isAppOf ``LT.lt do

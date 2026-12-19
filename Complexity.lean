@@ -133,6 +133,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BudgetExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Loop
@@ -243,6 +244,9 @@ import Complexity.Computability.Ram.Compiler.Language.Linking.Lowering
 import Complexity.Computability.Ram.Compiler.Language.Linking.Realization
 import Complexity.Computability.Ram.Compiler.Language.Linking.Tactic
 import Complexity.Computability.Ram.Compiler.Language.Linking.Verification
+import Complexity.Computability.Ram.Compiler.Language.Linking.Depth
+import Complexity.Computability.Ram.Compiler.Language.Linking.Range
+import Complexity.Computability.Ram.Compiler.Language.Linking.Budget
 import Complexity.Computability.Ram.Compiler.Language.List.Cons
 import Complexity.Computability.Ram.Compiler.Language.List.Cons.Call
 import Complexity.Computability.Ram.Compiler.Language.List.Prepare

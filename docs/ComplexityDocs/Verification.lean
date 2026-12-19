@@ -35,6 +35,7 @@ import ComplexityDocs.Verification.CellSpec
 import ComplexityDocs.Verification.FrameSequence
 import ComplexityDocs.Verification.FragmentCost
 import ComplexityDocs.Verification.FunctionBudget
+import ComplexityDocs.Verification.LinkedBudgets
 import ComplexityDocs.Verification.FunctionContract
 import ComplexityDocs.Verification.FunctionDepth
 import ComplexityDocs.Verification.FunctionPrice
@@ -139,6 +140,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Use the fields of a known optional argument](ComplexityDocs/Verification/ArgumentPayload.html)
 - [Check intermediate width and separation](ComplexityDocs/Verification/TraversalSafety.html)
 - [Reuse source execution and infer both bounds](ComplexityDocs/Verification/FunctionBudget.html)
+- [Link a budget and publish an arena invocation](ComplexityDocs/Verification/LinkedBudgets.html)
 - [Check the program for range preservation](ComplexityDocs/Verification/RangeTactic.html)
 - [Launch with input-dependent bounds](ComplexityDocs/Verification/RangeLaunch.html)
 - [Infer uniform call depth](ComplexityDocs/Verification/FunctionDepth.html)

@@ -60,3 +60,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 16. Total continuations, inferred call bounds and reusable storage](R16.md)
 * [Round 17. Publish a represented result with its inferred invocation price](R17.md)
 * [Round 18. Exchange cells across overlapping views with imported writes](R18.md)
+* [Round 19. Link a budget and publish its arena execution](R19.md)

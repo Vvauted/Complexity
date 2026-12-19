@@ -37,7 +37,8 @@ source_program Ops where
 /-- Direct entry with one flag and two natural arguments. -/
 def choiceProgram : Complexity.Program (Bool × Nat × Nat) Nat := program% Ops.choose
 
-private theorem choose_eq (high : Bool) (x y : Nat) :
+/-- The generated model selects the larger argument under a true flag. -/
+theorem choose_eq (high : Bool) (x y : Nat) :
     Ops.choose_model high x y = if high then max x y else min x y := by
   cases high <;>
     simp [Ops.choose_model, Ops.larger_model, Id.run, Id.instMonad, max_def, min_def] <;>
