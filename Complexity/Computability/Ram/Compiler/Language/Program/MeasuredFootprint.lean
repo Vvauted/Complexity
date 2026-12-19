@@ -3,9 +3,8 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.Program.ParsedMeasured
+import Complexity.Computability.Ram.Compiler.Language.Program.BodyBound
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space
-import Complexity.Analysis.AffineEnvelope
 
 /-!
 # Time and physical space from one small-arena measurement
@@ -110,16 +109,13 @@ theorem TimeSpaceBoundParsed.of_footprint {w : Nat} {timeBudget spaceBudget : ι
   have run := (body raw allowed w admitted).runsWithin (width_base admitted) capacity
   exact ⟨(width_mono_overhead (Nat.zero_le _) raw).trans admitted, run.mono timed spaced⟩
 
-/-- Publish both affine envelopes of a small-arena body. For nontrivial
-eligibility apply `TimeSpaceOParsed.of_footprint` directly. -/
-syntax "program_footprint " term:max (" => " tacticSeq)? : tactic
+/-- Publish both affine envelopes of a small-arena body. Supply `using allowed`
+to prove eligibility from parsing and validity. Otherwise `intros; trivial`
+must prove it. The optional `=>` block prepares each comparison. -/
+syntax "program_footprint " term:max (" using " term:max)? (" => " tacticSeq)? : tactic
 
 macro_rules
-  | `(tactic| program_footprint $body:term) =>
-    `(tactic| (refine Complexity.Program.TimeSpaceOParsed.of_footprint $body
-                 (by intros; trivial) ?_ ?_ <;> program_envelope))
-  | `(tactic| program_footprint $body:term => $prep:tacticSeq) =>
-    `(tactic| (refine Complexity.Program.TimeSpaceOParsed.of_footprint $body
-                 (by intros; trivial) ?_ ?_ <;> program_envelope => $prep:tacticSeq))
+  | `(tactic| program_footprint $body:term $[using $allowed:term]? $[=> $prep:tacticSeq]?) => do
+    Tactic.publishParsed (← `(Complexity.Program.TimeSpaceOParsed.of_footprint $body)) allowed prep
 
 end Complexity.Program

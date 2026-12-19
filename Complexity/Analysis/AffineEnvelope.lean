@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Lean
+import Lean.Elab.Tactic.Basic
 
 /-!
 # Uniform affine envelopes over natural costs
@@ -13,9 +13,9 @@ The coefficient scope is the context before the universal quantifiers.
 The size can itself be nonlinear. Sums, maxima, subtraction, division
 and scaling by parameters in scope are assembled with checked lemmas.
 
-Use `program_envelope => ...` to introduce the inputs and rewrite the
-cost using, for instance, a parsing equation. This is pointwise arithmetic:
-even a size of zero must be covered. No eventual estimates are used.
+Use `program_envelope => ...` to introduce the inputs, rewrite the cost
+or specialize comparisons with `have`. Each branch can use up to two
+local inequalities. All bounds must hold even at size zero.
 -/
 
 namespace Complexity.AffineEnvelope
@@ -60,70 +60,100 @@ open Lean Meta Elab Tactic
 private def uniform (outer : LocalContext) (e : Expr) : Bool :=
   !e.hasExprMVar && (e.find? fun x => x.isFVar && !outer.contains x.fvarId!).isNone
 
-private def binary? (e : Expr) : Option (Name × Expr × Expr) := do
-  let .app (.app f x) y := e | none
-  return (← f.getAppFn.constName?, x, y)
+/-- Look through metadata, lets, beta redexes and notation without unfolding
+arbitrary cost definitions. In particular, both `≤` and `≥` expose `Nat.le`. -/
+private partial def expose (e : Expr) : MetaM Expr := do
+  let e ← whnfI e
+  match_expr e with
+  | id _ x => expose x
+  | _ => return e
 
-private partial def derive (outer : LocalContext) (size expr : Expr)
-    (useFacts : Bool := true) : MetaM Expr := do
-  let e := expr.consumeMData.headBeta.consumeMData
-  if ← isDefEq e size then
-    return ← mkAppM ``variableBound #[size]
-  if uniform outer e then
-    return ← mkAppM ``fixedBound #[size, e]
-  -- Try one local comparison at a time. Its right side must be structural:
-  -- cyclic or competing estimates cannot send the search into a loop.
-  if useFacts then
-    for h in ← getLCtx do
-      if h.isImplementationDetail || h.type.hasExprMVar then continue
-      let some (op, x, y) := binary? h.type.consumeMData | continue
-      unless op == ``LE.le || op == ``Nat.le do continue
-      if x != e then continue
-      if let some result ← observing? (do
-        let rhs ← derive outer size y false
-        mkAppM ``Nat.le_trans #[h.toExpr, rhs]) then
-        return result
-  if e.isAppOfArity ``Nat.succ 1 then
-    return ← mkAppM ``addBound #[← derive outer size e.appArg! useFacts,
-      ← mkAppM ``fixedBound #[size, mkNatLit 1]]
-  if let some (op, x, y) := binary? e then
-    if op == ``HAdd.hAdd || op == ``Nat.add || op == ``Max.max || op == ``Nat.max then
-      let rule := if op == ``Max.max || op == ``Nat.max then ``maxBound else ``addBound
-      return ← mkAppM rule #[← derive outer size x useFacts, ← derive outer size y useFacts]
-    if op == ``HMul.hMul || op == ``Nat.mul then
-      if uniform outer x then return ← mkAppM ``leftBound #[x, ← derive outer size y useFacts]
-      if uniform outer y then return ← mkAppM ``rightBound #[y, ← derive outer size x useFacts]
-    if op == ``HSub.hSub || op == ``Nat.sub then
-      return ← mkAppM ``subBound #[y, ← derive outer size x useFacts]
-    if op == ``HDiv.hDiv || op == ``Nat.div then
-      return ← mkAppM ``divBound #[y, ← derive outer size x useFacts]
-  throwError "no uniform affine bound for {e} in terms of {size}; rewrite the cost or supply a comparison"
+private structure Comparison where
+  lhs : Expr
+  rhs : Expr
+  proof : Expr
 
-private def witness (goal : MVarId) : MetaM MVarId := goal.withContext do
-  let target ← instantiateMVars (← goal.getType)
+private def comparisons : MetaM (Array Comparison) := do
+  let mut facts := #[]
+  for h in ← getLCtx do
+    if h.isImplementationDetail then continue
+    let type ← instantiateMVars h.type
+    if type.hasExprMVar then continue
+    match_expr ← expose type with
+    | Nat.le x y =>
+      if x != y then facts := facts.push ⟨← expose x, y, h.toExpr⟩
+    | _ => pure ()
+  return facts
+
+-- A let-bound cost can occur on both sides of several nested sums. Share
+-- successful proofs within one goal, keeping the comparison budget in the key.
+private abbrev DeriveM := MonadCacheT (Expr × Nat) Expr MetaM
+
+private def tryComparison (action : DeriveM Expr) : DeriveM (Option Expr) :=
+  controlAt MetaM fun run => observing? (run action)
+
+private partial def derive (outer : LocalContext) (facts : Array Comparison)
+    (size expr : Expr) (remaining : Nat) : DeriveM Expr :=
+  checkCache (expr, remaining) fun _ => do
+    let e ← expose expr
+    if ← isDefEq e size then
+      return ← mkAppM ``variableBound #[size]
+    if uniform outer e then
+      return ← mkAppM ``fixedBound #[size, e]
+    -- Only transitivity consumes the budget. Even with cycles, each branch
+    -- tries at most pairs of comparisons before falling back to arithmetic.
+    if let fuel + 1 := remaining then
+      for h in facts do
+        unless ← isDefEq h.lhs e do continue
+        if let some result ← tryComparison (do
+          let rhs ← derive outer facts size h.rhs fuel
+          return ← mkAppM ``Nat.le_trans #[h.proof, rhs]) then
+          return result
+    let recur := fun x => derive outer facts size x remaining
+    match_expr e with
+    | Nat.succ x =>
+      return ← mkAppM ``addBound #[← recur x, ← mkAppM ``fixedBound #[size, mkNatLit 1]]
+    | Nat.add x y => return ← mkAppM ``addBound #[← recur x, ← recur y]
+    | Max.max _ _ x y => return ← mkAppM ``maxBound #[← recur x, ← recur y]
+    | Nat.mul x y =>
+      let x ← expose x
+      let y ← expose y
+      if uniform outer x then return ← mkAppM ``leftBound #[x, ← recur y]
+      if uniform outer y then return ← mkAppM ``rightBound #[y, ← recur x]
+    | Nat.sub x y => return ← mkAppM ``subBound #[y, ← recur x]
+    | Nat.div x y => return ← mkAppM ``divBound #[y, ← recur x]
+    | _ => pure ()
+    throwError "no uniform affine bound for {expr} in terms of {size}\n\
+      Rewrite the cost or supply a comparison. Each branch can use at most two comparisons."
+
+private def witness (goal : MVarId) : MetaM (Expr × MVarId) := goal.withContext do
+  let target ← expose (← instantiateMVars (← goal.getType))
   unless target.isAppOfArity ``Exists 2 && (← isDefEq target.getAppArgs[0]! (mkConst ``Nat)) do
     throwError "expected two initial existential natural coefficients"
   let p := target.appArg!
   let coeff ← mkFreshExprMVar (mkConst ``Nat)
-  let rest ← mkFreshExprSyntheticOpaqueMVar (mkApp p coeff).headBeta
+  let rest ← mkFreshExprSyntheticOpaqueMVar (← expose (mkApp p coeff))
   goal.assign (mkApp4 (mkConst ``Exists.intro [levelOne]) (mkConst ``Nat) p coeff rest)
-  return rest.mvarId!
+  return (coeff, rest.mvarId!)
 
 private def fit (prepare : TSyntax `tactic) : TacticM Unit := focus do
   let outer ← (← getMainGoal).withContext getLCtx
-  let inner ← witness (← witness (← getMainGoal))
+  let (a, rest) ← witness (← getMainGoal)
+  let (b, inner) ← witness rest
   replaceMainGoal [inner]
   evalTactic prepare
   let [goal] ← getUnsolvedGoals | throwError "prepare a single inequality for program_envelope"
   goal.withContext do
     let target ← instantiateMVars (← goal.getType)
-    let some (op, cost, rhs) := binary? target | throwError "expected a natural inequality"
-    unless op == ``LE.le || op == ``Nat.le do throwError "expected a natural inequality"
-    let some (_, linear, _) := binary? rhs | throwError "expected a * size + b"
-    let some (_, _, size) := binary? linear | throwError "expected a * size + b"
-    let proof ← derive outer size cost
+    let_expr Nat.le cost rhs := ← expose target | throwError "expected a natural inequality"
+    let_expr Nat.add linear _ := ← expose rhs | throwError "expected a * size + b"
+    let_expr Nat.mul _ size := ← expose linear | throwError "expected a * size + b"
+    let proof ← withNewMCtxDepth do
+      (derive outer (← comparisons) (← expose size) cost 2).run
     unless ← isDefEq (← inferType proof) target do
       throwError "the derived bound does not match {target}"
+    unless uniform outer (← instantiateMVars a) && uniform outer (← instantiateMVars b) do
+      throwError "could not infer both uniform coefficients in a * size + b"
     goal.assign proof
   replaceMainGoal []
 

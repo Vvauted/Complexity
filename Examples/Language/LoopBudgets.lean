@@ -43,12 +43,8 @@ private theorem count_eq (n : Nat) : Visits.count_model n = n := by
 
 /-- The returned count equals the input even when the range is empty. -/
 theorem correct : count.CorrectParsed some some (fun _ => True) (fun n r => r = n) := by
-  have raw : count.Correct (fun _ => True) (fun n r => r = n) := by
-    program_correct Visits.count using count_eq
-  intro rawInput input parsed _
-  cases Option.some.inj parsed
-  obtain ⟨result, returned, same⟩ := raw rawInput trivial
-  exact ⟨result, result, returned, rfl, same⟩
+  rw [correctParsed_some_some]
+  program_correct Visits.count using count_eq
 
 open Visits.count_loop1 StmtCostBound
 

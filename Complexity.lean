@@ -623,6 +623,7 @@ import Complexity.Program.StringInput
 import Complexity.Program.SumOutput
 import Complexity.Program.Packing
 import Complexity.Program.Parsed
+import Complexity.Program.ParsedCorrect
 import Complexity.Program.Syntax
 import Complexity.Tactic.Ram.Array
 import Complexity.Tactic.Ram.Basic

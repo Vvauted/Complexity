@@ -3,9 +3,11 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import ComplexityDocs.Verification.AffineEnvelope
 import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.Compilation
 import ComplexityDocs.Verification.CountedLocals
+import ComplexityDocs.Verification.Eligibility
 import ComplexityDocs.Verification.ExpectedResources
 import ComplexityDocs.Verification.Footprint
 import ComplexityDocs.Verification.FrameAutomation
@@ -14,6 +16,7 @@ import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
 import ComplexityDocs.Verification.LoopBudgets
 import ComplexityDocs.Verification.Loops
+import ComplexityDocs.Verification.ParsedCorrect
 import ComplexityDocs.Verification.ParsedPrograms
 import ComplexityDocs.Verification.Ram.Automation
 import ComplexityDocs.Verification.Ram.Contracts
@@ -37,6 +40,8 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 ## Automation
 
 - [Choose a tactic by goal](ComplexityDocs/Verification/Automation.html)
+- [Fit pointwise bounds](ComplexityDocs/Verification/AffineEnvelope.html)
+- [Justify an input restriction](ComplexityDocs/Verification/Eligibility.html)
 - [Register operation certificates](ComplexityDocs/Verification/RegisteredCalls.html)
 - [Compare growth rates](ComplexityDocs/Verification/Growth.html)
 - [Sum loop costs and bound the heap independently](ComplexityDocs/Verification/LoopBudgets.html)
@@ -53,6 +58,7 @@ Lean equations; mutation uses contracts about mathematical contents and the actu
 Both views describe the same declared implementation.
 
 - [Source semantics and proof views](ComplexityDocs/Verification/Source.html)
+- [Reuse a raw correctness proof with decoders](ComplexityDocs/Verification/ParsedCorrect.html)
 - [Programs over input and output sequences](ComplexityDocs/Verification/ParsedPrograms.html)
 - [Represented data and collection contracts](ComplexityDocs/Verification/Representations.html)
 - [Proving linked-list programs](ComplexityDocs/Verification/Lists.html)

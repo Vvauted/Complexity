@@ -74,17 +74,24 @@ theorem TimeSpaceBoundParsed.of_body {w : Nat} {timeBudget spaceBudget : ι → 
     capacity (body raw allowed w admitted)
   exact ⟨(width_mono_overhead (Nat.zero_le _) raw).trans admitted, run.mono timed spaced⟩
 
-/-- Apply a body certificate and fit both natural envelopes. The optional
-block runs separately on each comparison. For a nontrivial eligibility
-condition use `TimeSpaceOParsed.of_body` and discharge it explicitly. -/
-syntax "program_resources " term:max (" => " tacticSeq)? : tactic
+open Lean in
+/-- Supply the eligibility proof to a parsed publication rule, then fit
+the two remaining envelopes with the same preparation. -/
+def Tactic.publishParsed (rule : Term) (allowed : Option Term)
+    (prep : Option (TSyntax ``Lean.Parser.Tactic.tacticSeq)) : MacroM (TSyntax `tactic) := do
+  let proof := allowed.getD (← `(by intros; trivial))
+  let fit ← match prep with
+    | none => `(tactic| program_envelope)
+    | some steps => `(tactic| program_envelope => $steps:tacticSeq)
+  `(tactic| (refine $rule $proof ?_ ?_ <;> $fit:tactic))
+
+/-- Apply a body certificate and fit both natural envelopes. Supply
+`using allowed` to prove eligibility from parsing and validity. Otherwise
+`intros; trivial` must prove it. The optional `=>` block prepares each comparison. -/
+syntax "program_resources " term:max (" using " term:max)? (" => " tacticSeq)? : tactic
 
 macro_rules
-  | `(tactic| program_resources $body:term) =>
-    `(tactic| (refine Complexity.Program.TimeSpaceOParsed.of_body $body (by intros; trivial) ?_ ?_ <;>
-               program_envelope))
-  | `(tactic| program_resources $body:term => $prep:tacticSeq) =>
-    `(tactic| (refine Complexity.Program.TimeSpaceOParsed.of_body $body (by intros; trivial) ?_ ?_ <;>
-               program_envelope => $prep:tacticSeq))
+  | `(tactic| program_resources $body:term $[using $allowed:term]? $[=> $prep:tacticSeq]?) => do
+    Tactic.publishParsed (← `(Complexity.Program.TimeSpaceOParsed.of_body $body)) allowed prep
 
 end Complexity.Program

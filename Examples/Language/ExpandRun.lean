@@ -57,9 +57,8 @@ of a time or space budget. -/
 theorem correct :
     expand.CorrectParsed decode some (fun _ => True)
       (fun q ys => ys = Array.replicate q.1 q.2) := by
-  intro xs q parsed _
-  obtain ⟨ys, returned, result⟩ := raw_correct xs trivial
-  refine ⟨ys, ys, returned, rfl, ?_⟩
+  refine CorrectParsed.of_correct_some raw_correct (by intros; trivial) ?_
+  intro xs q parsed _ ys result
   rw [packet parsed] at result
   exact result
 

@@ -33,6 +33,24 @@ Each reservation starts at the initial cursor.
   for the new operation. For an opaque operation budget, add a proved
   equation to `program_cost_simps`.
 
+## A parsed input or output
+
+The [payload length example](##Examples.Language.Payload) uses two partial
+decoders. Bytes must form whole units and a valid packet must include
+the header. The proof `allowed` establishes the precondition of the raw
+program from these two facts. Both proof paths can reuse it.
+
+* `CorrectParsed.of_correct raw allowed decode_result` proves that the
+  actual result decodes to a valid answer. If the output parser is
+  `some`, use `CorrectParsed.of_correct_some`. When both parsers are
+  `some`, `rw [correctParsed_some_some]` exposes a `Correct` goal.
+* `program_footprint shape using allowed` uses the same input restriction
+  to publish a measured footprint. For a body bound the corresponding
+  syntax is `program_resources measured using allowed`.
+
+See [parsed correctness](ComplexityDocs/Verification/ParsedCorrect.html)
+and [input eligibility](ComplexityDocs/Verification/Eligibility.html).
+
 ## A uniform bound for every decoded input
 
 Given a [body certificate](##Complexity.Program.BodyBound), use

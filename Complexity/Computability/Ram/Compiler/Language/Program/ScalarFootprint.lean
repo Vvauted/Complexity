@@ -36,20 +36,32 @@ theorem nat_sq_lt_word {n w : Nat} (admitted : width 1 n ≤ w) :
     n ^ 2 < 2 ^ w :=
   nat_pow_lt_word admitted
 
+variable {β : Type*} [Output β] {program : Complexity.Program Nat β}
+  {depth overhead : Nat} {cost : Nat → Nat}
+
+/-- Measure a scalar program on eligible inputs with only the allocator cell
+reserved. The body receives both eligibility and the input's word range. -/
+theorem FootprintBound.of_nat_on {eligible : Nat → Prop}
+    (body : ∀ n, eligible n → ∀ w, width overhead n ≤ w → n < 2 ^ w →
+      ArenaMeasured program.source w 1 depth (program.source.body program.fn)
+        (fun _ control _ steps => ∃ value, control = .returned value ∧ steps ≤ cost n)
+        ⟨program.args n, Input.heap n⟩ 1) :
+    program.FootprintBound depth overhead cost (fun _ => 1) eligible := by
+  intro n allowed w admitted
+  have base := width_base admitted
+  have input := RamInput.arena n w base
+  refine ⟨input.cursor_le, ?_, body n allowed w admitted (RamInput.fits n w base .here)⟩
+  exact ⟨HeapRep.empty _ _ _, input.cursor_pos, Nat.le_refl 1,
+    input.cursor_le.trans_lt input.limit_lt, input.cursor_eq, input.storedReserved⟩
+
 /-- Measure a scalar program with only the allocator cell reserved. The body
 must return within its budget for every input and every admitted width. -/
-theorem FootprintBound.of_nat {β : Type*} [Output β] {program : Complexity.Program Nat β}
-    {depth overhead : Nat} {cost : Nat → Nat}
+theorem FootprintBound.of_nat
     (body : ∀ n w : Nat, width overhead n ≤ w → n < 2 ^ w →
       ArenaMeasured program.source w 1 depth (program.source.body program.fn)
         (fun _ control _ steps => ∃ value, control = .returned value ∧ steps ≤ cost n)
         ⟨program.args n, Input.heap n⟩ 1) :
-    program.FootprintBound depth overhead cost (fun _ => 1) := by
-  intro n _ w admitted
-  have base := width_base admitted
-  have input := RamInput.arena n w base
-  refine ⟨input.cursor_le, ?_, body n w admitted (RamInput.fits n w base .here)⟩
-  exact ⟨HeapRep.empty _ _ _, input.cursor_pos, Nat.le_refl 1,
-    input.cursor_le.trans_lt input.limit_lt, input.cursor_eq, input.storedReserved⟩
+    program.FootprintBound depth overhead cost (fun _ => 1) :=
+  FootprintBound.of_nat_on fun n _ => body n
 
 end Complexity.Program

@@ -67,6 +67,7 @@ the required imports and how to handle remaining goals.
 | Goal | First interface to look at | Checked example or guide |
 | --- | --- | --- |
 | Prove a mathematical property of one source entry | `program%`, `program_correct` | [Typed programs](Examples/Language/Program.lean) |
+| Reuse a raw proof through partial decoders | `CorrectParsed.of_correct`, `program_footprint … using …` | [Payload length](Examples/Language/Payload.lean) |
 | Interpret a fixed input format and bound a run | `CorrectParsed`, `BodyBound`, `program_resources` | [Expanding a run](Examples/Language/ExpandRun.lean) |
 | Check literal step and word budgets | `TimeSpaceBoundParsed.of_body` | [Fixed-width proof](Examples/Language/ExpandRun.lean) |
 | Reuse operation costs and return values | `program_wrapper_cost`, `program_wrapper_measured` | [Chained calls](Examples/Language/RegisteredCalls.lean) |

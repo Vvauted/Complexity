@@ -13,4 +13,34 @@ contracts. An invariant, a bound comparison, and any assumptions about
 memory or word size must be justified in Lean. The frontend and the machine
 certificate continue to refer to the same program.
 
+## Engineering priorities
+
+These proportions guide which bottlenecks to address. They are planning
+weights, not measurements of time spent or of coverage.
+
+| Priority | Work | Weight |
+| --- | --- | ---: |
+| P0 | In-place array updates, the heap and frames | 25% |
+| P0 | Reuse of facts across correctness and resource proofs | 25% |
+| P0 | Calls, contract composition and verified cost propagation | 20% |
+| P1 | Control flow, invariants, early returns and recursion | 15% |
+| P1 | Asymptotics, word width and physical space | 10% |
+| P1 | Diagnostics and discovery | 5% |
+
+After the initial scalar and parsing work, prioritize the first three areas
+together. A candidate design should distinguish a fact proved once and
+reused from a fact hidden behind a program-specific adapter. Record both
+the remaining mathematical obligations and any manual state transport.
+Supplement positive consumers with cases that must fail without the
+relevant range, alias or progress hypotheses.
+
+Use different structures as probes. Candidates include a two-ended scan
+for a decreasing potential, divide and conquer for subcall contracts and
+recurrences, temporary storage for peak usage, and a sequence of mutations
+for representation invariants and amortized costs. Revisit the choice after
+each round. Avoid expanding the example inventory without a reusable gain.
+
+## Iterations
+
 * [Round 1. Counted loops and variable inner work](R01.md)
+* [Round 2. From raw computations to parsed guarantees](R02.md)

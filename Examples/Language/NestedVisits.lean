@@ -61,12 +61,8 @@ private theorem count_eq (n : Nat) : Pairs.count_model n = visits n := by
 
 /-- The result counts pairs, including when either range is empty. -/
 theorem correct : count.CorrectParsed some some (fun _ => True) (fun n r => r = visits n) := by
-  have raw : count.Correct (fun _ => True) (fun n r => r = visits n) := by
-    program_correct Pairs.count using count_eq
-  intro rawInput input parsed _
-  cases Option.some.inj parsed
-  obtain ⟨result, returned, same⟩ := raw rawInput trivial
-  exact ⟨result, result, returned, rfl, same⟩
+  rw [correctParsed_some_some]
+  program_correct Pairs.count using count_eq
 
 open StmtCostBound
 
@@ -156,29 +152,21 @@ private theorem measured : count.FootprintBound 0 1 budget (fun _ => 1) := by
   · simp only [budget, primCodeSize, fieldCount]
     omega
 
-private def rate := testCost.val + workCost.val + 10 +
-  (outerGuard.val + (testCost.val + 11 + 100) + 10)
-private def base := outerGuard.val + 11 + 100
-
-private theorem budget_le (n : Nat) : budget n ≤ rate * n ^ 2 + base := by
-  have major := whileSumBound_quadratic (fun _ => outerGuard.val) price
-    (stop := n) (g := outerGuard.val) (a := testCost.val + workCost.val + 10)
-    (b := testCost.val + 11 + 100) (fun _ _ => le_rfl)
-    (by intro i _; simp only [price, whileLinearBound, Nat.add_assoc]; exact le_rfl)
-  have small := Nat.mul_le_mul_left (outerGuard.val + (testCost.val + 11 + 100) + 10)
-    (Nat.le_self_pow (n := 2) (by decide) n)
-  unfold budget rate base
-  rw [Nat.add_mul]
-  omega
+private theorem sum_le (n : Nat) :
+    budget n ≤ (testCost.val + workCost.val + 10) * n ^ 2 +
+      (outerGuard.val + (testCost.val + 11 + 100) + 10) * n + outerGuard.val + 11 + 100 := by
+  refine Nat.add_le_add_right (whileSumBound_quadratic _ _ (fun _ _ => le_rfl) ?_) _
+  intro i _
+  simp only [price, whileLinearBound, Nat.add_assoc]
+  exact le_rfl
 
 /-- Quadratic time and a constant number of physical words. -/
 theorem resources :
     count.TimeSpaceOParsed some (fun _ => True) (fun n => n ^ 2) (fun _ => 1) := by
-  refine TimeSpaceOParsed.of_footprint measured (by intros; trivial) ?_ ?_
-  · refine ⟨rate, base, ?_⟩
+  program_footprint measured =>
     intro raw input parsed _
     cases Option.some.inj parsed
-    exact budget_le raw
-  · program_envelope
+    have linear : raw ≤ raw ^ 2 := Nat.le_self_pow (by decide) _
+    have major := sum_le raw
 
 end Complexity.Examples.Triangle
