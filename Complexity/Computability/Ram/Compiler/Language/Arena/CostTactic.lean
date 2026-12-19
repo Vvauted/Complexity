@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Computability.Ram.Compiler.Language.Arena.CostBound.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.CostBound.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.CostBound.Node
 import Complexity.Computability.Ram.Compiler.Language.Tactic
@@ -168,14 +169,14 @@ private def normalizePreservedLocals : TacticM Unit := withMainContext do
 
 /-- Traverse only the actual caller syntax. Bounds arise from public theorems;
 callee bodies, loop invariants and mathematical conditions are not synthesized. -/
-private partial def cost (certificates : List Certificate) : TacticM Unit := do
+private partial def cost (certificates : List Certificate) (buffers : Bool) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
       unless ← isProp target do return
       if target.isForall then
         evalTactic (← `(tactic| intro))
-        cost certificates
+        cost certificates buffers
       else if target.isAppOf ``Ram.LanguageCompiler.StmtArenaCostBound then
         let statement ← Ram.LanguageCompiler.Tactic.exposeStatement 7
         if statement.isAppOf ``Complexity.Language.Stmt.skip then
@@ -194,6 +195,12 @@ private partial def cost (certificates : List Certificate) : TacticM Unit := do
           applyRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.match_max))
         else if statement.isAppOf ``Complexity.Language.Stmt.consNode then
           applyRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.consNode))
+        else if buffers && statement.isAppOf ``Complexity.Language.Stmt.read then
+          applyRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.read_of_success))
+        else if buffers && statement.isAppOf ``Complexity.Language.Stmt.slice then
+          applyRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.slice_of_success))
+        else if buffers && statement.isAppOf ``Complexity.Language.Stmt.write then
+          applyRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.write))
         else if statement.isAppOf ``Complexity.Language.Stmt.readNode then
           applyRule (← `(Ram.LanguageCompiler.StmtArenaCostBound.readNode_of_success))
         else if statement.isAppOf ``Complexity.Language.Stmt.call then
@@ -206,17 +213,21 @@ private partial def cost (certificates : List Certificate) : TacticM Unit := do
           liftMetaTactic fun goal => do
             return [← goal.replaceTargetDefEq target]
           return
-        Ram.LanguageCompiler.Tactic.onGoals (cost certificates)
+        Ram.LanguageCompiler.Tactic.onGoals (cost certificates buffers)
       else
         Ram.LanguageCompiler.Tactic.normalizeSourceCoordinates #[``and_true, ``true_and]
         unless (← getGoals).isEmpty do normalizePreservedLocals
         evalTactic (← `(tactic| all_goals try first | rfl | assumption))
 
-private def start (certificates : List Certificate) : TacticM Unit := focus do
+private def start (certificates : List Certificate) (buffers := false) : TacticM Unit := focus do
   withMainContext do
     let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
     if target.isAppOf ``Subtype then inferBound
-  cost certificates
+  cost certificates buffers
+
+/-- Infer the whole fragment including ordinary buffer operations. The
+interactive cost pass keeps its previous stopping points. -/
+elab "ram_source_fragment_cost" : tactic => start [] true
 
 declare_syntax_cat arenaCostCertificate
 syntax term:max (&"at" term:max (&"using" term:max)?)? (&"via" term:max)? : arenaCostCertificate

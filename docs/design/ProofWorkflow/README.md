@@ -47,3 +47,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 3. Reuse the effect and cost of a mutating call](R03.md)
 * [Round 4. Lift a source execution using checked ranges and nesting](R04.md)
 * [Round 5. Scoped storage and completion on a successful execution](R05.md)
+* [Round 6. Shared progress for a data-dependent scan](R06.md)

@@ -52,6 +52,7 @@ import Examples.Language.Traversal
 import Examples.Language.TraversalCompiled
 import Examples.Language.TraversalComposition
 import Examples.Language.TraversalCompositionCompiled
+import Examples.Language.Trim
 import Examples.Ram.AmortizedClear
 import Examples.Ram.Arithmetic
 import Examples.Ram.ArrayArguments

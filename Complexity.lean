@@ -134,6 +134,8 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCos
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Loop
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredAllocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredNode
@@ -144,6 +146,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Realization
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.FixedHeap
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.ReadOnly
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
+import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
 import Complexity.Computability.Ram.Compiler.Language.Arena.Restriction
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Basic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Binding
@@ -619,6 +622,7 @@ import Complexity.Language.Syntax.Termination
 import Complexity.Language.Syntax.Types
 import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
+import Complexity.Language.Verification.RankedLoop
 import Complexity.Language.Verification.Recursion
 import Complexity.Language.Verification.Entry
 import Complexity.Language.Verification.Tactic

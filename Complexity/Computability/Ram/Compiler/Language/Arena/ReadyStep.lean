@@ -29,6 +29,26 @@ theorem read_alloc_value {heap : Heap} {τ : CellTy} {length index : Nat}
 
 end Complexity.Language.Heap
 
+namespace Complexity.Language
+
+/-- A successful read statement already checked the local index. Composing
+this fact with the descriptor's word bound discharges the index word check
+before entering the read callback. -/
+theorem Exec.read_index_lt_length {signatures : List Signature} {program : Program signatures}
+    {Γ : List Ty} {result : Ty} {kind : CellTy} {buffer : Atom Γ (.buffer kind)}
+    {index : Atom Γ .nat} {next : Stmt signatures (kind.toTy :: Γ) result}
+    {entry finish : State Γ} {control : Control result}
+    (execution : Exec program (.read buffer index next) entry finish control)
+    (success : control.Satisfies (fun _ => True) (fun _ _ => True) finish) :
+    index.eval entry.locals < (buffer.eval entry.locals).length := by
+  cases execution with
+  | read loaded _ =>
+    obtain ⟨_, _, _, bound, _⟩ := Heap.read_eq_ok_iff.mp loaded
+    exact bound
+  | readFault _ => exact False.elim success
+
+end Complexity.Language
+
 namespace Ram.LanguageCompiler.ArenaReady
 
 open Complexity.Language
@@ -100,6 +120,23 @@ theorem read_then {kind : CellTy} {buffer : Atom Γ (.buffer kind)} {index : Ato
       exact .read (loaded := loaded) bufferFits indexFits fits tail
   | readFault _ => exact False.elim success
 
+/-- An assignment must complete normally. Its continuation sees the
+updated binding without a cursor change, even when it returns early. -/
+theorem assign_then {τ : Ty} {target : Var Γ τ} {value : Prim Γ τ}
+    {next : Complexity.Language.Stmt signatures Γ result}
+    (execution : Complexity.Language.Exec program (.seq (.assign target value) next)
+      entry finish control)
+    (fits : PrimFits w entry.locals value)
+    (ready : ∀ tail : Complexity.Language.Exec program next
+        (entry.set target (value.eval entry.locals)) finish control,
+      ArenaReady tail w limit depth cursor finalCursor) :
+    ArenaReady execution w limit depth cursor finalCursor := by
+  cases execution with
+  | seqNormal head tail =>
+      cases head
+      exact .seqNormal (.assign _ _ _ fits) (ready tail)
+  | seqReturn head | seqFault head => cases head
+
 /-- A write leaves the cursor unchanged. The suffix sees the actual new
 heap and the same locals. No proof of the write is required a second time. -/
 theorem write_then {kind : CellTy} {buffer : Atom Γ (.buffer kind)} {index : Atom Γ .nat}
@@ -130,9 +167,16 @@ namespace Ram.LanguageCompiler
 
 open Lean Meta Elab Tactic
 
-private def writeSequence (stmt : Lean.Expr) : MetaM Bool := do
+/-- Both Boolean encodings fit every positive word width. -/
+theorem ValueFits.bool_of_pos {w : Nat} (b : Bool) (hw : 0 < w) :
+    ValueFits w (τ := .bool) b := by
+  cases b
+  · exact Nat.two_pow_pos w
+  · exact Nat.one_lt_two_pow (Nat.ne_of_gt hw)
+
+private def beginsWith (stmt : Lean.Expr) (kind : Lean.Name) : MetaM Bool := do
   let_expr Complexity.Language.Stmt.seq _ _ _ head _ := stmt | return false
-  return (← whnf head).isAppOf ``Complexity.Language.Stmt.write
+  return (← whnf head).isAppOf kind
 
 /-- Continue through a write, or substitute a fresh cell's known value.
 An arbitrary loaded value needs a separate range proof. -/
@@ -155,7 +199,7 @@ private def followAccess : TacticM Unit := withMainContext do
 
 /-- Follow one binding, branch, memory access or terminal statement of
 a known execution. Supply the middle cursor of a normal sequence unless
-the first statement is a write. Both goals retain the actual state. -/
+the first statement is a write or an assignment. Both goals retain the actual state. -/
 syntax "arena_ready_step" (" (" &"middle" " := " term ")")? : tactic
 
 elab_rules : tactic
@@ -186,8 +230,16 @@ elab_rules : tactic
     else if stmt.isAppOf ``Complexity.Language.Stmt.matchOption then
       evalTactic (← `(tactic| apply ArenaReady.resume_empty $e rfl; intro))
     else if stmt.isAppOf ``Complexity.Language.Stmt.read then
-      evalTactic (← `(tactic| apply ArenaReady.read_then $e (by first | trivial | assumption)))
-    else if ← writeSequence stmt then
+      evalTactic (← `(tactic| first
+        | refine ArenaReady.read_then $e (by first | trivial | assumption) (by assumption)
+            (Nat.lt_trans (Complexity.Language.Exec.read_index_lt_length $e
+              (by first | trivial | assumption)) (by assumption)) ?_
+        | apply ArenaReady.read_then $e (by first | trivial | assumption)))
+    else if ← beginsWith stmt ``Complexity.Language.Stmt.assign then
+      evalTactic (← `(tactic| (
+        apply ArenaReady.assign_then $e
+        case' ready => intro)))
+    else if ← beginsWith stmt ``Complexity.Language.Stmt.write then
       evalTactic (← `(tactic| apply ArenaReady.write_then $e (by first | trivial | assumption)))
     else if stmt.isAppOf ``Complexity.Language.Stmt.skip then
       evalTactic (← `(tactic| cases ($e); exact ArenaReady.skip _))
@@ -208,6 +260,7 @@ macro "arena_ready" : tactic =>
     | arena_ready_step
     | assumption
     | exact True.intro
+    | exact ValueFits.bool_of_pos _ (by assumption)
     | exact Nat.two_pow_pos _
     | exact Nat.one_lt_two_pow (Nat.ne_of_gt (by assumption))
     | apply And.intro)

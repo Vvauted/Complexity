@@ -6,7 +6,7 @@ Authors: vvauted
 import Complexity.Computability.Ram.Compiler.Language.Arena.CostBound
 
 /-!
-# Arena costs of buffer reads and borrowed slices
+# Arena costs of buffer reads, writes and borrowed slices
 
 The continuation retains the actual read or slice equation, even when it later
 allocates. These rules bound the existing measured execution; they do not assert
@@ -20,6 +20,16 @@ open Complexity.Language
 variable {signatures : List Signature} {program : Complexity.Language.Program signatures}
 variable {w heapLimit depth : Nat} {Γ : List Ty} {result : Ty}
 variable {entry : Complexity.Language.State Γ} {bound : Nat}
+
+/-- The machine charges the fixed write sequence on a successful store.
+This does not establish that a store to this index can succeed. -/
+theorem write {kind : CellTy} {buffer : Atom Γ (.buffer kind)}
+    {index : Atom Γ .nat} {value : Atom Γ kind.toTy} :
+    StmtArenaCostBound program w heapLimit depth
+      (.write (result := result) buffer index value) entry writeCodeSize := by
+  intro finish control execution cursor finalCursor ready steps cost
+  cases cost
+  exact Nat.le_refl _
 
 /-- Retain the actual loaded cell in a possibly allocating continuation. -/
 theorem read {kind : CellTy} {buffer : Atom Γ (.buffer kind)} {index : Atom Γ .nat}

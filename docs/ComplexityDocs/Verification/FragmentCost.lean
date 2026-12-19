@@ -67,4 +67,28 @@ example (w limit depth : Nat) :
 #guard_msgs (drop info) in
 #check_failure fragment_cost% Pairs.program Code
 
+/-!
+Reads, slices and writes have uniform machine charges. These certificates
+alone do not justify a single memory access. A caller still needs source
+safety and finite-word readiness. The interactive `ram_source_arena_cost`
+keeps its earlier stopping points for custom buffer rules.
+-/
+
+section
+variable {signatures : List Signature} {Γ : List Ty} (program : Program signatures)
+
+example (xs : Atom Γ (.buffer .nat)) (i : Atom Γ .nat) :
+    FragmentCost program (.read xs i (.ret (.var .here)) : Stmt signatures Γ .nat) :=
+  fragment_cost% program (.read xs i (.ret (.var .here)) : Stmt signatures Γ .nat)
+
+example (xs : Atom Γ (.buffer .nat)) (i v : Atom Γ .nat) :
+    FragmentCost program (.write xs i v : Stmt signatures Γ .unit) :=
+  fragment_cost% program (.write xs i v : Stmt signatures Γ .unit)
+
+example (xs : Atom Γ (.buffer .nat)) (i n : Atom Γ .nat) :
+    FragmentCost program (.slice xs i n .skip : Stmt signatures Γ .unit) :=
+  fragment_cost% program (.slice xs i n .skip : Stmt signatures Γ .unit)
+
+end
+
 end ComplexityDocs.Verification.FragmentCost

@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import ComplexityDocs.Verification.AffineEnvelope
 import ComplexityDocs.Verification.ArenaCompletion
+import ComplexityDocs.Verification.ArenaReturns
 import ComplexityDocs.Verification.ArenaTotal
 import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.BufferAccess
@@ -31,6 +32,9 @@ import ComplexityDocs.Verification.Ram.Contracts
 import ComplexityDocs.Verification.Ram.Models
 import ComplexityDocs.Verification.RangeLaunch
 import ComplexityDocs.Verification.RangeTactic
+import ComplexityDocs.Verification.RankedExit
+import ComplexityDocs.Verification.RankedLoop
+import ComplexityDocs.Verification.ReadRange
 import ComplexityDocs.Verification.ReadyStep
 import ComplexityDocs.Verification.RegisteredCalls
 import ComplexityDocs.Verification.Representations
@@ -59,6 +63,9 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Sum loop costs and bound the heap independently](ComplexityDocs/Verification/LoopBudgets.html)
 - [Track local tuples by iteration](ComplexityDocs/Verification/CountedLocals.html)
 - [Infer uniform fragment costs](ComplexityDocs/Verification/FragmentCost.html)
+- [Reuse progress in a measured loop](ComplexityDocs/Verification/RankedLoop.html)
+- [Pay for a direct return at rank zero](ComplexityDocs/Verification/RankedExit.html)
+- [Include bindings and a fallthrough return](ComplexityDocs/Verification/ArenaReturns.html)
 - [Check word width for scalar inputs](ComplexityDocs/Verification/ScalarFootprint.html)
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
 - [Describe conditional writes and aliases](ComplexityDocs/Verification/CellUpdate.html)
@@ -70,6 +77,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Reuse the price of a function call](ComplexityDocs/Verification/FunctionPrice.html)
 - [Combine source and machine contracts](ComplexityDocs/Verification/FunctionContract.html)
 - [Follow an allocating execution](ComplexityDocs/Verification/ReadyStep.html)
+- [Recover the range of a loaded cell](ComplexityDocs/Verification/ReadRange.html)
 - [Use the result of a local return](ComplexityDocs/Verification/ArenaCompletion.html)
 - [Release and reuse temporary memory](ComplexityDocs/Verification/Temporary.html)
 - [Retain an allocating function's result and cursor](ComplexityDocs/Verification/ArenaTotal.html)

@@ -31,7 +31,7 @@ abbrev FragmentCost (program : Complexity.Language.Program signatures)
 macro "fragment_cost% " program:term:max stmt:term:max : term =>
   `(show FragmentCost $program $stmt from by
       unfold FragmentCost
-      ram_source_arena_cost <;> fail "could not infer a uniform arena cost for this fragment")
+      ram_source_fragment_cost <;> fail "could not infer a uniform arena cost for this fragment")
 
 /-- Attach the uniform bound to the same measured execution, preserving all observations. -/
 theorem FragmentCost.with_bound {program : Complexity.Language.Program signatures}
