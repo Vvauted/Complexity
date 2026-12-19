@@ -130,12 +130,15 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Allocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Loop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Sum
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredAllocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.MeasuredNode
@@ -461,6 +464,7 @@ import Complexity.Computability.Ram.Word
 import Complexity.Computability.Recurrence.AkraBazzi
 import Complexity.Computability.Recurrence.Balanced
 import Complexity.Computability.Recurrence.Basic
+import Complexity.Computability.Recurrence.BinarySplit
 import Complexity.Computability.Recurrence.Finite
 import Complexity.Computability.Recurrence.Growth
 import Complexity.Computability.Recurrence.Majorant

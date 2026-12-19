@@ -5,9 +5,11 @@ Authors: vvauted
 -/
 import ComplexityDocs.Verification.AffineEnvelope
 import ComplexityDocs.Verification.ArenaCompletion
+import ComplexityDocs.Verification.ArenaDepth
 import ComplexityDocs.Verification.ArenaReturns
 import ComplexityDocs.Verification.ArenaTotal
 import ComplexityDocs.Verification.Automation
+import ComplexityDocs.Verification.BinarySplit
 import ComplexityDocs.Verification.BufferAccess
 import ComplexityDocs.Verification.CellUpdate
 import ComplexityDocs.Verification.Compilation
@@ -38,6 +40,8 @@ import ComplexityDocs.Verification.ReadRange
 import ComplexityDocs.Verification.ReadyStep
 import ComplexityDocs.Verification.RegisteredCalls
 import ComplexityDocs.Verification.Representations
+import ComplexityDocs.Verification.ReturnCall
+import ComplexityDocs.Verification.ReturnStep
 import ComplexityDocs.Verification.ReusableInputs
 import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.Sessions
@@ -65,6 +69,10 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Infer uniform fragment costs](ComplexityDocs/Verification/FragmentCost.html)
 - [Reuse progress in a measured loop](ComplexityDocs/Verification/RankedLoop.html)
 - [Pay for a direct return at rank zero](ComplexityDocs/Verification/RankedExit.html)
+- [Infer a returning block's price](ComplexityDocs/Verification/ReturnStep.html)
+- [Share stack slots between calls](ComplexityDocs/Verification/ArenaDepth.html)
+- [Pass a fresh allocation between helpers](ComplexityDocs/Verification/ReturnCall.html)
+- [Add recursive work and bound depth separately](ComplexityDocs/Verification/BinarySplit.html)
 - [Include bindings and a fallthrough return](ComplexityDocs/Verification/ArenaReturns.html)
 - [Check word width for scalar inputs](ComplexityDocs/Verification/ScalarFootprint.html)
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)

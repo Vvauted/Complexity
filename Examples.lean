@@ -30,6 +30,8 @@ import Examples.Language.NestedVisits
 import Examples.Language.Offer
 import Examples.Language.OfferCompiled
 import Examples.Language.Payload
+import Examples.Language.Peak
+import Examples.Language.PeakCompiled
 import Examples.Language.MeasuredIteration
 import Examples.Language.OptionalBuffer
 import Examples.Language.OptionalBufferCompiled
