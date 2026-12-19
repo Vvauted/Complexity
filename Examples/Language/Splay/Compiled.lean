@@ -7,7 +7,8 @@ import Examples.Language.Splay.Correctness
 import Examples.Language.Splay.Cost
 import Examples.Language.Splay.Depth
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
-import Complexity.Computability.Ram.Compiler.Language.Realization.Finite
+import Complexity.Computability.Ram.Compiler.Language.Realization.Launch
+import Complexity.Computability.Ram.Compiler.Language.Realization.RangeTactic
 
 /-!
 # Executing the verified splay source on the word RAM
@@ -31,15 +32,7 @@ set_option maxRecDepth 2048 in
 fragment. Recursive bodies are checked once, not unfolded along an execution. -/
 theorem program_rangePreserving (w : Nat) :
     ∀ fn, RangePreserving w (Implementation.program.body fn) := by
-  intro fn
-  refine Fin.cases ?_ (fun i => Fin.cases ?_ (fun j =>
-    Fin.cases ?_ (fun k => Fin.elim0 k) j) i) fn
-  · change RangePreserving w Implementation.rotateRightBody
-    simp [Implementation.rotateRightBody, RangePreserving, AtomBounded]
-  · change RangePreserving w Implementation.rotateLeftBody
-    simp [Implementation.rotateLeftBody, RangePreserving, AtomBounded]
-  · change RangePreserving w Implementation.splayBody
-    simp [Implementation.splayBody, RangePreserving, PrimBounded, AtomBounded, ArgsBounded]
+  ram_source_ranges
 
 /-- A represented root fits whenever its field arrays do; empty input uses the
 fitting zero sentinel. Node-index safety comes from `Rep`, not a new hypothesis. -/
@@ -110,7 +103,7 @@ theorem splayInvocationBound_le (key : Nat → Nat) (query : Nat) (tree : Tree N
     (2 + Ram.LocalCompiler.Function.callSteps (programControl Implementation.program)
       (lowerFunc Implementation.program Implementation.splayId) 0 + 1)
     (Nat.succ_le_succ (Nat.zero_le (searchDepth key query tree)))
-  simp only [Nat.succ_eq_add_one, Nat.mul_one] at overhead
+  simp only [Nat.succ_eq_add_one] at overhead
   simp only [splayInvocationBound, splayBodyBound, splayInstructionFactor,
     Ram.LocalCompiler.Function.callSteps_eq, Nat.add_mul] at overhead ⊢
   omega
@@ -131,13 +124,11 @@ theorem splay_execute {w heapLimit : Nat} {placement : Nat → Ram.Word w}
       Post key keys left right query tree heap outcome.value outcome.heap ∧
       outcome.result.steps ≤ splayInvocationBound key query tree ∧
       outcome.result.steps ≤ splayInstructionFactor * (searchDepth key query tree + 1) := by
-  have priced : splayCostPre key query tree
-      (Implementation.splay_args keys left right (root tree) query) heap :=
-    ⟨rfl, rfl, input.represented⟩
   obtain ⟨outcome, property, bounded⟩ :=
-    (splay_realizable launch.positive key query tree).execute_le
-      (splay_total key query tree) (splay_costBound_at key query tree) launch
-      ⟨rfl, rfl, input, launch.arguments, launch.memory.heapFits⟩ ⟨rfl, rfl, input⟩ priced
+    launch.execute_le_of_rangePreserving (splay_total key query tree)
+      (program_rangePreserving w) (splay_depthBound_at key query tree)
+      (splay_costBound_at key query tree) ⟨rfl, rfl, input⟩
+      (nested := fun _ => ⟨rfl, rfl, input.represented⟩)
   exact ⟨outcome, property, bounded, bounded.trans (splayInvocationBound_le key query tree)⟩
 
 end Complexity.Language.Examples.Splay

@@ -197,7 +197,9 @@ import Complexity.Computability.Ram.Compiler.Language.Execution
 import Complexity.Computability.Ram.Compiler.Language.ExecutionCost
 import Complexity.Computability.Ram.Compiler.Language.ExecutionCost.Depth
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
+import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract
+import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.FunctionPrice
 import Complexity.Computability.Ram.Compiler.Language.Heap
@@ -262,6 +264,8 @@ import Complexity.Computability.Ram.Compiler.Language.Program.Uncurry
 import Complexity.Computability.Ram.Compiler.Language.Realization
 import Complexity.Computability.Ram.Compiler.Language.Realization.Basic
 import Complexity.Computability.Ram.Compiler.Language.Realization.Finite
+import Complexity.Computability.Ram.Compiler.Language.Realization.Launch
+import Complexity.Computability.Ram.Compiler.Language.Realization.RangeTactic
 import Complexity.Computability.Ram.Compiler.Language.Realization.Function
 import Complexity.Computability.Ram.Compiler.Language.Realization.LocalReturn
 import Complexity.Computability.Ram.Compiler.Language.Realization.Loop

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Splay.Cost
-import Complexity.Computability.Ram.Compiler.Language.DepthTactic
+import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
 
 /-!
 # Call depth of the declared splay program
@@ -32,22 +32,14 @@ def splayDepthBound (tree : Tree Nat) : Nat := tree.height / 2
 not increase call depth. -/
 theorem rotateRight_depthBound :
     FunctionDepthBound Implementation.program Implementation.rotateRightId
-      (fun _ _ => True) (fun _ _ => 0) := by
-  ram_source_depth_intro (left right root)
-  intro heap _
-  apply StmtDepthBound.mono
-  · ram_source_depth_step
-  · simp
+      (fun _ _ => True) (fun _ _ => 0) :=
+  (function_depth% Implementation.program Implementation.rotateRightId).property
 
 /-- The other helper likewise needs no nested call frame. -/
 theorem rotateLeft_depthBound :
     FunctionDepthBound Implementation.program Implementation.rotateLeftId
-      (fun _ _ => True) (fun _ _ => 0) := by
-  ram_source_depth_intro (left right root)
-  intro heap _
-  apply StmtDepthBound.mono
-  · ram_source_depth_step
-  · simp
+      (fun _ _ => True) (fun _ _ => 0) :=
+  (function_depth% Implementation.program Implementation.rotateLeftId).property
 
 /-- An empty input returns without making a call. -/
 theorem splay_nil_depthBound (key : Nat → Nat) (query : Nat) :
@@ -135,7 +127,6 @@ theorem splay_depthBound_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) 
               · intro toLeftRight
                 apply StmtDepthBound.mono
                 · ram_source_depth_step using rotateRight_depthBound
-                  all_goals trivial
                 · simp only [splayDepthBound, Tree.height]
                   omega
         · intro toLeft
@@ -185,7 +176,6 @@ theorem splay_depthBound_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) 
                 · intro toRightLeft
                   apply StmtDepthBound.mono
                   · ram_source_depth_step using rotateLeft_depthBound
-                    all_goals trivial
                   · simp only [splayDepthBound, Tree.height]
                     omega
           · intro toRight

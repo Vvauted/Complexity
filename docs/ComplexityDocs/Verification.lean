@@ -14,7 +14,9 @@ import ComplexityDocs.Verification.ExpectedResources
 import ComplexityDocs.Verification.Footprint
 import ComplexityDocs.Verification.FrameAutomation
 import ComplexityDocs.Verification.FragmentCost
+import ComplexityDocs.Verification.FunctionBudget
 import ComplexityDocs.Verification.FunctionContract
+import ComplexityDocs.Verification.FunctionDepth
 import ComplexityDocs.Verification.FunctionPrice
 import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
@@ -25,6 +27,8 @@ import ComplexityDocs.Verification.ParsedPrograms
 import ComplexityDocs.Verification.Ram.Automation
 import ComplexityDocs.Verification.Ram.Contracts
 import ComplexityDocs.Verification.Ram.Models
+import ComplexityDocs.Verification.RangeLaunch
+import ComplexityDocs.Verification.RangeTactic
 import ComplexityDocs.Verification.RegisteredCalls
 import ComplexityDocs.Verification.Representations
 import ComplexityDocs.Verification.ReusableInputs
@@ -55,6 +59,10 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
 - [Describe conditional writes and aliases](ComplexityDocs/Verification/CellUpdate.html)
 - [Check a read or write](ComplexityDocs/Verification/BufferAccess.html)
+- [Reuse source execution and infer both bounds](ComplexityDocs/Verification/FunctionBudget.html)
+- [Check the program for range preservation](ComplexityDocs/Verification/RangeTactic.html)
+- [Launch with input-dependent bounds](ComplexityDocs/Verification/RangeLaunch.html)
+- [Infer uniform call depth](ComplexityDocs/Verification/FunctionDepth.html)
 - [Reuse the price of a function call](ComplexityDocs/Verification/FunctionPrice.html)
 - [Combine source and machine contracts](ComplexityDocs/Verification/FunctionContract.html)
 - [Bound physical addresses](ComplexityDocs/Verification/Footprint.html)
