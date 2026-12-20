@@ -8,6 +8,7 @@ import Complexity.Computability.Recurrence.BinarySplit
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
 
 /-!
 # Compiled maximum by bisection
@@ -63,17 +64,23 @@ theorem measured {w limit cursor : Nat} {xs : Buffer .nat} {h : Heap}
     (bound : lo + n ≤ a.size) (fits : xs.length < 2 ^ w)
     (small : ∀ i (hi : i < a.size), a[i] < 2 ^ w) :
     Run w limit cursor xs h lo n (work toll n) := by
+  have size := obs.size_eq
   induction n using Nat.strong_induction_on generalizing lo with
   | h n ih =>
     by_cases two : 2 ≤ n
-    · refine ArenaReturns.mono
-        ((layer (work toll (n / 2)) (work toll (n - n / 2))).property
-          width obs bound fits small ?_) ((layer_le _ _).trans (work_half toll two))
-      exact fun _ => ⟨ih _ (half_lt two) (by omega), ih _ (sub_half_lt two) (by omega)⟩
-    · have leaf : work toll n = toll := by
-        rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl <;> simp
-      rw [leaf]
-      exact (layer 0 0).property width obs bound fits small (fun hn => False.elim (two hn))
+    · have room := depth_half two
+      arena_measure +calls [(ih, peak_total a)]
+      case budget =>
+        refine le_trans ?_ (work_half toll two)
+        ram_bound [toll, layer]
+    · rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
+      · rw [work_zero]
+        arena_measure
+        case budget => ram_bound [toll, layer]
+      · rw [work_one]
+        have hi : lo < a.size := bound
+        arena_measure using [obs.read hi]
+        case budget => ram_bound [toll, layer]
 
 /-- Includes the launch, initialization and halt. -/
 def price (n : Nat) : Nat :=

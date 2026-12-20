@@ -51,8 +51,9 @@ private def isContinuation (goal : MVarId) : MetaM Bool := goal.withContext do
       unless ← isDefEq (← inferType heap) (mkConst ``Complexity.Language.Heap) do return false
       isDefEq w width <&&> isDefEq v value
 
-private def invoke (guards : Bool) (step : TSyntax `tactic) (names : Option (Name × Name × Name × Name)) : TacticM Unit := withoutRecover <| focus do
-  evalTactic step
+/-- Discharge any proved frame premises and resume exactly one continuation. -/
+def resumeCall (step resume : TacticM Unit) : TacticM Unit := withoutRecover <| focus do
+  step
   let goals ← getUnsolvedGoals
   let [tail] ← goals.filterM (fun g => do isContinuation g)
     | throwError "expected one measured continuation, use the separate invocation and resume commands"
@@ -60,8 +61,13 @@ private def invoke (guards : Bool) (step : TSyntax `tactic) (names : Option (Nam
   Tactic.onGoals tryInput
   let unresolved ← getUnsolvedGoals
   setGoals [tail]
-  if guards then Resume.resumeWithGuards true names else Resume.resume true names
+  resume
   setGoals (unresolved ++ (← getUnsolvedGoals))
+
+private def invoke (guards : Bool) (step : TSyntax `tactic)
+    (names : Option (Name × Name × Name × Name)) : TacticM Unit :=
+  resumeCall (evalTactic step)
+    (if guards then Resume.resumeWithGuards true names else Resume.resume true names)
 
 /-- Invoke a local or imported fixed contract and resume with its frame. -/
 syntax "arena_call" (" +guards")? &"contract" term:max (&"via" term:max)?

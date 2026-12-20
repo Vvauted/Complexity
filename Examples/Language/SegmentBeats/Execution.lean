@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.Layer
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 
 /-! # Compiled range chmin, charged by recursive visits
@@ -33,25 +34,23 @@ theorem Visit.measured (run : Visit t B ql qr cap p lo hi h s f n d)
     (fql : ql < 2^w) (fqr : qr < 2^w) (fc : cap < 2^w) :
     Run t w limit cursor (d+1) p lo hi ql qr cap h (toll * n) := by
   induction run with
-  | skip mx snd fx fa act sm fs =>
-    rw [Nat.mul_one]
-    exact (layer 0 0).property fit two width fp flo fhi fql fqr fc mx snd fx fa
-      (fun _ => ⟨_, sm, fs⟩) (by rw [act]; simp) (fun ne => False.elim (ne act))
-  | cut mx snd fx fa act update =>
-    rw [Nat.mul_one]
-    exact (layer 0 0).property fit two width fp flo fhi fql fqr fc mx snd fx fa
-      (by rw [act]; simp) (fun _ => ⟨_, _, update⟩) (fun _ ne => False.elim (ne act))
-  | @split p lo hi h x a sl sr h₁ h₂ h₃ h₄ ls rs f nl nr dl dr mx snd fx fa act
-      indices pushL pushR left right join ihL ihR =>
-    have mid : middle lo hi < 2^w := by unfold middle; omega
-    have first := ihL (by omega) flo mid
-    have second := ihR (by omega) mid fhi
-    rw [Nat.mul_add, Nat.mul_add, Nat.mul_one]
-    refine ArenaReturns.mono ?_ (layer_le (toll * nl) (toll * nr))
-    exact (layer (toll * nl) (toll * nr)).property fit two width fp flo fhi fql fqr fc mx snd fx fa
-      (by rw [act]; simp) (by rw [act]; simp)
-      (fun _ _ => ⟨indices, sl, sr, h₁, h₂, h₃, h₄, ls, rs, f, nl, nr, dl, dr,
-        pushL, pushR, left, right, join, first, second, by omega, by omega⟩)
+  | skip =>
+    arena_measure +calls [(routePrice.property, route_eval)] using [fit]
+    case budget => simp only [Nat.mul_one, toll, layer]; omega
+  | cut =>
+    arena_measure +calls [(routePrice.property, route_eval),
+      (lowerPrice.property, Lower.eval)] using [fit]
+    case budget => simp only [Nat.mul_one, toll, layer]; omega
+  | split _ _ _ _ _ _ _ _ left right _ ihL ihR =>
+    unfold middle at left right ihL ihR
+    arena_measure +calls [(routePrice.property, route_eval),
+      (lowerPrice.property, Lower.eval), (pullPrice.property, Pull.eval),
+      (ihL, left.eval), (ihR, right.eval)] using [fit]
+    case budget =>
+      rw [Nat.mul_add, Nat.mul_add, Nat.mul_one]
+      refine Nat.le_trans ?_ (layer_le _ _)
+      simp only [layer]
+      omega
 
 /-- Include initialization, entry, return and halt in every public charge. -/
 def price (visits : Nat) :=

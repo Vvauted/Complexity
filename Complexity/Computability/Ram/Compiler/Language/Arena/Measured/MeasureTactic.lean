@@ -45,6 +45,16 @@ continue from exactly that state and repeat the same operation. -/
 def advance (frame : Bool) : TacticM Unit :=
   Tactic.observedReturn ``ArenaReturns.branch_true ``ArenaReturns.branch_false frame
 
+/-- Try a single definitional step through a named price. Keep arithmetic
+and recursive definitions opaque when comparing unrelated bounds. -/
+private def samePrice : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let_expr LE.le _ _ cost allowed := ← instantiateMVars (← g.getType) | failure
+  let unfolded ← unfoldDefinition? allowed
+  unless ← withReducible (isDefEq cost (unfolded.getD allowed)) do failure
+  g.assign (← mkAppM ``Nat.le_refl #[cost])
+  replaceMainGoal []
+
 /-- Use an inferred price or leave one comparison with the stated budget.
 The continuation runs before attempting the comparison. -/
 def measure (facts : Array (TSyntax `term)) (action : TacticM Unit) :
@@ -57,7 +67,8 @@ def measure (facts : Array (TSyntax `term)) (action : TacticM Unit) :
     setGoals [g]
     let type ← instantiateMVars (← g.getType)
     unless type.hasExprMVar do
-      discard <| tryTactic <| focusAndDone <| evalTactic (← `(tactic| ram_bound))
+      unless ← tryTactic samePrice do
+        discard <| tryTactic <| focusAndDone <| evalTactic (← `(tactic| ram_bound))
     setGoals (rest ++ (← getUnsolvedGoals))
 
 /-- Infer a path through a measured body, optionally carrying heap facts. -/

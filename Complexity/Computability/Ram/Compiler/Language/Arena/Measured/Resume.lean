@@ -77,9 +77,10 @@ private def replaceObserved (goal : MVarId) (outputs equations : Array FVarId) :
         break
   return goal
 
-/-- Resume the measured continuation, optionally looking through reducible
-views of conjunctions. The original observation remains available. -/
-private def resumeCore (guards expose : Bool) (requested : Option (Name × Name × Name × Name)) :
+/-- Open the measured continuation, optionally looking through reducible
+views of conjunctions. The original observation remains available. Leave
+the first instruction for the chosen continuation driver. -/
+def openPost (expose : Bool) (requested : Option (Name × Name × Name × Name)) :
     TacticM Unit := withoutRecover <| focus <| withMainContext do
   let names ← match requested with
     | some (v, h, p, r) => pure #[v, h, p, r]
@@ -103,6 +104,10 @@ private def resumeCore (guards expose : Bool) (requested : Option (Name × Name 
   let (goal, equations) ← unpack expose goal post
   let goal ← replaceObserved goal #[value, heap] equations
   setGoals [goal]
+
+private def resumeCore (guards expose : Bool) (requested : Option (Name × Name × Name × Name)) :
+    TacticM Unit := do
+  openPost expose requested
   if guards then Tactic.returnToEffectWithGuards else Tactic.returnToEffect
 
 /-- Use the original continuation behavior without deriving guard facts. -/

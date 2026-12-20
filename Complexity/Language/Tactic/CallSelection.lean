@@ -32,7 +32,7 @@ structure Candidate where
 
 /-- Recognize a generated source observation without unfolding the code of
 the function. All coordinates, including the final heap, come from the proof. -/
-private def pointwise? (proof type : Lean.Expr) : MetaM (Option Lean.Expr) := do
+def pointwise? (proof type : Lean.Expr) : MetaM (Option Lean.Expr) := do
   let some (_, lhs, rhs) := type.eq? | return none
   unless rhs.isAppOf ``Part.some do return none
   let pair := rhs.appArg!.consumeMData
