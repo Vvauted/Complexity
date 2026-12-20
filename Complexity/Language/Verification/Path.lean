@@ -3,9 +3,8 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Language.Tactic.Guard
+import Complexity.Language.Tactic.Access
 import Complexity.Language.Tactic.Observations
-import Complexity.Language.Tactic.ReadEvidence
 import Complexity.Language.Verification.PathRules
 import Lean.Meta.Tactic.Apply
 
@@ -35,39 +34,10 @@ open Lean Meta Elab Tactic
 
 initialize registerTraceClass `Complexity.sourcePath
 
-/-- An access rule first introduces its own unknown result. Only match
-the determined inputs, then allow this result to be assigned by the
-successful equation at the reached heap. -/
-private def access (g : MVarId) (rule : Name) (ctx : MkSimpContextResult)
-    (indexed : Option (Array Lean.Expr)) : MetaM MVarId := do
-  let [witness, effect, next] ← g.apply (mkConst rule) { newGoals := .all } | failure
-  let type ← instantiateMVars (← effect.getType)
-  let some (_, lhs, rhs) := type.eq? | failure
-  let lhs := lhs.consumeMData
-  let_expr Except.ok _ _ value := rhs | failure
-  unless value == mkMVar witness && !lhs.hasMVar do failure
-  for decl in ← getLCtx do
-    let seen := (← instantiateMVars decl.type).consumeMData.headBeta.consumeMData
-    let some (_, op, ok) := seen.eq? | continue
-    if seen.hasMVar || !ok.isAppOf ``Except.ok then continue
-    unless ← SourceGuard.sameAccess lhs op.consumeMData do continue
-    unless (← isDefEq type seen) && (← witness.isAssigned) do failure
-    effect.assign decl.toExpr
-    return next
-  if let some rules := indexed then
-    let (simple, _) ← Meta.simp lhs ctx.ctx ctx.simprocs
-    let read ← SourceGuard.readAddress simple.expr
-    unless ← SourceGuard.sameRead lhs read do failure
-    if let some h ← ReadEvidence.lookup? read rules (arith := true) then
-      unless (← isDefEq type (← inferType h)) && (← witness.isAssigned) do failure
-      effect.assign h
-      return next
-  throwError "missing successful observation for {lhs}"
-
 private def advance (ctx : MkSimpContextResult) (indexed : Option (Array Lean.Expr))
     (g : MVarId) (stmt entry : Lean.Expr) : MetaM MVarId := do
-  if stmt.isAppOf ``Stmt.read then return ← access g ``TotalWP.read ctx indexed
-  if stmt.isAppOf ``Stmt.write then return ← access g ``TotalWP.write ctx none
+  if stmt.isAppOf ``Stmt.read then return ← SourceAccess.step g ``TotalWP.read ctx indexed
+  if stmt.isAppOf ``Stmt.write then return ← SourceAccess.step g ``TotalWP.write ctx none
   if stmt.isAppOfArity ``Stmt.ite 6 then
     let atom := stmt.getAppArgs[3]!
     let (yes, h) ← SourceGuard.select ctx g atom entry

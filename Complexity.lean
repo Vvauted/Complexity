@@ -234,10 +234,12 @@ import Complexity.Computability.Ram.Compiler.Language.DepthBound
 import Complexity.Computability.Ram.Compiler.Language.DepthLoop
 import Complexity.Computability.Ram.Compiler.Language.DepthTactic
 import Complexity.Computability.Ram.Compiler.Language.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.WorkDepthSteps
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
 import Complexity.Computability.Ram.Compiler.Language.UniformDepth
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
+import Complexity.Computability.Ram.Compiler.Language.CallPrefix
 import Complexity.Computability.Ram.Compiler.Language.CallInputs
 import Complexity.Computability.Ram.Compiler.Language.RealizationSafety
 import Complexity.Computability.Ram.Compiler.Language.FragmentTactic
@@ -606,6 +608,7 @@ import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
 import Complexity.Language.Heap.Change
 import Complexity.Language.Heap.FrameRead
+import Complexity.Language.Heap.ReadOption
 import Complexity.Language.Heap.ReadPredicate
 import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.UpdatedView
@@ -619,6 +622,8 @@ import Complexity.Language.Heap.Backward
 import Complexity.Language.Heap.Node
 import Complexity.Language.Heap.Shape
 import Complexity.Language.Heap.Automation
+import Complexity.Language.Tactic.Access
+import Complexity.Language.Tactic.Contract
 import Complexity.Language.Tactic.Guard
 import Complexity.Language.Tactic.ObservationRules
 import Complexity.Language.Tactic.Observations

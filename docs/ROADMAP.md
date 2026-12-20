@@ -111,9 +111,19 @@ give the contracts in execution order. A later precondition may need an
 observation from an earlier postcondition at its actual returned heap.
 For a straight-line chain on a specified domain, use
 `function_budget% program fn on pre using [(resources, total), …]`
-to infer both prices. A bound may depend on the mathematical inputs of
+to infer both prices. Calls can be separated by primitive bindings,
+known tests, reads, assignments and stores. Supply one pair for each
+reached call. Each operation uses the current heap. The
+[store example](ComplexityDocs/Verification/IntermediateCalls.lean)
+uses the first return to select a cell, updates it and calls a reader
+there. The work includes dispatch and both calls. Sequential helper
+frames share capacity. A bound may depend on the mathematical inputs of
 the enclosing declaration. [Two recursive scans](../Examples/Language/DependentCalls.lean)
-use the first postcondition to choose the second prefix. A fresh result
+use the first postcondition to choose the second prefix. In the
+[table-driven case](../Examples/Language/SelectedCalls.lean), a
+successful lookup at the returned index supplies both the bound and
+value of the intervening read. The [range update](../Examples/Language/SegmentBeats/Machine/CutBudget.lean)
+selects its next call from a returned tag. A fresh result
 without a proved relation to the model cannot set an outer price.
 The result applies to successful realizations. Establish
 termination and realizability separately, and account for other storage

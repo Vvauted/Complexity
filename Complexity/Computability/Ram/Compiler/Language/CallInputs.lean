@@ -4,14 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
+import Complexity.Computability.Ram.Compiler.Language.CallPrefix
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
 import Complexity.Computability.Ram.Compiler.Language.Linking.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.Linking.Tactic
 import Complexity.Language.Heap.Automation
-import Complexity.Language.Tactic.ObservationRules
+import Complexity.Language.Tactic.Contract
 
 /-!
-# Precondition proofs at consecutive source calls
+# Precondition proofs along a source call path
 
 `ram_call_input` closes one determined proposition from local facts. Project
 the current arguments and conjunctions, then reuse arithmetic, actual read
@@ -19,8 +20,10 @@ evidence and supplied frames. Missing facts cause the whole attempt to fail.
 
 `ram_source_calls using [(resource, spec), ...]` uses one pair of contracts
 at each successive call. Each continuation runs at the actual returned heap.
-On a paired work and depth goal, specify consecutive calls at the start of
-the statement. The final continuation is priced by the structural rules.
+On a paired work and depth goal the calls may have local work between
+them. Supply a successful observation for each accessed cell and enough
+evidence to select the reached tests. The final continuation is priced
+by the structural rules.
 For functions imported from one table add `via embedding` to the whole chain.
 Unsolved mathematical premises stay visible. Stop at a choice
 of continuations and use the individual `ram_source_call` rule there.
@@ -122,11 +125,11 @@ private def openPost : TacticM Unit := withMainContext do
   let type ← instantiateMVars (← getMainTarget)
   let premise ← isProp type
   if type.isForall && (← forallTelescope type fun _ t => pure (t.isAppOf ``StmtWorkDepth)) then
-    evalTactic (← `(tactic| intro _ _ _))
+    liftMetaTactic fun g => return [← Complexity.Language.SourceContract.enter g]
   if premise then Ram.LanguageCompiler.Tactic.normalizeValues
 
 private def pairedCall (resource specification : TSyntax `term) : TacticM Unit := focus do
-  let stmt ← Ram.LanguageCompiler.Tactic.exposeStatement 4
+  let stmt ← CallPrefix.reach
   if stmt.isAppOf ``Complexity.Language.Stmt.call then
     evalTactic (← `(tactic| apply StmtWorkDepth.call_of_spec $resource $specification))
   else if stmt.isAppOf ``Complexity.Language.Stmt.seq then
@@ -152,7 +155,9 @@ private def sourceCalls (pairs : Array (TSyntax `term))
     withoutRecover <| focus do
   let initial := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   let paired := initial.isAppOf ``StmtWorkDepth
-  if paired then evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+  if paired then
+    evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+    unpack
   for pair in pairs do
     let `(term| ($resource, $specification)) := pair
       | throwErrorAt pair "expected (resource, specification)"

@@ -25,6 +25,20 @@ bound requiring additional mathematics, use `ram_source_bounds_intro` and
 
 namespace Ram.LanguageCompiler
 
+open Lean Elab Tactic
+
+/-- Exact domains can identify the whole argument environment. Try that
+before opening the usual curried arguments for a general predicate. -/
+elab "ram_source_calls_intro" : tactic => do
+  if ← tryTactic (withoutRecover <| focus do
+      evalTactic (← `(tactic| apply FunctionWorkDepth.of_stmt))
+      liftMetaTactic fun g => return [← Complexity.Language.SourceContract.enter g true]) then
+    return
+  evalTactic (← `(tactic|
+    (ram_source_bounds_intro
+     intro _ input
+     try change _ ∧ _ at input)))
+
 /-- Derive both prices on a specified domain. The plain `function_budget%`
 form remains available for uniform certificates over all inputs. -/
 syntax "function_budget% " term:max term:max &"on" term:max
@@ -34,9 +48,7 @@ macro_rules
   | `(function_budget% $program $fn on $pre using [$pairs,*] $[via $embedding]?) =>
     `(show FunctionBudgetOn $program $fn $pre from
       ⟨_, _, by
-        ram_source_bounds_intro
-        intro _ input
-        try change _ ∧ _ at input
+        ram_source_calls_intro
         ram_source_calls using [$pairs,*] $[via $embedding]?
         case budget => exact Nat.le_refl _
         case capacity => exact Nat.le_refl _⟩)

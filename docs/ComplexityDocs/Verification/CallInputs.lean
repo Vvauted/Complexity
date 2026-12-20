@@ -107,6 +107,9 @@ example (seen : src.Contents before xs) (write : before.write dst i x = .ok afte
 
 Import `Complexity.Computability.Ram.Compiler.Language.CallBudget` for
 `function_budget% program fn on pre using [(jointBounds, sourceTotal), ...]`.
+The calls may have local work between them. See [a cell update](ComplexityDocs/Verification/IntermediateCalls.html) for an assignment and a store.
+A test requires a proved direction. A read or write requires evidence on
+the reached heap. An unsupported prefix must be proved separately.
 Give one pair per call in execution order. Append `via embedding` only
 when the pairs come from a common imported table.
 

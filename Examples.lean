@@ -81,11 +81,13 @@ import Examples.Language.ScalarCompiled
 import Examples.Language.Scope
 import Examples.Language.WorkDepth
 import Examples.Language.DependentCalls
+import Examples.Language.SelectedCalls
 import Examples.Language.ScopeCompiled
 import Examples.Language.ScopeCompiledWork
 import Examples.Language.SessionResources
 import Examples.Language.SegmentBeats.Initial
 import Examples.Language.SegmentBeats.Machine.Checks
+import Examples.Language.SegmentBeats.Machine.CutBudget
 import Examples.Language.SegmentBeats.Math.Checks
 import Examples.Language.SegmentBeats.Representation.Checks
 import Examples.Language.SegmentBeats.Sequence

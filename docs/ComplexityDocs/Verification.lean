@@ -56,6 +56,7 @@ import ComplexityDocs.Verification.FunctionDepth
 import ComplexityDocs.Verification.BranchInduction
 import ComplexityDocs.Verification.WorkDepth
 import ComplexityDocs.Verification.CallInputs
+import ComplexityDocs.Verification.IntermediateCalls
 import ComplexityDocs.Verification.RealizationSafety
 import ComplexityDocs.Verification.FunctionPrice
 import ComplexityDocs.Verification.Growth
@@ -186,6 +187,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Share a case analysis across independent proofs](ComplexityDocs/Verification/BranchInduction.html)
 - [Use one induction for work and depth](ComplexityDocs/Verification/WorkDepth.html)
 - [Prove inputs and chain effectful calls](ComplexityDocs/Verification/CallInputs.html)
+- [Update and read a cell between calls](ComplexityDocs/Verification/IntermediateCalls.html)
 - [Check arithmetic and buffer safety](ComplexityDocs/Verification/RealizationSafety.html)
 - [Reuse the price of a function call](ComplexityDocs/Verification/FunctionPrice.html)
 - [Combine source and machine contracts](ComplexityDocs/Verification/FunctionContract.html)
