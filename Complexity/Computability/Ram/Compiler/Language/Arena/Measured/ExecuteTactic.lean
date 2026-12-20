@@ -5,6 +5,9 @@ Authors: vvauted
 -/
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
+import Complexity.Language.Tactic.CallSelection
+import Complexity.Language.Tactic.Observations
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchContents
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
@@ -12,11 +15,17 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 /-!
 # Run a measured body at a physical launch
 
-`ram_execute launch using measurement, total` proves the conclusion of
-`ArenaReturns.execute`. Append `as out post cursor steps` to use the
-execution for further reasoning. The launch fixes the entry, word width
-and available frames. The measurement fixes the exit cursor and core
-price. The total specification supplies the result at this same entry.
+`ram_execute launch using price, source` specializes a measured body or
+a work and depth bound at the indicated launch. The source argument can
+be a total specification or a successful source equation. Open fields
+of selected input records with `with [facts]`.
+
+* At an arena launch, append `as out post cursor steps`. The measurement
+  fixes the exit cursor and core price.
+* At a preloaded launch, append `as out post steps within`. Supply
+  `via cover` before `with` to reuse a checked reachable fragment
+  or a full range-preservation theorem. Without a cover the tactic
+  attempts to check the reachable functions.
 -/
 
 namespace Ram.LanguageCompiler.ExecuteTactic
@@ -46,7 +55,10 @@ private partial def premise (launch : Lean.Expr) (label : String)
   let target ← instantiateMVars (← getMainTarget)
   if target.hasExprMVar || !(← isProp target) then
     throwError "supply the missing data of the {label} explicitly{indentExpr target}"
-  let close := CallInputs.closeWith label (pure ()) (some (cells launch))
+  let fallback := do
+    if ← tryTactic (focusAndDone (cells launch)) then return
+    evalTactic (← `(tactic| first | rfl | (simp only [Bool.false_eq_true, false_implies])))
+  let close := CallInputs.closeWith label (pure ()) (some fallback)
   let some name := (← withReducible (whnf target)).getAppFn.constName? | close
   if seen.contains name || !isStructure (← getEnv) name || name == ``And then close
   else
@@ -74,7 +86,7 @@ private def bindFact (slot fact : Lean.Expr) (label : String) : MetaM Unit := do
 entry is fixed we can only increase depth, using an actual inequality. -/
 private def instantiateBody (launch body : Lean.Expr) (hint : TSyntax `term) :
     TacticM Lean.Expr := do
-  let thm ← elabTermForApply hint
+  let thm ← elabTermForApply hint (mayPostpone := false)
   let (params, _, result) ← forallMetaTelescope (← inferType thm)
   let some actual ← whnfUntil (← instantiateMVars result) ``ArenaReturns
     | throwErrorAt hint "expected an ArenaReturns measurement{indentExpr result}"
@@ -101,37 +113,103 @@ private def instantiateBody (launch body : Lean.Expr) (hint : TSyntax `term) :
   justify launch le.mvarId! "launch depth"
   mkAppM ``ArenaReturns.mono_depth #[proof, ← instantiateMVars le]
 
+/-- Keep the exact entry as a precondition when the caller supplies
+a pointwise result rather than an input-indexed specification. -/
+private def specification (hint : TSyntax `term) : TacticM Lean.Expr := do
+  let h ← instantiateMVars (← elabTerm hint none)
+  if h.hasMVar then throwErrorAt hint "supply a fully specified source contract or execution"
+  let type ← instantiateMVars (← inferType h)
+  if let some point ← Complexity.Language.CallSelection.pointwise? h type then return point
+  unless (← whnfUntil type ``Complexity.Language.FunctionTotal).isSome do
+    throwErrorAt hint "expected a total specification or a successful evaluation with its heap"
+  return h
+
+private def arena (launch : Lean.Expr) (measured total : TSyntax `term) :
+    TacticM Lean.Expr := do
+  let run := mkConst ``ArenaReturns.execute
+  let (slots, _, _) ← forallMetaTelescope (← inferType run)
+  let #[body, spec, entry, input] := slots.extract (slots.size - 4) slots.size
+    | throwError "unexpected execution theorem"
+  bindFact entry launch "launch"
+  bindFact spec (← specification total) "source specification"
+  let measured ← instantiateBody launch body measured
+  bindFact body measured "measured return"
+  justify launch input.mvarId! "source precondition"
+  instantiateMVars (mkAppN run slots)
+
+/-- Run the reachability check at the function selected by the launch.
+A whole-table proof may be stronger than what this invocation needs. -/
+private def cover (slot : Lean.Expr) (hint : Option (TSyntax `term)) : TacticM Unit := do
+  let saved ← getGoals
+  try
+    -- This premise is an autoParam in the public theorem. The structural
+    -- range checker expects the actual closure predicate at the head.
+    let goal := slot.mvarId!
+    let some expected ← whnfUntil (← instantiateMVars (← goal.getType)) ``RangeClosedAt
+      | throwError "expected a range-closed fragment for this launch"
+    setGoals [← goal.replaceTargetDefEq expected]
+    if let some supplied := hint then
+      focusAndDone <| evalTactic (← `(tactic|
+        first | exact $supplied | exact RangeClosedAt.of_all $supplied))
+    else
+      focusAndDone <| evalTactic (← `(tactic| first | assumption | ram_source_ranges_at))
+  finally
+    setGoals saved
+
+private def preloaded (launch : Lean.Expr) (measured total : TSyntax `term)
+    (viaTerm : Option (TSyntax `term)) : TacticM Lean.Expr := do
+  let run := mkConst ``FunctionWorkDepth.execute_covered_within
+  let (slots, _, _) ← forallMetaTelescope (← inferType run)
+  let #[entry, spec, input, resource, ranges, depth] := slots.extract (slots.size - 6) slots.size
+    | throwError "unexpected work and depth execution theorem"
+  let some pair ← slots.findM? (fun arg => do
+      pure ((← inferType arg).isAppOf ``FunctionWorkDepth))
+    | throwError "missing work and depth premise"
+  bindFact entry launch "launch"
+  let price ← instantiateMVars (← elabTerm measured none)
+  if price.hasMVar then throwErrorAt measured "supply the parameters of the work and depth bound"
+  let price ← if (← whnfUntil (← inferType price) ``FunctionBudget).isSome then
+      mkAppM ``FunctionBudget.property #[price]
+    else pure price
+  bindFact pair price "work and depth bound"
+  bindFact spec (← specification total) "source specification"
+  justify launch input.mvarId! "source precondition"
+  justify launch resource.mvarId! "work and depth precondition"
+  justify launch depth.mvarId! "launch depth"
+  cover ranges viaTerm
+  instantiateMVars (mkAppN run slots)
+
 /-- Keep the range projections out of the author's continuation. Build a
 proof for an independently inferred proposition, without using the final
 goal to instantiate the core cost or to select a different execution. -/
-private def execution (start measured total : TSyntax `term) : TacticM Lean.Expr :=
-    withNewMCtxDepth do
+private def execution (start measured total : TSyntax `term)
+    (viaTerm : Option (TSyntax `term)) (facts : Array (TSyntax `term)) :
+    TacticM Lean.Expr := withNewMCtxDepth do
   let saved ← getGoals
   let result ← mkFreshExprMVar (mkSort .zero)
   let proof ← mkFreshExprSyntheticOpaqueMVar result
   try
     setGoals [proof.mvarId!]
     let launch ← instantiateMVars (← elabTerm start none)
-    if launch.hasExprMVar || (← whnfUntil (← inferType launch) ``FunctionArenaLaunch).isNone then
-      throwErrorAt start "expected a fully specified FunctionArenaLaunch"
-    ArgumentTactic.exposeRanges (← `(FunctionArenaLaunch.arguments $start))
-    for h in [← mkAppM ``FunctionArenaLaunch.two_lt_wordBound #[launch],
-        ← mkAppM ``FunctionArenaLaunch.positive #[launch],
-        ← mkAppM ``ArenaRep.cursor_le #[← mkAppM ``FunctionArenaLaunch.arena #[launch]]] do
-      let (_, g) ← (← getMainGoal).note (← mkFreshUserName `launchRange) h
-      replaceMainGoal [g]
+    if launch.hasMVar then throwErrorAt start "supply the parameters of the launch"
+    let type ← instantiateMVars (← inferType launch)
+    let isArena := (← whnfUntil type ``FunctionArenaLaunch).isSome
+    if isArena then
+      if viaTerm.isSome then throwError "an arena measurement already includes its own range proof"
+      ArgumentTactic.exposeRanges (← `(FunctionArenaLaunch.arguments $start))
+      for h in [← mkAppM ``FunctionArenaLaunch.two_lt_wordBound #[launch],
+          ← mkAppM ``FunctionArenaLaunch.positive #[launch],
+          ← mkAppM ``ArenaRep.cursor_le #[← mkAppM ``FunctionArenaLaunch.arena #[launch]]] do
+        let (_, g) ← (← getMainGoal).note (← mkFreshUserName `launchRange) h
+        replaceMainGoal [g]
+    else
+      unless (← whnfUntil type ``FunctionLaunch).isSome do
+        throwErrorAt start "expected a FunctionArenaLaunch or FunctionLaunch"
+      ArgumentTactic.exposeRanges (← `(FunctionLaunch.arguments $start))
+    for f in facts do Complexity.Language.Observations.exposeFacts f
     withMainContext do
-      let run := mkConst ``ArenaReturns.execute
-      let (slots, _, _) ← forallMetaTelescope (← inferType run)
-      let #[body, spec, entry, input] := slots.extract (slots.size - 4) slots.size
-        | throwError "unexpected execution theorem"
-      bindFact entry launch "launch"
-      let specification ← elabTerm total none
-      bindFact spec specification "total specification"
-      let measured ← instantiateBody launch body measured
-      bindFact body measured "measured return"
-      justify launch input.mvarId! "source precondition"
-      let h ← instantiateMVars (mkAppN run slots)
+      let h ← if isArena then arena launch measured total
+        else preloaded launch measured total viaTerm
       if h.hasMVar then throwError "supply the remaining parameters of the execution explicitly"
       unless ← isDefEq result (← inferType h) do
         throwError "execution result depends on an intermediate range proof"
@@ -143,12 +221,14 @@ private def execution (start measured total : TSyntax `term) : TacticM Lean.Expr
     setGoals saved
 
 /-- Publish a measured invocation, optionally opening its four results. -/
-syntax "ram_execute " term " using " term ", " term (" as " ident ident ident ident)? : tactic
+syntax "ram_execute " term " using " term ", " term (&"via" term:max)?
+  (" with " "[" term,+ "]")? (" as " ident ident ident ident)? : tactic
 
 elab_rules : tactic
-  | `(tactic| ram_execute $start using $measured, $total $[as $out $post $same $paid]?) =>
+  | `(tactic| ram_execute $start using $measured, $total $[via $range]?
+      $[with [$facts,*]]? $[as $out $post $same $paid]?) =>
     withoutRecover <| focus <| withMainContext do
-      let h ← execution start measured total
+      let h ← execution start measured total range (facts.map (·.getElems) |>.getD #[])
       let g ← getMainGoal
       if let some out := out then
         let name ← mkFreshUserName `invocation
@@ -160,7 +240,7 @@ elab_rules : tactic
       else
         let type ← inferType h
         unless ← isDefEq type (← g.getType) do
-          throwError "the launch yields{indentExpr type}\nuse 'as out post cursor steps' to reason about this execution"
+          throwError "the launch yields{indentExpr type}\nsupply four names after 'as' to reason about this execution"
         g.assign h
         replaceMainGoal []
 

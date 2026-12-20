@@ -89,7 +89,7 @@ theorem Visit.executeAt (run : Visit t B ql qr cap p lo hi h s f n d)
         (Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap) h entry,
       (out.value = s ∧ out.heap = f) ∧ out.cursor = cursor ∧ out.result.steps ≤ price n ∧
       ∀ address ∈ out.heapAccesses, address.toNat < storage limit height := by
-  ram_execute launch using run.measured, chmin_total run as out post same paid
+  ram_execute launch using run.measured, run.eval as out post same paid
   exact ⟨out, post, same, paid, fun _ member => out.heapAccesses_below member⟩
 
 /-- Publish the very execution whose sum and heap are specified by the trace. -/

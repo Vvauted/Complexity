@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution.Space
@@ -14,9 +15,9 @@ import Examples.Language.MixedTable
 [Range-preserving launches](ComplexityDocs/Verification/RangeLaunch.html) ·
 [Uniform budgets](ComplexityDocs/Verification/FunctionBudget.html)
 
-Import `Complexity.Computability.Ram.Compiler.Language.FunctionBudget` for
-`FunctionWorkDepth.execute_covered_within`. Use it when the source contract
-and the resource bound need different facts about the same input.
+Import `Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic`
+for `ram_execute`. At a preloaded launch, supply a paired work and depth
+proof and a source contract. They may need different facts at the same entry.
 
 In `MixedTable`, an enabled query reads a cell and calls a selector through
 a helper. A disabled query returns the cap immediately. The original source
@@ -45,13 +46,14 @@ theorem disabled :
 /-! ## One halted invocation
 
 The launch supplies the preloaded memory, argument ranges and capacity.
-Pass the source input and the resource input separately. Here `rfl` checks
-the flag in the actual arguments. A matching local resource hypothesis or
-a resource domain of `True` lets you omit that proof.
+Here `seen` supplies the contents. The flag in the launch arguments
+rules out the read and meets the resource precondition. The `as` clause
+names the execution, source postcondition, instruction bound and `Within`
+proof in that order.
 
 The default cover checks the query and its reachable helpers. The unrelated
 successor prevents a whole-table range proof, as `not_all_ranges` shows.
-The capacity proof compares zero internal levels to the original allowance.
+The driver checks that zero internal levels fit the original allowance.
 The outer frame still occupies space.
 -/
 
@@ -70,9 +72,7 @@ theorem disabledRun (seen : xs.Contents initial a)
         (lowerFunc Ops.program Ops.queryId) (4 + 2 + 2) + 1 ∧
       out.Within depth ∧ out.heapAccesses.card ≤
         heapLimit + (depth + 1) * Ram.ABI.frameSize (programControl Ops.program) := by
-  obtain ⟨out, post, paid, within⟩ :=
-    disabled.execute_covered_within launch (query_total a) ⟨seen, by simp⟩ rfl
-      (capacity := Nat.zero_le depth)
+  ram_execute launch using disabled, (query_total a) as out post paid within
   exact ⟨out, post, paid, within, within.heapAccesses_card_le⟩
 
 /-!
@@ -83,10 +83,11 @@ Input loading and external scheduling are outside the invocation.
 
 ## Checking the limits
 
-The uniform query budget covers the enabled path too. Its two internal
-levels exceed an allowance of one. The helper's own budget fits one level
-but belongs to another function. The conditional proof applies at this
-same launch without changing its capacity.
+`queryBudget.property` gives the paired bound for both branches. The
+uniform budget needs two internal levels. The helper's own budget fits
+one level but belongs to another function. The disabled proof fits the
+one-level launch. Use `via cover` to supply the reachable fragment
+explicitly.
 -/
 
 example : ¬ queryBudget.nesting.val ≤ 1 := by decide
@@ -96,29 +97,26 @@ example (seen : xs.Contents initial a)
       (Ops.query_args xs i cap false) initial entry) :
     ∃ out : FunctionExecution Ops.program Ops.queryId heapLimit placement
         (Ops.query_args xs i cap false) initial entry, out.Within 1 := by
-  have input : xs.Contents initial a ∧ (false = true → i < a.size) := ⟨seen, by simp⟩
   have cover : RangeClosedAt w Ops.program Ops.queryId := by ram_source_ranges_at
   fail_if_success
-    have bad := queryBudget.property.execute_covered_within launch (query_total a) input
-      (cover := cover)
+    ram_execute launch using queryBudget, (query_total a) via cover as out post paid within
   fail_if_success
-    have bad := cappedBudget.property.execute_covered_within launch (query_total a) input
-      trivial cover (Nat.le_refl 1)
-  obtain ⟨out, _, _, within⟩ :=
-    disabled.execute_covered_within launch (query_total a) input rfl cover (Nat.zero_le 1)
+    ram_execute launch using cappedBudget.property, (query_total a) via cover as out post paid within
+  ram_execute launch using disabled, (query_total a) via cover as out post paid within
   exact ⟨out, within⟩
 
--- A legal enabled read still cannot use the disabled path's price.
+-- The enabled launch needs its own price and an in-bounds index.
 example (seen : xs.Contents initial a) (hi : i < a.size)
     (launch : FunctionLaunch Ops.program Ops.queryId 2 heapLimit placement
       (Ops.query_args xs i cap true) initial entry) :
     ∃ out : FunctionExecution Ops.program Ops.queryId heapLimit placement
         (Ops.query_args xs i cap true) initial entry,
       out.value = min (a.getD i cap) cap ∧ out.result.steps ≤ queryBudget.steps ∧ out.Within 2 := by
-  have input : xs.Contents initial a ∧ (true = true → i < a.size) := ⟨seen, fun _ => hi⟩
   fail_if_success
-    have bad := disabled.execute_covered_within launch (query_total a) input
-      (capacity := Nat.zero_le 2)
-  exact queryBudget.execute_covered_within launch (query_total a) input
+    ram_execute launch using disabled, (query_total a) as out post paid within
+  fail_if_success
+    clear hi
+    ram_execute launch using queryBudget.property, (query_total a) as out post paid within
+  ram_execute launch using queryBudget.property, (query_total a)
 
 end ComplexityDocs.Verification.PairedLaunch

@@ -9,9 +9,7 @@ import Examples.Language.Splay.Depth
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Realization.Launch
 import Complexity.Computability.Ram.Compiler.Language.Realization.RangeTactic
-import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
-import Complexity.Computability.Ram.Compiler.Language.CallInputs
-import Complexity.Language.Tactic.Observations
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 
 /-!
 # Executing the verified splay source on the word RAM
@@ -127,11 +125,8 @@ theorem splay_execute {w heapLimit : Nat} {placement : Nat → Ram.Word w}
       Post key keys left right query tree heap outcome.value outcome.heap ∧
       outcome.result.steps ≤ splayInvocationBound key query tree ∧
       outcome.result.steps ≤ splayInstructionFactor * (searchDepth key query tree + 1) := by
-  obtain ⟨outcome, property, bounded, _⟩ :=
-    (splay_workDepth_at key query tree).execute_covered_within launch
-      (splay_total key query tree) ⟨rfl, rfl, input⟩
-      (by with_observations [input] => ram_call_input)
-      (.of_all (program_rangePreserving w))
-  exact ⟨outcome, property, bounded, bounded.trans (splayInvocationBound_le key query tree)⟩
+  ram_execute launch using (splay_workDepth_at key query tree), (splay_total key query tree)
+    via (program_rangePreserving w) with [input] as out post paid within
+  exact ⟨out, post, paid, paid.trans (splayInvocationBound_le key query tree)⟩
 
 end Complexity.Language.Examples.Splay
