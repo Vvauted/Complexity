@@ -11,6 +11,7 @@ import Complexity.Analysis.Asymptotics.Polynomial
 import Complexity.Analysis.Asymptotics.Sum
 import Complexity.Analysis.Asymptotics.Traversal
 import Complexity.Analysis.Log
+import Complexity.Analysis.Reservation
 import Complexity.Computability.Ram.Array.Basic
 import Complexity.Computability.Ram.Array.BinaryInsertion
 import Complexity.Computability.Ram.Array.Contents
@@ -115,6 +116,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.ExecutionCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Frame
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Series
+import Complexity.Computability.Ram.Compiler.Language.Arena.Series.Admission
 import Complexity.Computability.Ram.Compiler.Language.Arena.Series.Amortized
 import Complexity.Computability.Ram.Compiler.Language.Arena.Series.Space
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal

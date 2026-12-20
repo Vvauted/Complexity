@@ -19,6 +19,7 @@ import Examples.Language.CallObservations
 import Examples.Language.FramedCalls
 import Examples.Language.LaunchInputs
 import Examples.Language.ArenaSeries
+import Examples.Language.BatchAdmission
 import Examples.Language.SegmentBeatsSeries
 import Examples.Language.FrontendRegression
 import Examples.Language.Growth

@@ -102,3 +102,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 32. Carry frames between measured calls](R32.md)
 * [Round 33. Compose actual arena calls with amortized time and cumulative space](R33.md)
 * [Round 34. Reuse typed observations for launch premises](R34.md)
+* [Round 35. Admit a schedule from pointwise evidence and aggregate headroom](R35.md)
