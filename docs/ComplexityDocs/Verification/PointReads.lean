@@ -109,4 +109,32 @@ example {τ σ : CellTy} {dst : Buffer τ} {src : Buffer σ}
   fail_if_success (clear before; heap_frame)
   heap_frame
 
+/-!
+## Mix a preserved read with a possible update
+
+A Boolean store leaves the earlier Nat read intact. The next store might
+reach the reader through another view. The result keeps that choice open
+by comparing physical addresses.
+-/
+
+example {flags : Buffer .bool} {old : Nat} (before : start.read v i = .ok old)
+    (mark : start.write flags 0 true = .ok middle)
+    (store : middle.write w j x = .ok finish) :
+    finish.read v i = .ok
+      (if (w.object, w.offset + j) = (v.object, v.offset + i) then x else old) := by
+  fail_if_success (clear mark; heap_frame)
+  heap_frame
+
+/-!
+A helper can also run after the update. Its frame must exclude the reader.
+-/
+
+example {scratch : Buffer .nat} {old : Nat} (before : start.read v i = .ok old)
+    (store : start.write w j x = .ok middle)
+    (effect : scratch.PreservesOutside middle finish) (sep : scratch.Disjoint v) :
+    finish.read v i = .ok
+      (if (w.object, w.offset + j) = (v.object, v.offset + i) then x else old) := by
+  fail_if_success (clear sep; heap_frame)
+  heap_frame
+
 end ComplexityDocs.Verification.PointReads

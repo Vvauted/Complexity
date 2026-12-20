@@ -169,3 +169,5 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 90. Follow conditional cell updates across aliased helper calls](R90.md)
 * [Round 91. Normalize work and depth before leaving a helper continuation](R91.md)
 * [Round 92. Accept algebraic function bounds with checked initialization](R92.md)
+* [Round 93. Combine frame proofs and conditional cell updates on one heap history](R93.md)
+* [R80–R93 findings in Chinese. 调用结束以后，哪些事实可以直接用](R80-R93-FINDINGS.md)
