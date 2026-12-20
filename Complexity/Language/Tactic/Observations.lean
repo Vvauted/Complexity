@@ -16,10 +16,10 @@ namespace Complexity.Language.Observations
 
 open Lean Meta Elab Tactic
 
-/-- Add a proof and its immediate proof fields, or the proof fields of a
+/-- Select a proof and its immediate proof fields, or the proof fields of a
 selected data record. The proof-only mode preserves the original
 `heap_frame using` interface, including its syntactic record lookup. -/
-def exposeFacts (hint : TSyntax `term) (proofOnly := false) : TacticM Unit :=
+def selectFacts (hint : TSyntax `term) (proofOnly := false) : TacticM (Array Lean.Expr) :=
     withMainContext do
   let value ← elabTerm hint none
   let type ← instantiateMVars (← inferType value)
@@ -38,6 +38,12 @@ def exposeFacts (hint : TSyntax `term) (proofOnly := false) : TacticM Unit :=
           facts := facts.push fact
   if facts.isEmpty then
     throwErrorAt hint "expected a proof or a record with immediate proof fields"
+  return facts
+
+/-- Add the requested evidence to the current goal. -/
+def exposeFacts (hint : TSyntax `term) (proofOnly := false) : TacticM Unit :=
+    withMainContext do
+  let facts ← selectFacts hint proofOnly
   let stem := if proofOnly then `frameFact else `observation
   for fact in facts do
     let (_, next) ← (← getMainGoal).note (← mkFreshUserName stem) fact

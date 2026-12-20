@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.ArrayIterationCompiled
+import Complexity.Language.Tactic.ObservationRules
 import Complexity.Computability.Ram.Compiler.Language.Buffer.Copy.AppendReady
 import Complexity.Computability.Ram.Compiler.Language.Arena.Tactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
@@ -157,18 +158,15 @@ theorem body_measured {w heapLimit cursor : Nat} (positive : 0 < w)
       (fun _ control finalCursor _ => control = .normal ∧
         finalCursor = cursor + (model_state model).values.size + (model_chunk model).size)
       ⟨View.symm locals, heap⟩ cursor := by
+  expose_observations [valid, related] simp [invariant, modelRel, Representation.prod_rel,
+    Representation.comap_rel]
+  have copiesEq : (model_state model).copies = _ := (model_rel_state related).2
+  have remainingEq : model_remaining model = _ := model_rel_remaining related
   have stateFits := RepresentationFits.valueFits (invariant_state_fits valid)
     (model_rel_state related)
-  obtain ⟨remainingFits, copiesFit, sizeFit, chunkSizeFit, valuesFit, chunkFit, space⟩ := valid
-  change decide (0 < model_remaining model) = true at active
   have activeCount : 0 < model_remaining model := of_decide_eq_true active
-  have stateObserved := model_rel_state related
-  have chunkObserved := model_rel_chunk related
-  have leftObserved : locals.2.1.1.Contents heap (model_state model).values := stateObserved.1
-  have copiesEq : (model_state model).copies = locals.2.1.2 := stateObserved.2
-  have remainingEq : model_remaining model = locals.1 := model_rel_remaining related
   have chunkDescriptorFits := RepresentationFits.valueFits
-    (RepresentationFits.array .nat chunkSizeFit) chunkObserved
+    (RepresentationFits.array .nat (by assumption)) (model_rel_chunk related)
   have roundSizeFits : (model_state model).values.size + (model_chunk model).size < 2 ^ w := by
     have multiple : (model_chunk model).size ≤
         model_remaining model * (model_chunk model).size := by
@@ -176,17 +174,12 @@ theorem body_measured {w heapLimit cursor : Nat} (positive : 0 < w)
     omega
   have roundSpace : cursor + (model_state model).values.size +
       (model_chunk model).size ≤ heapLimit := by
-    have reserveStep := reserve_succ (model_remaining model - 1)
-      (model_state model).values.size (model_chunk model).size
-    rw [Nat.sub_add_cancel activeCount] at reserveStep
-    rw [reserveStep] at space
+    have reserved := reserve_model_step model active
     omega
-  have nextCopiesFit : locals.2.1.2 + 1 < 2 ^ w := by omega
-  have currentRemainingFit : locals.1 < 2 ^ w := by omega
   have appended := BufferCopy.append_arenaMeasured (w := w) (heapLimit := heapLimit)
-    (cursor := cursor) positive locals.2.1.1 locals.2.2.2.1
-    (model_state model).values (model_chunk model) heap leftObserved chunkObserved
-    valuesFit chunkFit roundSizeFits roundSpace
+    (cursor := cursor) positive _ _
+    (model_state model).values (model_chunk model) heap (by assumption) (by assumption)
+    (by assumption) (by assumption) roundSizeFits roundSpace
   ram_source_locals ArrayRangeNative.Source.repeatAppend_loop1 at *
   ram_source_arena_step
   ram_source_arena_call measured using appended
@@ -195,6 +188,7 @@ theorem body_measured {w heapLimit cursor : Nat} (positive : 0 < w)
   have cursorEq := appendObserved.1
   subst appendCursor
   ram_source_arena_step
+  all_goals omega
 
 /-- The same finite loop is ready, consuming exactly the sum of its fresh arrays. -/
 theorem loop_ready {w heapLimit cursor : Nat} (positive : 0 < w)

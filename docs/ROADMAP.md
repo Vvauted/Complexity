@@ -286,6 +286,10 @@ named cost selection and a typed runner result. The source proof can
 [replay a single equation](ComplexityDocs/Verification/SourceReplay.lean)
 from successful reads, stores, helper results and branch comparisons.
 The author still supplies those equations at their actual heaps.
+The [selection pass](ComplexityDocs/Verification/SelectedEvidence.lean)
+can expose nested facts from a known representation with caller-chosen
+rules. The resource proof uses this for root and child observations
+without opening the argument of a recursive call.
 Its tree descent, representation
 and logarithmic potential arguments remain genuine mathematical work. The next
 improvement should make another author reuse these interfaces without learning

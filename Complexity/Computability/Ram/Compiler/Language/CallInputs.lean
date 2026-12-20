@@ -8,6 +8,7 @@ import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
 import Complexity.Computability.Ram.Compiler.Language.Linking.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.Linking.Tactic
 import Complexity.Language.Heap.Automation
+import Complexity.Language.Tactic.ObservationRules
 
 /-!
 # Precondition proofs at consecutive source calls
@@ -29,14 +30,6 @@ namespace Ram.LanguageCompiler.CallInputs
 
 open Lean Meta Elab Tactic
 
-/-- Keep the original packed hypothesis. Its projections are local to the
-proof of this input. Do not unfold arbitrary representation predicates. -/
-private partial def components (fact : Lean.Expr) : MetaM (Array Lean.Expr) := do
-  let type ← withReducible (whnf (← inferType fact))
-  unless type.isAppOf ``And do return #[fact]
-  return (← components (← mkAppM ``And.left #[fact])) ++
-    (← components (← mkAppM ``And.right #[fact]))
-
 private def unpack : TacticM Unit := liftMetaTactic fun initial => initial.withContext do
   let mut goal := initial
   for decl in ← getLCtx do
@@ -44,7 +37,7 @@ private def unpack : TacticM Unit := liftMetaTactic fun initial => initial.withC
     let type ← instantiateMVars decl.type
     if type.hasExprMVar || !(← isProp type) then continue
     unless (← withReducible (whnf type)).isAppOf ``And do continue
-    for fact in ← components decl.toExpr do
+    for (fact, _) in ← Complexity.Language.Observations.conjuncts decl.toExpr type do
       let (_, g) ← goal.note (← mkFreshUserName `input) fact
       goal := g
   return [goal]

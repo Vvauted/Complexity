@@ -7,6 +7,7 @@ import Examples.Language.Splay.Descent
 import Examples.Language.Splay.ResourceBasics
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Language.Tactic.ObservationRules
 
 /-!
 # Work and internal depth of the same splay invocation
@@ -62,54 +63,43 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     intro args heap input
     simp only [searchDepth_nil, Nat.zero_add, Nat.mul_one]
     omega
-  all_goals
-    ram_source_bounds_intro (keys left right currentRoot currentQuery)
-    intro heap input
-    simp only [splayCostPre, Implementation.splay_onArgs, Env.head_cons, Env.tail_cons] at input
-    rcases input with ⟨rootEq, queryEq, represented⟩
-    subst currentRoot currentQuery
-    rcases BufferTree.Rep.node_iff.mp represented with
-      ⟨nonzero, readKey, readLeft, readRight, repA, repB⟩
-    dsimp only [BufferTree.root]
-  case hit z a b e =>
-    ram_source_bounds simp [splayDepthBound, Tree.height]
-  case leftEnd z b l =>
-    simp only [BufferTree.root] at readLeft
-    ram_source_bounds simp [splayDepthBound, Tree.height]
-  case rightEnd z a r =>
-    simp only [BufferTree.root] at readRight
-    ram_source_bounds simp [splayDepthBound, Tree.height]
-  case' leftHit | leftLeft | leftRight =>
-    rcases BufferTree.Rep.node_iff.mp repA with
-      ⟨childNonzero, readChildKey, readChildLeft, readChildRight, repX, repY⟩
-    simp only [BufferTree.root] at readLeft
-  case' rightHit | rightLeft | rightRight =>
-    rcases BufferTree.Rep.node_iff.mp repB with
-      ⟨childNonzero, readChildKey, readChildLeft, readChildRight, repX, repY⟩
-    simp only [BufferTree.root] at readRight
-  case leftHit z b l y x c e =>
-    ram_source_bounds using [rightPair] simp [splayDepthBound, Tree.height]
-  case rightHit z a r y c x e =>
-    ram_source_bounds using [leftPair] simp [splayDepthBound, Tree.height]
   case' leftLeft root other outer child x y inner recursive =>
     have progress : searchDepth key query x + 1 ≤
         searchDepth key query (.node root (.node child x y) other) := by
       cases x <;> simp [searchDepth, outer, inner]
-    ram_source_bounds using [recursive, rightPair] simp [splayDepthBound, Tree.height]
   case' leftRight root other outer child x y inner recursive =>
     have progress : searchDepth key query y + 1 ≤
         searchDepth key query (.node root (.node child x y) other) := by
       cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt inner]
-    ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
   case' rightLeft root other outer child x y inner recursive =>
     have progress : searchDepth key query x + 1 ≤
         searchDepth key query (.node root other (.node child x y)) := by
       cases x <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer]
-    ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
   case' rightRight root other outer child x y inner recursive =>
     have progress : searchDepth key query y + 1 ≤
         searchDepth key query (.node root other (.node child x y)) := by
       cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer, Nat.not_lt_of_gt inner]
+  all_goals
+    ram_source_bounds_intro (keys left right currentRoot currentQuery)
+    intro heap input
+    -- Reduce known links while keeping the roots of unknown subtrees intact.
+    expose_observations [input] simp [splayCostPre, Implementation.splay_onArgs,
+      Env.head_cons, Env.tail_cons, BufferTree.Rep.node_iff,
+      BufferTree.root.eq_1, BufferTree.root.eq_2]
+    subst currentRoot currentQuery
+  case hit | leftEnd | rightEnd =>
+    ram_source_bounds simp [splayDepthBound, Tree.height]
+  case leftHit =>
+    ram_source_bounds using [rightPair] simp [splayDepthBound, Tree.height]
+  case rightHit =>
+    ram_source_bounds using [leftPair] simp [splayDepthBound, Tree.height]
+  case' leftLeft =>
+    ram_source_bounds using [recursive, rightPair] simp [splayDepthBound, Tree.height]
+  case' leftRight =>
+    ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
+  case' rightLeft =>
+    ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
+  case' rightRight =>
     ram_source_bounds using [recursive, leftPair] simp [splayDepthBound, Tree.height]
   all_goals ram_call_input
 

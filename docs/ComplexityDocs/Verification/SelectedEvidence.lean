@@ -3,7 +3,9 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Language.Buffer.Prepare
 import Complexity.Language.Heap.CellUpdate
+import Complexity.Language.Tactic.ObservationRules
 import Complexity.Language.Tactic.Observations
 
 /-!
@@ -42,6 +44,62 @@ theorem observe (update : xs.CellUpdate initial finish values i hi new)
       finish.read reader.val j = .ok (saved[j]'ready.2) := by
   with_observations [update, reader, ready] =>
     refine ⟨?_, (update.contents_of_disjoint ?_ ?_).read ?_⟩ <;> assumption
+
+/-! ## Reading after a store
+
+The scalar store takes a buffer, an index and a value. For that known
+argument tuple, `write_eval_iff` turns the call into an equation on the
+actual heaps. Unfolding `Ready` inside the reader's input exposes the
+separation and index proofs under a second conjunction.
+
+`expose_observations` adds the resulting facts to the current goal and
+keeps the original proofs. The frame rule still needs the successful
+write, the reader's original contents and separation. Only then can
+we use the index bound to read at `finish`.
+-/
+
+open Buffer.Prepare
+
+/-- Read back the stored value and a cell of a disjoint view after the same call. -/
+theorem readAfterStore (writer reader : Buffer .nat) (data : Array Nat) (value : Nat)
+    (called : writeProgram.eval writeEntry (writeArgs writer i value) initial =
+      Part.some (.ok (), finish))
+    (input : reader.Contents initial data ∧ Ready writer reader data j) :
+    finish.read writer i = .ok value ∧
+      ∃ bound : j < data.size, finish.read reader j = .ok (data[j]'bound) := by
+  expose_observations [called, input] simp [write_eval_iff, Ready]
+  have written : initial.write writer i value = .ok finish := by assumption
+  have bound : j < data.size := by assumption
+  refine ⟨Heap.read_write written, bound,
+    (Buffer.Contents.write_of_disjoint ?_ written ?_).read bound⟩
+  all_goals assumption
+
+/-! An unknown argument tuple does not identify the destination.
+A possible call under a disjunction also needs a case split. Even
+a known call supplies a write only at its own entry heap. -/
+
+example (writer : Buffer .nat) (value : Nat) (args : Env writeSignature.params)
+    (_unknown : writeProgram.eval writeEntry args initial = Part.some (.ok (), finish))
+    (_possible : writeProgram.eval writeEntry (writeArgs writer i value) initial =
+      Part.some (.ok (), finish) ∨ finish = initial)
+    (called : writeProgram.eval writeEntry (writeArgs writer i value) initial =
+      Part.some (.ok (), finish)) :
+    initial.write writer i value = .ok finish := by
+  fail_if_success (expose_observations [_unknown] simp [write_eval_iff]; assumption)
+  fail_if_success (expose_observations [_possible] simp [write_eval_iff]; assumption)
+  fail_if_success expose_observations [(show Ready writer writer #[] i from ?_)]
+  expose_observations [called] simp [write_eval_iff]
+  fail_if_success (generalize initial = other; assumption)
+  assumption
+
+-- The store equation alone cannot supply the reader's separation proof.
+example (writer reader : Buffer .nat) (value : Nat) (data : Array Nat)
+    (written : initial.write writer i value = .ok finish)
+    (seen : reader.Contents initial data) (ready : Ready writer reader data j) :
+    reader.Contents finish data := by
+  fail_if_success (clear ready; exact seen.write_of_disjoint written (by assumption))
+  expose_observations [ready] simp [Ready]
+  exact seen.write_of_disjoint written (by assumption)
 
 /-! ## What selection rejects
 
