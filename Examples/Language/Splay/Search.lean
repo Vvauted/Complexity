@@ -113,6 +113,45 @@ theorem searchDepth_right (keys : Nat → Nat) (query root : Nat) (left right : 
   | nil => exact (hne rfl).elim
   | node => simp only [searchDepth, if_pos h, if_neg (Nat.not_lt_of_ge (Nat.le_of_lt h))]
 
+/-- Search through a child toward a grandchild. An absent grandchild
+leaves the focus at the child and contributes just the first edge. -/
+structure SearchDescent (key : Nat → Nat) (query : Nat) (tree child inner : Tree Nat) : Prop where
+  focus : searchFocus key query tree =
+    if inner = .nil then child else searchFocus key query inner
+  depth : searchDepth key query tree =
+    searchDepth key query inner + (if inner = .nil then 1 else 2)
+
+/-- The child is present even when the selected grandchild is empty. -/
+theorem SearchDescent.progress {key : Nat → Nat} {query : Nat} {tree child inner : Tree Nat}
+    (step : SearchDescent key query tree child inner) :
+    searchDepth key query inner + 1 ≤ searchDepth key query tree := by
+  rw [step.depth]
+  split <;> omega
+
+theorem search_left_left (key : Nat → Nat) (query z y : Nat) (inner c d : Tree Nat)
+    (outer : query < key z) (turn : query < key y) :
+    SearchDescent key query (.node z (.node y inner c) d) (.node y inner c) inner := by
+  cases inner <;> constructor <;>
+    simp [searchFocus, searchDepth, outer, turn]
+
+theorem search_left_right (key : Nat → Nat) (query z y : Nat) (a inner d : Tree Nat)
+    (outer : query < key z) (turn : key y < query) :
+    SearchDescent key query (.node z (.node y a inner) d) (.node y a inner) inner := by
+  cases inner <;> constructor <;>
+    simp [searchFocus, searchDepth, outer, turn, Nat.not_lt_of_gt turn]
+
+theorem search_right_left (key : Nat → Nat) (query z y : Nat) (a inner d : Tree Nat)
+    (outer : key z < query) (turn : query < key y) :
+    SearchDescent key query (.node z a (.node y inner d)) (.node y inner d) inner := by
+  cases inner <;> constructor <;>
+    simp [searchFocus, searchDepth, outer, turn, Nat.not_lt_of_gt outer]
+
+theorem search_right_right (key : Nat → Nat) (query z y : Nat) (a b inner : Tree Nat)
+    (outer : key z < query) (turn : key y < query) :
+    SearchDescent key query (.node z a (.node y b inner)) (.node y b inner) inner := by
+  cases inner <;> constructor <;>
+    simp [searchFocus, searchDepth, outer, turn, Nat.not_lt_of_gt outer, Nat.not_lt_of_gt turn]
+
 /-- Ordinary search traverses no more edges than there are original internal nodes. -/
 theorem searchDepth_le_numNodes (keys : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     searchDepth keys query tree ≤ tree.numNodes := by

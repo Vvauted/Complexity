@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax
-import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
-import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 
 /-!
 # Work and call depth of a trailing run
@@ -72,14 +71,10 @@ theorem bounds :
     ram_source_bounds_intro (xs target n) <;>
     rintro heap ⟨rfl, rfl, seen, fits⟩
   case case1 => ram_source_bounds simp [core]
-  case' case2 i guard ih | case3 i guard =>
+  case case2 i guard ih | case3 i guard =>
     have hi : i < values.size := fits
     simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
     have read := seen.read hi
-  case case2 =>
-    ram_source_bounds using [ih] simp [core]
-    ram_call_input
-  case case3 =>
-    ram_source_bounds simp [core]
+    ram_source_bounds +local simp [core]
 
 end WorkDepth

@@ -146,3 +146,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 68. Read through successful stores on the reached heap](R68.md)
 * [Round 69. Expose a named fixed cost before induction](R69.md)
 * [Round 70. Give a paired helper budget checked names](R70.md)
+* [Round 71. Share the mathematical search step across independent proofs](R71.md)

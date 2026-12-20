@@ -50,6 +50,7 @@ theorem zig_zig_right (key : Nat → Nat) (keys left right : Buffer .nat)
       (rebuilt.nodup unique) keysLeft keysRight leftRight
   have first := rebuilt.trans ⟨firstRep, Tree.inorder_rotateLeft _, firstFrame⟩
   simp only [Tree.rotateLeft_node] at firstRep
+  have search := search_right_right key query z y a b inner rootLt childLt
   cases next with
   | nil =>
     have empty : inner = .nil := recTrace.eq_nil_iff.mp rfl
@@ -60,9 +61,8 @@ theorem zig_zig_right (key : Nat → Nat) (keys left right : Buffer .nat)
     refine ⟨.node y (.node z a b) .nil, afterFirst, ?_, firstRep, ?_,
       first.frame⟩
     · source_replay Implementation.splay_eq
-    · simpa only [searchFocus, searchDepth, if_pos rootLt, if_pos childLt,
-        if_neg (Nat.not_lt_of_ge rootLt.le), if_neg (Nat.not_lt_of_ge childLt.le),
-        Nat.zero_add] using SplayTrace.zigRight y z a b (.nil : Tree Nat)
+    · rw [search.focus, search.depth, if_pos rfl, if_pos rfl, searchDepth_nil]
+      exact .zigRight y z a b .nil
   | node x c d =>
     have innerNonempty : inner ≠ .nil := by
       intro empty
@@ -79,15 +79,7 @@ theorem zig_zig_right (key : Nat → Nat) (keys left right : Buffer .nat)
     refine ⟨.node x (.node y (.node z a b) c) d, finish, ?_, finalRep, ?_,
       result.frame⟩
     · source_replay Implementation.splay_eq
-    · have focused : searchFocus key query (.node z a (.node y b inner)) =
-          searchFocus key query inner := by
-        rw [searchFocus_right key query z a (.node y b inner) rootLt (by simp),
-          searchFocus_right key query y b inner childLt innerNonempty]
-      have depth : searchDepth key query (.node z a (.node y b inner)) =
-          searchDepth key query inner + 2 := by
-        rw [searchDepth_right key query z a (.node y b inner) rootLt (by simp),
-          searchDepth_right key query y b inner childLt innerNonempty]
-      rw [focused, depth]
+    · rw [search.focus, search.depth, if_neg innerNonempty, if_neg innerNonempty]
       exact .zigZigRight recTrace
 
 /-- Right-left descent reattaches the actual recursive result, rotates the
@@ -109,6 +101,7 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
   obtain ⟨yNonzero, yKey, yLeft, yRight, innerRep, dRep⟩ := Rep.node_iff.mp oldChild
   obtain ⟨afterUpdate, update, child⟩ :=
     changed.replace_left oldChild childUnique keysLeft keysRight leftRight
+  have search := search_right_left key query z y a inner d rootLt queryLtChild
   cases next with
   | nil =>
     have empty : inner = .nil := recTrace.eq_nil_iff.mp rfl
@@ -120,9 +113,8 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
     refine ⟨.node y (.node z a .nil) d, finish, ?_, finalRep, ?_,
       rebuilt.frame.trans rotationFrame⟩
     · source_replay Implementation.splay_eq
-    · simpa only [searchFocus, searchDepth, if_pos rootLt, if_pos queryLtChild,
-        if_neg (Nat.not_lt_of_ge rootLt.le), Nat.zero_add] using
-        SplayTrace.zigRight y z a (.nil : Tree Nat) d
+    · rw [search.focus, search.depth, if_pos rfl, if_pos rfl, searchDepth_nil]
+      exact .zigRight y z a .nil d
   | node x b c =>
     have innerNonempty : inner ≠ .nil := by
       intro empty
@@ -142,15 +134,7 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
     refine ⟨.node x (.node z a b) (.node y c d), finish, ?_, finalRep, ?_,
       result.frame⟩
     · source_replay Implementation.splay_eq
-    · have focused : searchFocus key query (.node z a (.node y inner d)) =
-          searchFocus key query inner := by
-        rw [searchFocus_right key query z a (.node y inner d) rootLt (by simp),
-          searchFocus_left key query y inner d queryLtChild innerNonempty]
-      have depth : searchDepth key query (.node z a (.node y inner d)) =
-          searchDepth key query inner + 2 := by
-        rw [searchDepth_right key query z a (.node y inner d) rootLt (by simp),
-          searchDepth_left key query y inner d queryLtChild innerNonempty]
-      rw [focused, depth]
+    · rw [search.focus, search.depth, if_neg innerNonempty, if_neg innerNonempty]
       exact .zigZagRight recTrace
 
 end AccessResult

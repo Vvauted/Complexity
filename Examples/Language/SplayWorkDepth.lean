@@ -38,21 +38,13 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     simp only [searchDepth_nil, Nat.zero_add, Nat.mul_one]
     omega
   case' leftLeft root other outer child x y inner recursive =>
-    have progress : searchDepth key query x + 1 ≤
-        searchDepth key query (.node root (.node child x y) other) := by
-      cases x <;> simp [searchDepth, outer, inner]
+    have progress := (search_left_left key query root child x y other outer inner).progress
   case' leftRight root other outer child x y inner recursive =>
-    have progress : searchDepth key query y + 1 ≤
-        searchDepth key query (.node root (.node child x y) other) := by
-      cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt inner]
+    have progress := (search_left_right key query root child x y other outer inner).progress
   case' rightLeft root other outer child x y inner recursive =>
-    have progress : searchDepth key query x + 1 ≤
-        searchDepth key query (.node root other (.node child x y)) := by
-      cases x <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer]
+    have progress := (search_right_left key query root child other x y outer inner).progress
   case' rightRight root other outer child x y inner recursive =>
-    have progress : searchDepth key query y + 1 ≤
-        searchDepth key query (.node root other (.node child x y)) := by
-      cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer, Nat.not_lt_of_gt inner]
+    have progress := (search_right_right key query root child other x y outer inner).progress
   all_goals
     ram_source_bounds_intro (keys left right currentRoot currentQuery)
     intro heap input
