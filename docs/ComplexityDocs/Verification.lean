@@ -43,6 +43,7 @@ import ComplexityDocs.Verification.FramedCalls
 import ComplexityDocs.Verification.MeasuredGuards
 import ComplexityDocs.Verification.ObservedBranches
 import ComplexityDocs.Verification.MeasuredCalls
+import ComplexityDocs.Verification.TraceMeasurement
 import ComplexityDocs.Verification.MeasuredStores
 import ComplexityDocs.Verification.LaunchInputs
 import ComplexityDocs.Verification.SelectedEvidence
@@ -119,6 +120,7 @@ import ComplexityDocs.Verification.PathFrames
 import ComplexityDocs.Verification.Store
 import ComplexityDocs.Verification.PathEffects
 import ComplexityDocs.Verification.SourceReplay
+import ComplexityDocs.Verification.SourceTrace
 import ComplexityDocs.Verification.ComputedArguments
 import ComplexityDocs.Verification.ViewProofs
 import ComplexityDocs.Verification.ViewHistory
@@ -184,6 +186,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Resume a measured call using its observations](ComplexityDocs/Verification/CallObservations.html)
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
 - [Measure successive calls with changed heaps and cursors](ComplexityDocs/Verification/MeasuredCalls.html)
+- [Measure children extracted from one successful call](ComplexityDocs/Verification/TraceMeasurement.html)
 - [Price a selected branch or cover both alternatives](ComplexityDocs/Verification/ObservedBranches.html)
 - [Keep guard evidence at the next effect](ComplexityDocs/Verification/MeasuredGuards.html)
 - [Use actual write results to price a continuation](ComplexityDocs/Verification/MeasuredStores.html)
@@ -248,6 +251,7 @@ Both views describe the same declared implementation.
 - [Write through disjoint and overlapping views](ComplexityDocs/Verification/Store.html)
 - [Move a cell after a mutable call](ComplexityDocs/Verification/PathEffects.html)
 - [Replay an update from checked read and call equations](ComplexityDocs/Verification/SourceReplay.html)
+- [Extract observations from one successful invocation](ComplexityDocs/Verification/SourceTrace.html)
 - [Pass computed arguments to helpers](ComplexityDocs/Verification/ComputedArguments.html)
 - [Follow reads and writes at the current heap](ComplexityDocs/Verification/ViewProofs.html)
 - [Recover overlapping views across stores](ComplexityDocs/Verification/ViewHistory.html)

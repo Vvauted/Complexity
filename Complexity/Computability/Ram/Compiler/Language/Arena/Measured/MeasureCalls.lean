@@ -25,6 +25,7 @@ open Complexity.Language.CallEvidence (Entry)
 private structure Offer where
   rule : TSyntax `term
   source : TSyntax `term
+  observed : Option Nat := none
 
 private structure Choice where
   body : Lean.Expr
@@ -69,7 +70,10 @@ private def select (offers : Array Offer) (current : Entry) (w limit cursor : Le
         pure (Except.error err.toMessageData)
     let .ok choice := result | do
       if let .error msg := result then
-        reasons := reasons.push m!"{offer.rule} and {offer.source}: {msg}"
+        let origin := match offer.observed with
+          | some n => m!"observed call {n}"
+          | none => m!"{offer.source}"
+        reasons := reasons.push m!"{offer.rule} and {origin}: {msg}"
       continue
     if let some other := accepted then
       let same ← withNewMCtxDepth do
@@ -128,7 +132,7 @@ def fromTrace (calls : Array Lean.Expr) (measures : Array (TSyntax `term)) (fram
       let some proof := calls[i]? | throwError "no observation of call {i + 1} in this source path"
       if measures.isEmpty then throwError "supply the measurement for call {i + 1}"
       let source ← Term.exprToSyntax proof
-      return measures.map fun rule => { rule, source }) frame
+      return measures.map fun rule => { rule, source, observed := some (i + 1) }) frame
     Tactic.onGoals remainingInput
 
 /-- Reuse a measured return and a total specification or an equation

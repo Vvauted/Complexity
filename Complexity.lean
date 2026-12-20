@@ -157,6 +157,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ObservedBranch
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.TraceTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnWrite
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Resume
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
@@ -652,6 +653,7 @@ import Complexity.Language.Tactic.ObservationRules
 import Complexity.Language.Tactic.Observations
 import Complexity.Language.Tactic.Input
 import Complexity.Language.Tactic.ReadEvidence
+import Complexity.Language.Tactic.SourceTrace
 import Complexity.Language.Tactic.Store
 import Complexity.Language.Heap.Tactic
 import Complexity.Language.Heap.Tree
@@ -742,6 +744,7 @@ import Complexity.Language.Syntax.Termination
 import Complexity.Language.Syntax.Types
 import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
+import Complexity.Language.Verification.Invocation
 import Complexity.Language.Verification.Path
 import Complexity.Language.Verification.PathCalls
 import Complexity.Language.Verification.PathEffects
