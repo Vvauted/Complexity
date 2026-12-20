@@ -17,6 +17,8 @@ The inferred price is conditional on a successful feasible execution.
 `FunctionBudget.execute` requires source totality, range preservation for
 the program, a represented launch and enough stack capacity. Use
 `execute_covered` to check only a call-closed part of the table.
+The corresponding `execute_within` and `execute_covered_within` retain
+the capacity and invocation for the same outcome at the launch depth.
 -/
 
 namespace Ram.LanguageCompiler
@@ -58,6 +60,29 @@ def steps (budget : FunctionBudget program fn) : Nat :=
 
 /-- Execute a fixed budget with range evidence rooted at this entry.
 The target program and all its code and memory obligations stay intact. -/
+theorem execute_covered_within (budget : FunctionBudget program fn)
+    {w depth heapLimit : Nat} {placement : Nat → Word w}
+    {args : Env signatures[fn].params} {initial : Heap} {entry : Source.State w}
+    {pre : Env signatures[fn].params → Heap → Prop}
+    {post : Env signatures[fn].params → Heap → Value signatures[fn].result → Heap → Prop}
+    (launch : FunctionLaunch program fn depth heapLimit placement args initial entry)
+    (specification : FunctionTotal program fn pre post)
+    (input : pre args initial)
+    (cover : RangeClosedAt w program fn := by ram_source_ranges_at)
+    (capacity : budget.nesting.val ≤ depth := by exact Nat.le_refl _) :
+    ∃ outcome : FunctionExecution program fn heapLimit placement args initial entry,
+      post args initial outcome.value outcome.heap ∧
+      outcome.result.steps ≤ budget.steps ∧ outcome.Within depth := by
+  have realizable : FunctionRealizable program w depth fn
+      (fun xs heap => pre xs heap ∧ EnvFits w xs ∧ HeapFits w heap) := by
+    intro xs heap ⟨legal, locals, cells⟩
+    obtain ⟨finish, value, execution, _⟩ := specification xs heap legal
+    obtain ⟨_, realized, _⟩ := cover.realize launch.positive locals cells execution
+    exact ⟨finish, value, (budget.nesting.property xs heap trivial realized).mono_depth capacity⟩
+  exact launch.execute_le_within specification realizable budget.price.property input
+    (fun legal fits => ⟨legal, fits, launch.memory.heapFits⟩)
+
+/-- Project the postcondition and fixed instruction bound from `execute_covered_within`. -/
 theorem execute_covered (budget : FunctionBudget program fn)
     {w depth heapLimit : Nat} {placement : Nat → Word w}
     {args : Env signatures[fn].params} {initial : Heap} {entry : Source.State w}
@@ -70,17 +95,28 @@ theorem execute_covered (budget : FunctionBudget program fn)
     (capacity : budget.nesting.val ≤ depth := by exact Nat.le_refl _) :
     ∃ outcome : FunctionExecution program fn heapLimit placement args initial entry,
       post args initial outcome.value outcome.heap ∧ outcome.result.steps ≤ budget.steps := by
-  have realizable : FunctionRealizable program w depth fn
-      (fun xs heap => pre xs heap ∧ EnvFits w xs ∧ HeapFits w heap) := by
-    intro xs heap ⟨legal, locals, cells⟩
-    obtain ⟨finish, value, execution, _⟩ := specification xs heap legal
-    obtain ⟨_, realized, _⟩ := cover.realize launch.positive locals cells execution
-    exact ⟨finish, value, (budget.nesting.property xs heap trivial realized).mono_depth capacity⟩
-  exact launch.execute_le specification realizable budget.price.property input
-    (fun legal fits => ⟨legal, fits, launch.memory.heapFits⟩)
+  obtain ⟨outcome, property, bounded, _⟩ :=
+    budget.execute_covered_within launch specification input cover capacity
+  exact ⟨outcome, property, bounded⟩
 
 /-- Reuse the actual successful source execution of a range-preserving
 program. No additional buffer access or intermediate word facts are needed. -/
+theorem execute_within (budget : FunctionBudget program fn)
+    {w depth heapLimit : Nat} {placement : Nat → Word w}
+    {args : Env signatures[fn].params} {initial : Heap} {entry : Source.State w}
+    {pre : Env signatures[fn].params → Heap → Prop}
+    {post : Env signatures[fn].params → Heap → Value signatures[fn].result → Heap → Prop}
+    (launch : FunctionLaunch program fn depth heapLimit placement args initial entry)
+    (specification : FunctionTotal program fn pre post)
+    (input : pre args initial)
+    (bodies : ∀ f, RangePreserving w (program.body f) := by ram_source_ranges)
+    (capacity : budget.nesting.val ≤ depth := by exact Nat.le_refl _) :
+    ∃ outcome : FunctionExecution program fn heapLimit placement args initial entry,
+      post args initial outcome.value outcome.heap ∧
+      outcome.result.steps ≤ budget.steps ∧ outcome.Within depth :=
+  budget.execute_covered_within launch specification input (.of_all bodies) capacity
+
+/-- Project the postcondition and fixed instruction bound from `execute_within`. -/
 theorem execute (budget : FunctionBudget program fn)
     {w depth heapLimit : Nat} {placement : Nat → Word w}
     {args : Env signatures[fn].params} {initial : Heap} {entry : Source.State w}
@@ -92,8 +128,10 @@ theorem execute (budget : FunctionBudget program fn)
     (bodies : ∀ f, RangePreserving w (program.body f) := by ram_source_ranges)
     (capacity : budget.nesting.val ≤ depth := by exact Nat.le_refl _) :
     ∃ outcome : FunctionExecution program fn heapLimit placement args initial entry,
-      post args initial outcome.value outcome.heap ∧ outcome.result.steps ≤ budget.steps :=
-  budget.execute_covered launch specification input (.of_all bodies) capacity
+      post args initial outcome.value outcome.heap ∧ outcome.result.steps ≤ budget.steps := by
+  obtain ⟨outcome, property, bounded, _⟩ :=
+    budget.execute_within launch specification input bodies capacity
+  exact ⟨outcome, property, bounded⟩
 
 end FunctionBudget
 

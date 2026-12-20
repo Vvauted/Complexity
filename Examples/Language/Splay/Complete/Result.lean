@@ -7,7 +7,6 @@ import Examples.Language.Splay.Complete.Numbering
 import Examples.Language.Splay.Complete.Storage
 import Examples.Language.Splay.Complete.Execution
 import Examples.Language.Splay.Complete.Semantics
-import Examples.Language.Splay.Complete.Space
 
 /-!
 # Splay lookups from an ordinary binary search tree
@@ -92,11 +91,10 @@ theorem splay_tree (t : Tree Nat) (qs : List Nat) (ordered : t.inorder.Pairwise 
   intro w wide
   obtain ⟨keys, left, right, h, limit, placement, entry, input, memory, kl, ll, rl,
       capacity, kf, lf, rf, qf, small⟩ := prepared initial key qs unique dense wide
-  obtain ⟨history, uniform, telescoping⟩ :=
-    run key keys left right (fun i => qs[i]?.getD 0) qs.length initial input capacity
+  obtain ⟨history, uniform, telescoping, space⟩ :=
+    run_with_space key keys left right (fun i => qs[i]?.getD 0) qs.length initial input capacity
       kf lf rf qf entry memory
   have a := answers history (by rwa [inorder])
-  have space := accesses_card_le history input capacity kf lf rf qf
   rw [size] at uniform telescoping space
   have linear : splaySequenceCapacity limit t.numNodes ≤ (t.numNodes + 1) *
       (4 + Ram.ABI.frameSize (programControl Implementation.program)) := by

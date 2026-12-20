@@ -20,8 +20,10 @@ result to source evaluation and to represented memory on the full actual RAM
 data projection. It introduces neither another interpreter nor a decoder that
 selects a mathematical result from its specification.
 
-`FunctionRealizable.execute` and `FunctionRealizable.execute_le` package the
-existing execution theorems. Mathematical postconditions and time bounds remain
+`FunctionRealizable.execute_within` and `FunctionRealizable.execute_le_within`
+retain the launch capacity and the invocation at its depth in
+`FunctionExecution.Within`. The corresponding `execute` and `execute_le`
+omit this evidence. Mathematical postconditions and time bounds remain
 independent of the result record. The next invocation can use `nextEntry` without
 resetting private memory or rolling back any shared effects.
 -/
@@ -117,6 +119,17 @@ variable {signatures : List Signature} {program : Complexity.Language.Program si
 variable {fn : Fin signatures.length} {w heapLimit : Nat} {placement : Nat → Word w}
 variable {args : Env signatures[fn].params} {initialHeap : Heap} {entry : Source.State w}
 
+/-- Capacity and the lowered invocation at a common nesting allowance for this
+result. The allowance need not be the least depth at which the call succeeds. -/
+structure Within (outcome : FunctionExecution program fn heapLimit placement args initialHeap entry)
+    (depth : Nat) : Prop where
+  /-- The code and stack fit at this allowance. -/
+  capacity : FunctionCapacity program fn w depth heapLimit
+  /-- The call ends at the source state observed by this halted result. -/
+  invocation : Source.FunctionExec (lowerProgram program) heapLimit depth
+    (lowerFunc program fn) (envWords placement args) entry
+    (valueWords placement outcome.value) outcome.sourceFinish
+
 /-- Reuse the entire actual data state at the next preloaded call boundary. -/
 def nextEntry (outcome : FunctionExecution program fn heapLimit placement args initialHeap entry) :
     Source.State w :=
@@ -198,14 +211,14 @@ theorem fits_of_eval (realizable : FunctionRealizable program w depth fn feasibl
     Control.returned.inj (realized.erase.deterministic execution).2
   exact sameValue ▸ realized.returned_fits
 
-/-- Publish a typed result of the existing unbounded runner from independent
-source correctness and backend admissibility. No time bound is required. -/
-theorem execute (realizable : FunctionRealizable program w depth fn feasible)
+/-- Retain the invocation at the launch depth alongside the typed result and
+mathematical postcondition. No time bound is required. -/
+theorem execute_within (realizable : FunctionRealizable program w depth fn feasible)
     (specification : FunctionTotal program fn pre post)
     (launch : FunctionLaunch program fn depth heapLimit placement args initialHeap entry)
     (hfeasible : feasible args initialHeap) (hpre : pre args initialHeap) :
     ∃ outcome : FunctionExecution program fn heapLimit placement args initialHeap entry,
-      post args initialHeap outcome.value outcome.heap := by
+      post args initialHeap outcome.value outcome.heap ∧ outcome.Within depth := by
   obtain ⟨value, finalHeap, targetFinish, bodySteps, target, source, property,
       invocation, represented, run, returned, observed, time⟩ :=
     realizable.runUntil specification launch.positive args initialHeap launch.arguments
@@ -227,7 +240,44 @@ theorem execute (realizable : FunctionRealizable program w depth fn feasible)
     invocation := ⟨depth, invocation⟩
     observed := observed
     bodyTime := time
-    steps_eq := rfl }, property⟩
+    steps_eq := rfl }, property, ⟨launch.toFunctionCapacity, invocation⟩⟩
+
+/-- Bound the same invocation while retaining its launch depth.
+The bound includes the actual outer call, return and final halt once. -/
+theorem execute_le_within (realizable : FunctionRealizable program w depth fn feasible)
+    (specification : FunctionTotal program fn pre post)
+    (timeBound : FunctionCostBound program fn costPre bound)
+    (launch : FunctionLaunch program fn depth heapLimit placement args initialHeap entry)
+    (hfeasible : feasible args initialHeap) (hpre : pre args initialHeap)
+    (hcost : costPre args initialHeap) :
+    ∃ outcome : FunctionExecution program fn heapLimit placement args initialHeap entry,
+      post args initialHeap outcome.value outcome.heap ∧
+      outcome.result.steps ≤ LocalCompiler.Function.callSteps (programControl program)
+        (lowerFunc program fn) (bound args initialHeap) + 1 ∧
+      outcome.Within depth := by
+  obtain ⟨outcome, property, within⟩ :=
+    realizable.execute_within specification launch hfeasible hpre
+  obtain ⟨finish, value, execution⟩ := realizable args initialHeap hfeasible
+  obtain ⟨steps, cost⟩ := execution.exists_cost
+  have time := cost.bodyTime_eq_some launch.positive launch.arguments entry launch.memory
+  have same : outcome.bodySteps = steps + 2 :=
+    Part.some_injective (outcome.bodyTime.symm.trans time)
+  have bounded : steps + 2 ≤ bound args initialHeap :=
+    timeBound args initialHeap hcost execution cost
+  refine ⟨outcome, property, ?_, within⟩
+  rw [outcome.steps_eq, same]
+  exact Nat.add_le_add_right (LocalCompiler.Function.callSteps_mono _ _ bounded) 1
+
+/-- Publish a typed result of the existing unbounded runner from independent
+source correctness and backend admissibility. No time bound is required. -/
+theorem execute (realizable : FunctionRealizable program w depth fn feasible)
+    (specification : FunctionTotal program fn pre post)
+    (launch : FunctionLaunch program fn depth heapLimit placement args initialHeap entry)
+    (hfeasible : feasible args initialHeap) (hpre : pre args initialHeap) :
+    ∃ outcome : FunctionExecution program fn heapLimit placement args initialHeap entry,
+      post args initialHeap outcome.value outcome.heap := by
+  obtain ⟨outcome, property, _⟩ := realizable.execute_within specification launch hfeasible hpre
+  exact ⟨outcome, property⟩
 
 /-- Add a separately proved instruction bound to that same typed result.
 The bound includes the actual outer call, return and final halt once. -/
@@ -241,28 +291,9 @@ theorem execute_le (realizable : FunctionRealizable program w depth fn feasible)
       post args initialHeap outcome.value outcome.heap ∧
       outcome.result.steps ≤ LocalCompiler.Function.callSteps (programControl program)
         (lowerFunc program fn) (bound args initialHeap) + 1 := by
-  obtain ⟨value, finalHeap, targetFinish, bodySteps, target, source, property,
-      invocation, represented, run, returned, observed, time, _, bounded⟩ :=
-    realizable.runUntil_le specification timeBound launch.positive args initialHeap launch.arguments
-      hfeasible hpre hcost entry launch.memory launch.codeCapacity launch.stackCapacity
-  exact ⟨{
-    value := value
-    heap := finalHeap
-    result := ⟨target,
-      LocalCompiler.Function.callSteps (programControl program) (lowerFunc program fn)
-        bodySteps + 1, .halted⟩
-    sourceFinish := targetFinish
-    bodySteps := bodySteps
-    source := source
-    run := run
-    halted := rfl
-    returned := returned
-    fits := fits_of_eval realizable hfeasible source
-    memory := represented.of_observes observed
-    invocation := ⟨depth, invocation⟩
-    observed := observed
-    bodyTime := time
-    steps_eq := rfl }, property, bounded⟩
+  obtain ⟨outcome, property, bounded, _⟩ :=
+    realizable.execute_le_within specification timeBound launch hfeasible hpre hcost
+  exact ⟨outcome, property, bounded⟩
 
 end FunctionRealizable
 

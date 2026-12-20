@@ -6,6 +6,7 @@ Authors: vvauted
 import Examples.Language.OfferSeries
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Frame
+import Complexity.Computability.Ram.Compiler.Language.CallSeries.Space
 
 /-!
 # Observing a prefix of array updates
@@ -64,6 +65,16 @@ theorem lower_prefix {n : Nat} (le : n ≤ count) :
       (fun i hi => (part.post i hi).steps_le)
   · exact part.frame (fun i => {(xs.object, xs.offset + indices i)})
       (fun i hi => (part.post i hi).update.frame)
+
+/-- With the evidence from `lower_history_within`, the physical words touched
+by any prefix fit in the heap and one reusable frame. Repeated offers to the
+same cell still satisfy `lower_repeat` on this very history. -/
+theorem lower_prefix_space (kept : ∀ i hi, (history.call i hi).Within 0)
+    {n : Nat} (le : n ≤ count) :
+    (history.take le).heapAccesses.card ≤
+      limit + Ram.ABI.frameSize (programControl Ops.program) := by
+  simpa only [Nat.one_mul] using (history.take le).heapAccesses_card_le
+    (depth := 0) (fun i hi => kept i (Nat.lt_of_lt_of_le hi le))
 
 /-- Only the actual positions touched before the observation matter. -/
 theorem lower_miss {n : Nat} (le : n ≤ count) {ys : Buffer .nat} {b : Array Nat}

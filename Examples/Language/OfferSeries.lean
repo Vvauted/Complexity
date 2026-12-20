@@ -42,16 +42,18 @@ variable {w limit count : Nat} {placement : Nat → Ram.Word w}
 
 /-- Run the requested prefix from represented memory. The stored object and
 stack capacity already bound the view length, hence every legal index fits.
-Only incoming offers need a separate word-range proof. -/
-theorem lower_history
+Only incoming offers need a separate word-range proof. Each selected
+invocation retains its depth evidence for subsequent address bounds. -/
+theorem lower_history_within
     (contents : xs.Contents heap initial) (memory : HeapRep placement limit heap entry)
     (capacity : FunctionCapacity Ops.program Ops.lowerId w 0 limit)
     (legal : ∀ i, i < count → indices i < xs.length)
     (fits : ∀ i, i < count → offers i < 2 ^ w) :
-    Nonempty ((lowerSeries xs indices offers).History limit placement count
-      initial heap entry) := by
+    ∃ history : (lowerSeries xs indices offers).History limit placement count initial heap entry,
+      ∀ i hi, (history.call i hi).Within 0 := by
   have lengthFits := memory.view_length_lt contents.valid capacity
-  apply (lowerSeries xs indices offers).exists_history contents memory
+  apply (lowerSeries xs indices offers).exists_history_with
+    (keep := fun _ _ _ _ result => result.Within 0) contents memory
   intro i hi model h e observed represented
   change xs.Contents h model at observed
   have index : indices i < model.size := by
@@ -63,9 +65,20 @@ theorem lower_history
     have indexFits := (legal i hi).trans lengthFits
     have offerFits := fits i hi
     ram_arguments
-  obtain ⟨outcome, ⟨bound, old, update⟩, paid⟩ :=
-    lowerBudget.execute launch (lower_total model) ⟨observed, index⟩
-  exact ⟨outcome, _, update.contents, bound, old, rfl, update, paid⟩
+  obtain ⟨outcome, ⟨bound, old, update⟩, paid, kept⟩ :=
+    lowerBudget.execute_within launch (lower_total model) ⟨observed, index⟩
+  exact ⟨outcome, _, update.contents, ⟨bound, old, rfl, update, paid⟩, kept⟩
+
+/-- A history alone suffices to observe return values, updates and step counts. -/
+theorem lower_history
+    (contents : xs.Contents heap initial) (memory : HeapRep placement limit heap entry)
+    (capacity : FunctionCapacity Ops.program Ops.lowerId w 0 limit)
+    (legal : ∀ i, i < count → indices i < xs.length)
+    (fits : ∀ i, i < count → offers i < 2 ^ w) :
+    Nonempty ((lowerSeries xs indices offers).History limit placement count
+      initial heap entry) := by
+  obtain ⟨history, _⟩ := lower_history_within contents memory capacity legal fits
+  exact ⟨history⟩
 
 /-- A second offer to the same cell reads the value left by the first call. -/
 theorem lower_repeat

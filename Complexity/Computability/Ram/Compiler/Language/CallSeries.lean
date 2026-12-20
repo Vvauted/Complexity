@@ -67,13 +67,28 @@ def Advances (plan : CallSeries program fn α) (limit : Nat) (placement : Nat �
     ∃ next, plan.valid next result.heap ∧
       plan.post i model h result.value next result.heap result.result.steps
 
-/-- Construct all prefix states from one transition. Select an actual
-outcome once per source state, then use the same witness for the new
-model, the memory at the next boundary and the charge. -/
-theorem exists_history (plan : CallSeries program fn α)
+/-- A transition that also certifies a property of the selected execution.
+The property can depend on the index, model, heap and actual entry state. -/
+def AdvancesWith (plan : CallSeries program fn α) (limit : Nat) (placement : Nat → Word w)
+    (count : Nat) (keep : ∀ i model h e,
+      FunctionExecution program fn limit placement (plan.args i model) h e → Prop) : Prop :=
+  ∀ i, i < count → ∀ model h e, plan.valid model h → HeapRep placement limit h e →
+    ∃ result : FunctionExecution program fn limit placement (plan.args i model) h e,
+    ∃ next, plan.valid next result.heap ∧
+      plan.post i model h result.value next result.heap result.result.steps ∧
+      keep i model h e result
+
+/-- Select each outcome once for the next state, charge and additional proof.
+The proof applies directly to `history.call`, including when restricted by
+`History.take` to a shorter prefix. -/
+theorem exists_history_with (plan : CallSeries program fn α)
+    {keep : ∀ i model h e,
+      FunctionExecution program fn limit placement (plan.args i model) h e → Prop}
     (start : plan.valid initial heap) (memory : HeapRep placement limit heap entry)
-    (advance : plan.Advances limit placement count) :
-    Nonempty (plan.History limit placement count initial heap entry) := by
+    (advance : plan.AdvancesWith limit placement count keep) :
+    ∃ history : plan.History limit placement count initial heap entry,
+      ∀ i hi, keep i (history.models i) (history.heaps i) (history.entries i)
+        (history.call i hi) := by
   classical
   let Data := { s : α × Heap × Source.State w //
     plan.valid s.1 s.2.1 ∧ HeapRep placement limit s.2.1 s.2.2 }
@@ -86,7 +101,8 @@ theorem exists_history (plan : CallSeries program fn α)
   have facts (i : Nat) (hi : i < count) (s : Data) :
       plan.valid (model i hi s) (run i hi s).heap ∧
       plan.post i s.val.1 s.val.2.1 (run i hi s).value (model i hi s)
-        (run i hi s).heap (run i hi s).result.steps :=
+        (run i hi s).heap (run i hi s).result.steps ∧
+      keep i s.val.1 s.val.2.1 s.val.2.2 (run i hi s) :=
     Classical.choose_spec (Classical.choose_spec (invoke i hi s))
   let next (i : Nat) (hi : i < count) (s : Data) : Data :=
     ⟨(model i hi s, (run i hi s).heap, (run i hi s).nextEntry),
@@ -118,8 +134,21 @@ theorem exists_history (plan : CallSeries program fn α)
     resumed := fun i hi => by rw [state_eq i hi, result_eq i hi]; rfl
     post := fun i hi => by
       rw [state_eq i hi, result_eq i hi]
-      exact (facts i hi (states i)).2
-  }⟩
+      exact (facts i hi (states i)).2.1
+  }, fun i hi => (facts i hi (states i)).2.2⟩
+
+/-- Construct all prefix states when the transition needs only the model
+postcondition. No additional property of the execution is required. -/
+theorem exists_history (plan : CallSeries program fn α)
+    (start : plan.valid initial heap) (memory : HeapRep placement limit heap entry)
+    (advance : plan.Advances limit placement count) :
+    Nonempty (plan.History limit placement count initial heap entry) := by
+  have trivialAdvance : plan.AdvancesWith limit placement count (fun _ _ _ _ _ => True) := by
+    intro i hi model h e valid represented
+    obtain ⟨result, next, preserved, post⟩ := advance i hi model h e valid represented
+    exact ⟨result, next, preserved, post, trivial⟩
+  obtain ⟨history, _⟩ := plan.exists_history_with start memory trivialAdvance
+  exact ⟨history⟩
 
 namespace History
 

@@ -28,7 +28,34 @@ variable {bound : Env signatures[fn].params → Heap → Nat}
 uses the source precondition alone or followed by the launch's argument ranges
 in parameter order. The cost precondition can reuse either premise or be `True`.
 Supply `ready` or `priced` for other implications at this input, including any
-additional range proofs. Both conclusions describe the same halted execution. -/
+additional range proofs. The result retains the capacity and invocation
+at the launch depth for this same halted execution. -/
+theorem execute_le_within
+    (launch : FunctionLaunch program fn depth heapLimit placement args initialHeap entry)
+    (specification : FunctionTotal program fn pre post)
+    (realizable : FunctionRealizable program w depth fn feasible)
+    (timeBound : FunctionCostBound program fn costPre bound)
+    (input : pre args initialHeap)
+    (ready : pre args initialHeap → EnvFits w args → feasible args initialHeap := by
+      intro h fits
+      first
+      | exact @h
+      | exact True.intro
+      | simpa only [EnvFits.cons_iff, EnvFits.empty, ValueFits, and_true, true_and, and_assoc]
+          using And.intro @h @fits)
+    (priced : pre args initialHeap → feasible args initialHeap → costPre args initialHeap := by
+      intro h hf
+      first | exact @h | exact @hf | exact True.intro) :
+    ∃ outcome : FunctionExecution program fn heapLimit placement args initialHeap entry,
+      post args initialHeap outcome.value outcome.heap ∧
+      outcome.result.steps ≤ LocalCompiler.Function.callSteps (programControl program)
+        (lowerFunc program fn) (bound args initialHeap) + 1 ∧
+      outcome.Within depth := by
+  have hf := ready input launch.arguments
+  exact realizable.execute_le_within specification timeBound launch hf input (priced input hf)
+
+/-- The postcondition and instruction bound from `execute_le_within`,
+without retaining the evidence at the launch depth. -/
 theorem execute_le
     (launch : FunctionLaunch program fn depth heapLimit placement args initialHeap entry)
     (specification : FunctionTotal program fn pre post)
@@ -49,7 +76,8 @@ theorem execute_le
       post args initialHeap outcome.value outcome.heap ∧
       outcome.result.steps ≤ LocalCompiler.Function.callSteps (programControl program)
         (lowerFunc program fn) (bound args initialHeap) + 1 := by
-  have hf := ready input launch.arguments
-  exact realizable.execute_le specification timeBound launch hf input (priced input hf)
+  obtain ⟨outcome, property, bounded, _⟩ :=
+    launch.execute_le_within specification realizable timeBound input ready priced
+  exact ⟨outcome, property, bounded⟩
 
 end Ram.LanguageCompiler.FunctionLaunch

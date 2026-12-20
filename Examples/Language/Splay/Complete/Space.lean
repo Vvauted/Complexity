@@ -5,44 +5,19 @@ Authors: vvauted
 -/
 import Examples.Language.SplayWorkDepth
 import Examples.Language.Splay.Sequence
-import Complexity.Computability.Ram.Compiler.Local.Function.Memory
+import Complexity.Computability.Ram.Compiler.Language.FunctionExecution.Space
 
 /-!
 # Distinct physical words touched by consecutive splay calls
 
-The history fixes the entry state and elapsed instructions of each invocation.
-Recover a measured execution with bounded nesting at that entry, and identify
-its duration by the runner equation. All calls share one address interval,
-including private stack accesses. Host preparation and query supply are excluded.
+An arbitrary history records the runner equations but omits the launch depth.
+For a touched address, identify the typed invocation at its recorded entry
+by the runner equation. Host preparation and query supply are excluded.
 -/
 
 namespace Complexity.Language.Examples.Splay.Complete
 
 open BufferTree Ram.LanguageCompiler
-
-private theorem measured_below {signatures : List Signature}
-    {program : Complexity.Language.Program signatures} {fn : Fin signatures.length}
-    {w depth heapLimit steps bodySteps : Nat} {args value : List (Ram.Word w)}
-    {entry finish : Ram.Source.State w} {target : Ram.State w} {address : Ram.Word w}
-    (cap : FunctionCapacity program fn w depth heapLimit)
-    (measured : Ram.Source.FunctionMeasuredExec (programControl program) (lowerProgram program)
-      heapLimit depth (lowerFunc program fn) args bodySteps entry value finish)
-    (recorded : Ram.LocalCompiler.Function.runUntil (programControl program) (lowerProgram program)
-      fn.val (contextSize signatures[fn].params) heapLimit args entry =
-        some ⟨target, steps, .halted⟩)
-    (member : address ∈ Ram.heapAccesses (lowerCode program fn) steps
-      (Ram.LocalCompiler.Function.start (programControl program) heapLimit args entry)) :
-    address.toNat < heapLimit + (depth + 1) * Ram.ABI.frameSize (programControl program) := by
-  have compiled := compile_eq_some program fn
-  have lookup := lowerProgram_lookup program fn
-  obtain ⟨_, run, _, _⟩ := Ram.LocalCompiler.Function.runUntil_eq_of_measured
-    (f := lowerFunc program fn) compiled lookup cap.codeCapacity cap.stackCapacity measured
-  have same := congrArg Ram.RunResult.steps (Option.some.inj (recorded.symm.trans run))
-  change steps = Ram.LocalCompiler.Function.callSteps
-    (programControl program) (lowerFunc program fn) bodySteps + 1 at same
-  rw [same] at member
-  exact Ram.LocalCompiler.Function.heapAccesses_below (f := lowerFunc program fn)
-    compiled lookup cap.codeCapacity cap.stackCapacity measured member
 
 variable {w heapLimit : Nat} {placement : Nat → Ram.Word w} {key : Nat → Nat}
   {keys left right : Buffer .nat} {queries : Nat → Nat} {count : Nat}
@@ -78,24 +53,24 @@ theorem accesses_below {address : Ram.Word w} (member : address ∈ accesses his
   have current : Input key keys left right (history.trees i) (history.heaps i) :=
     ⟨history.represented i lt.le, order.symm ▸ input.unique,
       input.keysLeft, input.keysRight, input.leftRight⟩
-  have memory := history.memory i lt.le
-  have fits : EnvFits w
-      (Implementation.splay_args keys left right (root (history.trees i)) (queries i)) :=
-    splay_args_fits current.represented keysFit leftFit rightFit (queriesFit i lt)
-  have spec := splay_total key (queries i) (history.trees i)
-  have real := FunctionRealizable.of_rangePreserving_depth (depth := initial.numNodes / 2)
-    capacity.positive (program_rangePreserving w) spec
-    (splay_workDepth_at key (queries i) (history.trees i)).depth
-    (fun _ _ _ _ => (splayDepthBound_le_numNodes _).trans_eq
-      (congrArg (fun n => n / 2) size))
-  obtain ⟨_, _, _, _, execution, _, _⟩ :=
-    real.functionExec spec capacity.positive
+  let launch : FunctionLaunch Implementation.program Implementation.splayId
+      (initial.numNodes / 2) heapLimit placement
       (Implementation.splay_args keys left right (root (history.trees i)) (queries i))
-      (history.heaps i) fits
-      ⟨⟨rfl, rfl, current⟩, ⟨rfl, rfl, current.represented⟩, fits, memory.heapFits⟩
-      ⟨rfl, rfl, current⟩ (history.entries i) memory
-  obtain ⟨steps, measured⟩ := execution.exists_measured (programControl Implementation.program)
-  exact measured_below capacity measured (history.run i lt) touched
+      (history.heaps i) (history.entries i) := {
+    toFunctionCapacity := capacity
+    arguments := splay_args_fits current.represented keysFit leftFit rightFit (queriesFit i lt)
+    memory := history.memory i lt.le }
+  have pair := splay_workDepth_at key (queries i) (history.trees i)
+  obtain ⟨outcome, _, _, within⟩ :=
+    launch.execute_le_within_of_rangePreserving (splay_total key (queries i) (history.trees i))
+      (program_rangePreserving w) pair.depth pair.cost ⟨rfl, rfl, current⟩
+      (nested := fun _ => ⟨rfl, rfl, current.represented⟩)
+      (capacity := fun _ _ => (splayDepthBound_le_numNodes _).trans_eq
+        (congrArg (fun n => n / 2) size))
+  have same : history.steps i = outcome.result.steps :=
+    congrArg Ram.RunResult.steps (Option.some.inj ((history.run i lt).symm.trans outcome.run_halted))
+  rw [same] at touched
+  exact within.heapAccesses_below touched
 
 /-- Distinct physical words across the entire history, independent of request count. -/
 theorem accesses_card_le :

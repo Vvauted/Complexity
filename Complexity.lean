@@ -240,10 +240,12 @@ import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.CallSeries
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Frame
+import Complexity.Computability.Ram.Compiler.Language.CallSeries.Space
 import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract
 import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.FunctionExecution.Space
 import Complexity.Computability.Ram.Compiler.Language.FunctionPrice
 import Complexity.Computability.Ram.Compiler.Language.Heap
 import Complexity.Computability.Ram.Compiler.Language.Heap.Node
