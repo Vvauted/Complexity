@@ -61,6 +61,19 @@ theorem property (budget : FunctionBudget program fn) :
       (fun _ _ => budget.price.val) (fun _ _ => budget.nesting.val) :=
   ⟨budget.price.property, budget.nesting.property⟩
 
+/-- Use `budget.named work depth` to express a uniform budget in the caller's
+notation. The same work and internal depth apply to every argument and heap.
+Both equalities default to `rfl`. Supply proofs for other equal expressions.
+For larger allowances use `FunctionWorkDepth.mono_bound`. These bounds apply
+to successful realizations and do not establish source totality. -/
+theorem named (budget : FunctionBudget program fn) (work depth : Nat)
+    (price_eq : budget.price.val = work := by rfl)
+    (depth_eq : budget.nesting.val = depth := by rfl) :
+    FunctionWorkDepth program fn (fun _ _ => True)
+      (fun _ _ => work) (fun _ _ => depth) := by
+  subst work depth
+  exact budget.property
+
 /-- The full charge at the public entry, including the outer invocation and halt. -/
 def steps (budget : FunctionBudget program fn) : Nat :=
   LocalCompiler.Function.callSteps (programControl program) (lowerFunc program fn)

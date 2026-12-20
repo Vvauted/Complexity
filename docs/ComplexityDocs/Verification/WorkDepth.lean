@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax
+import Complexity.Computability.Ram.Compiler.Language.CostEquation
+import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
+import Examples.Language.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 
@@ -291,5 +294,89 @@ for the author to choose. Supply separate proofs for nonlinear estimates
 or different unit prices. These work comparisons imply no depth bound,
 source termination or word safety.
 -/
+
+/-!
+## Name the encoder's peak depth
+
+The uniform encoder budget covers both branches on all inputs.
+Its sequential calls share a frame level. Import
+`Complexity.Computability.Ram.Compiler.Language.FunctionBudget`.
+`FunctionBudget.named`
+checks the proposed names against the inferred work and depth by
+`rfl` unless supplied with explicit equalities. The work already
+includes initialization.
+-/
+
+private def tens := function_budget% program tensCodeId
+private def units := function_budget% program unitsCodeId
+private def encoder := function_budget% program packId using [tens, units]
+private def sharedDepth := max tens.nesting.val units.nesting.val + 1
+
+private theorem uniform : FunctionWorkDepth program packId (fun _ _ => True)
+    (fun _ _ => encoder.price.val) (fun _ _ => sharedDepth) :=
+  encoder.named encoder.price.val sharedDepth
+
+#guard_msgs (drop info) in
+#check_failure encoder.named encoder.price.val 0
+#guard_msgs (drop info) in
+#check_failure encoder.named (encoder.price.val - 2) sharedDepth
+#guard_msgs (drop info) in
+#check_failure function_budget% program packId using [tens]
+
+/-!
+## Price a recursive scan
+
+The [suffix counter](##Examples.Language.WorkDepth) reads the last cell of
+a prefix and recurses only on a match. Reserve one layer per match and
+one for stopping. Each layer includes the emitted body size and the
+fixed overhead of calling the counter. This is a conservative allowance.
+
+Import `Complexity.Computability.Ram.Compiler.Language.CostEquation`.
+`ram_cost_eq expanded := layer [emitted]` exposes the body size on the
+right of an equation while keeping `layer` intact in products. Omit the
+brackets when the cost definition already contains `sourceCodeSize`.
+The equation helps with arithmetic. The structural proof below checks
+the actual calls, initialization and depth.
+-/
+
+section
+open _root_.WorkDepth
+
+private def emitted := sourceCodeSize
+  (Ram.LocalCompiler.calleeLocals (lowerProgram Trailing.program)) Trailing.countBody
+
+private def layer := callCost Trailing.program Trailing.countId 0 + emitted
+
+-- The emitted body alone cannot even cover a call with just initialization.
+private theorem insufficient : emitted < callCost Trailing.program Trailing.countId 2 := by
+  decide
+
+private theorem charge (child parent : Nat) (progress : child < parent) :
+    callCost Trailing.program Trailing.countId (child * layer + 2) ≤ parent * layer := by
+  ram_cost_eq fixed := emitted
+  fail_if_success
+    have short : callCost Trailing.program Trailing.countId (child * emitted + 2) ≤
+        (child + 1) * emitted := by ram_bound
+  ram_cost_eq expanded := layer [emitted]
+  fail_if_success
+    clear progress
+    ram_bound
+  ram_bound
+
+private theorem scan (values : Array Nat) (key len : Nat) :
+    FunctionWorkDepth Trailing.program Trailing.countId (input values key len)
+      (fun _ _ => (run values key len + 1) * layer + 2) (fun _ _ => run values key len) := by
+  ram_cost_eq expanded := layer [emitted]
+  induction len using run.induct_unfolding values key <;>
+    ram_source_bounds_intro (xs target n) <;>
+    rintro heap ⟨rfl, rfl, seen, fits⟩
+  case case1 => ram_source_bounds +local
+  case' case2 i guard ih | case3 i guard =>
+    have hi : i < values.size := fits
+    simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
+    have read := seen.read hi
+    ram_source_bounds +local
+
+end
 
 end ComplexityDocs.WorkDepth

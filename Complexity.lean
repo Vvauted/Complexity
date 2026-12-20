@@ -221,6 +221,7 @@ import Complexity.Computability.Ram.Compiler.Language.Buffer.Map.Execution
 import Complexity.Computability.Ram.Compiler.Language.Buffer.Map.Scalar
 import Complexity.Computability.Ram.Compiler.Language.Buffer.Map.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.CodeSize
+import Complexity.Computability.Ram.Compiler.Language.CostEquation
 import Complexity.Computability.Ram.Compiler.Language.Control
 import Complexity.Computability.Ram.Compiler.Language.Copy
 import Complexity.Computability.Ram.Compiler.Language.Contract

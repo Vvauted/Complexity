@@ -94,6 +94,13 @@ function, the tactic checks the arguments and heap against their domains.
 It asks for an explicit choice if more than one applies. The
 [tree descent](../Examples/Language/SplayWorkDepth.lean) uses one list
 of fixed helpers across all nonempty branches.
+Use `budget.named work depth` when a client names both inferred
+charges. The names must agree with the certificate. To expose a
+fixed allowance once before induction, use
+`ram_cost_eq layer := coefficient [helperMaximum]`. This equation
+expands the static sizes of visible statements. Recursive progress,
+call preconditions and the comparison with the proposed coefficient
+remain proof obligations.
 For a loop with uniformly bounded guard and body depth, use
 [`function_depth%`](ComplexityDocs/Verification/FunctionDepth.lean).
 A continuing round and a direct return both reuse the same capacity.

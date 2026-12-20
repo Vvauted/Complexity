@@ -6,6 +6,7 @@ Authors: vvauted
 import Examples.Language.Splay.Descent
 import Examples.Language.Splay.ResourceBasics
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
+import Complexity.Computability.Ram.Compiler.Language.CostEquation
 import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 import Complexity.Language.Tactic.ObservationRules
 
@@ -22,35 +23,13 @@ namespace Complexity.Language.Examples.Splay
 
 open Ram.LanguageCompiler
 
-set_option maxRecDepth 2048 in
-private theorem layerRoom :
-    2 + callCost Implementation.program Implementation.splayId 0 +
-      2 * rotationCallBound + 100 ≤ splayLayerBound := by
-  have available : 100 ≤
-      sourceCodeSize (Ram.LocalCompiler.calleeLocals (lowerProgram Implementation.program))
-        Implementation.splayBody := by decide
-  unfold splayLayerBound
-  omega
-
 set_option maxHeartbeats 800000 in
 /-- Charge by search depth and bound internal calls by half the tree height. -/
 theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     FunctionWorkDepth Implementation.program Implementation.splayId
       (splayCostPre key query tree)
       (fun _ _ => splayLayerBound * (searchDepth key query tree + 1) + 2) (fun _ _ => splayDepthBound tree) := by
-  -- Present the inferred charges to arithmetic in the form used by the layer bound.
-  have rightPrice : rotateRightBudget.price.val = rotationBodyBound := rfl
-  have leftPrice : rotateLeftBudget.price.val = rotationBodyBound := rfl
-  have rightDepth : rotateRightBudget.nesting.val = 0 := rfl
-  have leftDepth : rotateLeftBudget.nesting.val = 0 := rfl
-  have available := layerRoom
-  have rightRotation := Nat.le_max_left
-    (callCost Implementation.program Implementation.rotateRightId rotationBodyBound)
-    (callCost Implementation.program Implementation.rotateLeftId rotationBodyBound)
-  have leftRotation := Nat.le_max_right
-    (callCost Implementation.program Implementation.rotateRightId rotationBodyBound)
-    (callCost Implementation.program Implementation.rotateLeftId rotationBodyBound)
-  change _ ≤ rotationCallBound at rightRotation leftRotation
+  ram_cost_eq layer := splayLayerBound [rotationCallBound]
   induction tree using splayInduction key query
   case empty =>
     refine ⟨?_, splay_nil_depthBound key query⟩
@@ -82,8 +61,9 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
       Env.head_cons, Env.tail_cons, BufferTree.Rep.node_iff,
       BufferTree.root.eq_1, BufferTree.root.eq_2]
     subst currentRoot currentQuery
-    ram_source_bounds +local using [rotateRightBudget.property, rotateLeftBudget.property]
-      simp [splayDepthBound, Tree.height, rightPrice, leftPrice, rightDepth, leftDepth]
+    ram_source_bounds +local using
+      [rotateRightBudget.named rotationBodyBound 0, rotateLeftBudget.named rotationBodyBound 0]
+      simp [splayDepthBound, Tree.height]
 
 /-- Recover the instruction work bound from the shared descent. -/
 theorem splay_costBound_of_workDepth (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
