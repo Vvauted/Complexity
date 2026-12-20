@@ -42,6 +42,7 @@ import ComplexityDocs.Verification.MeasuredGuards
 import ComplexityDocs.Verification.MeasuredStores
 import ComplexityDocs.Verification.LaunchInputs
 import ComplexityDocs.Verification.SelectedEvidence
+import ComplexityDocs.Verification.SelectedInputs
 import ComplexityDocs.Verification.FrameRead
 import ComplexityDocs.Verification.CellObservation
 import ComplexityDocs.Verification.CellSpec
@@ -173,6 +174,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Use actual write results to price a continuation](ComplexityDocs/Verification/MeasuredStores.html)
 - [Check the arguments of a preloaded invocation](ComplexityDocs/Verification/LaunchInputs.html)
 - [Share selected evidence with a tactic](ComplexityDocs/Verification/SelectedEvidence.html)
+- [Use a field of a source contract at a resource entry](ComplexityDocs/Verification/SelectedInputs.html)
 - [Use single-cell rules in source proofs](ComplexityDocs/Verification/CellSpec.html)
 - [Transport reads through heap frames](ComplexityDocs/Verification/FrameRead.html)
 - [Compose calls on overlapping views](ComplexityDocs/Verification/CellObservation.html)

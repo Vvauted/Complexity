@@ -241,6 +241,7 @@ import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 import Complexity.Computability.Ram.Compiler.Language.CallPrefix
 import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Computability.Ram.Compiler.Language.SelectedInputs
 import Complexity.Computability.Ram.Compiler.Language.RealizationSafety
 import Complexity.Computability.Ram.Compiler.Language.FragmentTactic
 import Complexity.Computability.Ram.Compiler.Language.Effects

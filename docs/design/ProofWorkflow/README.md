@@ -158,3 +158,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [R57–R79 findings in Chinese. 从一次读写到整段调用的证明复用](R57-R79-FINDINGS.md)
 * [Round 80. Derive intermediate reads and writes from the current call postcondition](R80.md)
 * [Round 81. Select reusable helper contracts by the reached arguments and heap](R81.md)
+* [Round 82. Use selected nested evidence at the actual source and resource entry](R82.md)

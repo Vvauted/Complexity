@@ -386,8 +386,11 @@ and the bounds on a round are checked separately.
 The [selection pass](ComplexityDocs/Verification/SelectedEvidence.lean)
 can expose nested facts from a known representation with caller-chosen
 rules. The resource proof uses this for root and child observations
-without opening the argument of a recursive call.
-Its tree descent, representation
+without opening the argument of a recursive call. At a launch,
+[`ram_call_input using [entry]`](ComplexityDocs/Verification/SelectedInputs.lean)
+can discharge a missing input from a nested proof field of the supplied
+record. The field must hold at the requested arguments and heap. The
+solver leaves mathematical rewrites to the author. The tree descent, representation
 and logarithmic potential arguments remain genuine mathematical work. The next
 improvement should make another author reuse these interfaces without learning
 environment encodings or repeating source facts in a second resource proof.
