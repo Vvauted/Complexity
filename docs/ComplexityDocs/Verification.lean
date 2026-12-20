@@ -42,6 +42,7 @@ import ComplexityDocs.Verification.CallObservations
 import ComplexityDocs.Verification.FramedCalls
 import ComplexityDocs.Verification.MeasuredGuards
 import ComplexityDocs.Verification.ObservedBranches
+import ComplexityDocs.Verification.BodyToll
 import ComplexityDocs.Verification.MeasuredCalls
 import ComplexityDocs.Verification.TraceMeasurement
 import ComplexityDocs.Verification.MeasuredStores
@@ -185,6 +186,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Carry value bounds through possibly overlapping writes](ComplexityDocs/Verification/ReadPredicate.html)
 - [Resume a measured call using its observations](ComplexityDocs/Verification/CallObservations.html)
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
+- [Obtain the fixed part of a recursive body price](ComplexityDocs/Verification/BodyToll.html)
 - [Measure successive calls with changed heaps and cursors](ComplexityDocs/Verification/MeasuredCalls.html)
 - [Measure children extracted from one successful call](ComplexityDocs/Verification/TraceMeasurement.html)
 - [Price a selected branch or cover both alternatives](ComplexityDocs/Verification/ObservedBranches.html)

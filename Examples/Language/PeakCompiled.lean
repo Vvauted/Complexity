@@ -9,6 +9,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTact
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
 
 /-!
 # Compiled maximum by bisection
@@ -49,12 +50,13 @@ def layer (x y : Nat) : { bound : Nat // ∀ {w limit cursor : Nat}
     arena_call using first, (peak_total a)
     arena_call using second, (peak_total a)⟩
 
-/-- Local work with the two symbolic child prices set to zero. This
-includes both call overheads even if a leaf only needs a single read. -/
-def toll : Nat := (layer 0 0).val
+/-- The body charge includes both recursive call overheads and their
+initialization. The induction pays for the two child bodies separately. -/
+def toll : Nat := body_toll% Divide.program Divide.peakId
 
 theorem layer_le (x y : Nat) : (layer x y).val ≤ x + y + toll := by
-  simp only [toll, layer, callCost, Ram.LocalCompiler.Function.callSteps_eq]
+  change (layer x y).val ≤ x + y + (layer 0 0).val
+  simp only [layer, callCost, Ram.LocalCompiler.Function.callSteps_eq]
   omega
 
 /-- The measured execution under a linear body price and a logarithmic
@@ -72,15 +74,15 @@ theorem measured {w limit cursor : Nat} {xs : Buffer .nat} {h : Heap}
       arena_measure +calls [(ih, peak_total a)]
       case budget =>
         refine le_trans ?_ (work_half toll two)
-        ram_bound [toll, layer]
+        ram_bound [toll]
     · rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
       · rw [work_zero]
         arena_measure
-        case budget => ram_bound [toll, layer]
+        case budget => ram_bound [toll]
       · rw [work_one]
         have hi : lo < a.size := bound
         arena_measure using [obs.read hi]
-        case budget => ram_bound [toll, layer]
+        case budget => ram_bound [toll]
 
 /-- Includes the launch, initialization and halt. -/
 def price (n : Nat) : Nat :=

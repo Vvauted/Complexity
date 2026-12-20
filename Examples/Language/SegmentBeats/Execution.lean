@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.Layer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 
 /-! # Compiled range chmin, charged by recursive visits
@@ -18,7 +19,9 @@ namespace Complexity.Language.Examples.SegmentBeats
 open Ram.LanguageCompiler
 
 /-- One visit, with the child bodies charged separately. -/
-def toll := (layer 0 0).val
+def toll := body_toll% Beats.program Beats.chminId using
+  [(Beats.routeId, routePrice.property), (Beats.lowerId, lowerPrice.property),
+    (Beats.pullId, pullPrice.property)]
 
 theorem layer_le (x y : Nat) : (layer x y).val ≤ x + y + toll := by
   simp only [toll, layer, callCost, Ram.LocalCompiler.Function.callSteps_eq]
@@ -36,21 +39,17 @@ theorem Visit.measured (run : Visit t B ql qr cap p lo hi h s f n d)
   induction run with
   | skip =>
     arena_measure +calls [(routePrice.property, route_eval)] using [fit]
-    case budget => simp only [Nat.mul_one, toll, layer]; omega
+    case budget => ram_bound [toll]
   | cut =>
     arena_measure +calls [(routePrice.property, route_eval),
       (lowerPrice.property, Lower.eval)] using [fit]
-    case budget => simp only [Nat.mul_one, toll, layer]; omega
+    case budget => ram_bound [toll]
   | split _ _ _ _ _ _ _ _ left right _ ihL ihR =>
     unfold middle at left right ihL ihR
     arena_measure +calls [(routePrice.property, route_eval),
       (lowerPrice.property, Lower.eval), (pullPrice.property, Pull.eval),
       (ihL, left.eval), (ihR, right.eval)] using [fit]
-    case budget =>
-      rw [Nat.mul_add, Nat.mul_add, Nat.mul_one]
-      refine Nat.le_trans ?_ (layer_le _ _)
-      simp only [layer]
-      omega
+    case budget => ram_bound [toll]
 
 /-- Include initialization, entry, return and halt in every public charge. -/
 def price (visits : Nat) :=

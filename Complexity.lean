@@ -136,6 +136,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Loop.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.Loop.Models
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Allocation
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth

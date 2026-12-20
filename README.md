@@ -119,6 +119,7 @@ the required imports and how to handle remaining goals.
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |
 | Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |
 | Measure sequential or recursive calls | `arena_return_step`, `arena_invoke`, `BinarySplit` | [Interval maximum](Examples/Language/PeakCompiled.lean) · [Walkthrough](docs/ComplexityDocs/Verification/ReturnStep.lean) |
+| Infer local charges from a recursive body | `body_toll% program fn using [(id, measurement), …]` | [Prefix fill](docs/ComplexityDocs/Verification/BodyToll.lean) · [Range update](Examples/Language/SegmentBeats/Execution.lean) |
 | Measure helper and recursive calls on the reached heap | `arena_measure +calls [(measured, source), …]` | [Two allocations](docs/ComplexityDocs/Verification/MeasuredCalls.lean) · [Bisection](Examples/Language/PeakCompiled.lean) · [Range update](Examples/Language/SegmentBeats/Execution.lean) |
 | Price the execution path justified by observed tests | `arena_measure`, `arena_measure +frame using [facts]` | [Cache hit, miss and unknown test](docs/ComplexityDocs/Verification/ObservedBranches.lean) |
 | Follow known reads on a measured path | `arena_return_step +reads using [facts]` | [Update dispatch](Examples/Language/SegmentBeats/Machine/Layer.lean) · [Returned views](docs/ComplexityDocs/Verification/MeasuredGuards.lean) |
