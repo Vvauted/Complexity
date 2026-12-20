@@ -147,3 +147,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 69. Expose a named fixed cost before induction](R69.md)
 * [Round 70. Give a paired helper budget checked names](R70.md)
 * [Round 71. Share the mathematical search step across independent proofs](R71.md)
+* [Round 72. Decide known guards from the test and its actual read observations](R72.md)

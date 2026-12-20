@@ -43,21 +43,14 @@ private def applyDepthRule (rule : TSyntax `term) : TacticM Unit :=
       let type ← whnf (← pending.getType)
       return !type.isConstOf ``Nat) rule.raw
 
-/-- A branch is selected only after its guard is proved; a failed attempt
-restores the original goal before trying the other branch or a uniform bound. -/
-private def depthBranch (optionMatch := false) : TacticM Unit := do
-  let known (rule : Name) : TacticM Unit := do
-    applyDepthRule ⟨(mkIdent rule).raw⟩
-    focusAndDone closeBranchGuard
-  let first := if optionMatch then ``Ram.LanguageCompiler.StmtDepthBound.match_none
-    else ``Ram.LanguageCompiler.StmtDepthBound.ite_true
-  let second := if optionMatch then ``Ram.LanguageCompiler.StmtDepthBound.match_some
-    else ``Ram.LanguageCompiler.StmtDepthBound.ite_false
-  let fallback := if optionMatch then ``Ram.LanguageCompiler.StmtDepthBound.match_max
-    else ``Ram.LanguageCompiler.StmtDepthBound.ite_max
-  Tactic.tryCatchRestore (known first) fun _ => do
-    Tactic.tryCatchRestore (known second) fun _ => do
-      applyDepthRule ⟨(mkIdent fallback).raw⟩
+private def depthBranch (ctx? : Option MkSimpContextResult) : TacticM Unit := do
+  let run := fun name => applyDepthRule ⟨(mkIdent name).raw⟩
+  if ctx?.isSome then
+    selectBranch run ``Ram.LanguageCompiler.StmtDepthBound.ite_true
+      ``Ram.LanguageCompiler.StmtDepthBound.ite_false ``Ram.LanguageCompiler.StmtDepthBound.ite_max ctx?
+  else
+    selectBranch run ``Ram.LanguageCompiler.StmtDepthBound.match_none
+      ``Ram.LanguageCompiler.StmtDepthBound.match_some ``Ram.LanguageCompiler.StmtDepthBound.match_max none
 
 private def depthCertificates (certificate : TSyntax `term) : List (TSyntax `term) :=
   match certificate with
@@ -83,7 +76,8 @@ private partial def applyCalleeDepths (statement : Lean.Expr)
           applyCalleeDepths statement remaining
 
 private partial def depth (callees : List (TSyntax `term)) (loops := false)
-    (select? : Option Ram.LanguageCompiler.Tactic.CallSelector := none) : TacticM Unit := do
+    (select? : Option Ram.LanguageCompiler.Tactic.CallSelector := none)
+    (rules : Option MkSimpContextResult := none) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
@@ -91,8 +85,9 @@ private partial def depth (callees : List (TSyntax `term)) (loops := false)
         return
       if target.isForall then
         evalTactic (← `(tactic| intro))
-        depth callees loops select?
+        depth callees loops select? rules
       else if target.isAppOf ``Ram.LanguageCompiler.StmtDepthBound then
+        let mut rules := rules
         let statement ← exposeStatement 4
         if statement.isAppOf ``Complexity.Language.Stmt.skip then
           applyDepthRule (← `(Ram.LanguageCompiler.StmtDepthBound.skip))
@@ -113,9 +108,10 @@ private partial def depth (callees : List (TSyntax `term)) (loops := false)
         else if statement.isAppOf ``Complexity.Language.Stmt.seq then
           applyDepthRule (← `(Ram.LanguageCompiler.StmtDepthBound.seq))
         else if statement.isAppOf ``Complexity.Language.Stmt.ite then
-          depthBranch
+          rules := some (← guardContext rules)
+          depthBranch rules
         else if statement.isAppOf ``Complexity.Language.Stmt.matchOption then
-          depthBranch (optionMatch := true)
+          depthBranch none
         else if statement.isAppOf ``Complexity.Language.Stmt.while then
           unless loops do return
           applyDepthRule (← `(Ram.LanguageCompiler.StmtDepthBound.while_uniform))
@@ -131,7 +127,7 @@ private partial def depth (callees : List (TSyntax `term)) (loops := false)
             applyCalleeDepths statement callees
         else
           throwError "unsupported source statement in depth proof"
-        onGoals (depth callees loops select?)
+        onGoals (depth callees loops select? rules)
       else
         normalizeValues
 

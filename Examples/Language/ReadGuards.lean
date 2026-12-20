@@ -91,6 +91,7 @@ theorem submit_rejected_bounds (n : Nat) :
   fail_if_success (clear over; solve | ram_source_bounds)
   fail_if_success (clear read; solve | ram_source_bounds)
   fail_if_success (generalize i = j; solve | ram_source_bounds)
+  fail_if_success (generalize xs = other; solve | ram_source_bounds)
   fail_if_success (generalize heap = old; solve | ram_source_bounds)
   ram_source_bounds
 

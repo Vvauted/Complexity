@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Computability.Ram.Compiler.Language.CostBound
+import Complexity.Language.Tactic.Guard
 import Lean.Elab.Tactic
 import Lean.Meta.Transform
 import Mathlib.Tactic.NormNum
@@ -173,24 +174,8 @@ private def normalizeTypeIndicesGoal : TacticM Unit := do
       normalizeTypeIndices (← withReducible (whnf (← goal.getType)))
     return [← goal.replaceTargetDefEq target]
 
-/-- Shared source-coordinate reductions. These do not unfold range predicates,
-source contracts, compiled code or native equivalence records. -/
-def sourceCoordinateRules : Array Name := #[
-  ``Complexity.Language.Prim.eval, ``Complexity.Language.Atom.eval,
-  ``Complexity.Language.Args.eval,
-  ``Complexity.Language.Env.cons_here, ``Complexity.Language.Env.cons_there,
-  ``Complexity.Language.Env.head_cons, ``Complexity.Language.Env.tail_cons,
-  ``Complexity.Language.Env.get_tail, ``Complexity.Language.Env.set_here,
-  ``Complexity.Language.Env.set_there,
-  ``Complexity.Language.State.locals_enter, ``Complexity.Language.State.heap_enter,
-  ``Complexity.Language.State.locals_restore, ``Complexity.Language.State.heap_restore,
-  ``Complexity.Language.State.locals_cons, ``Complexity.Language.State.heap_cons,
-  ``Complexity.Language.State.locals_tail, ``Complexity.Language.State.heap_tail,
-  ``Complexity.Language.State.locals_set, ``Complexity.Language.State.heap_set,
-  ``Complexity.Language.State.tail_cons,
-  ``Complexity.Language.Value, ``Complexity.Language.CellValue,
-  ``Complexity.Language.CellTy.toValue, ``Complexity.Language.CellTy.ofValue,
-  ``Complexity.Language.CellTy.toTy]
+/-- Source-only projections shared with unbudgeted path reasoning. -/
+def sourceCoordinateRules : Array Name := Complexity.Language.SourceGuard.sourceCoordinateRules
 
 private def coordinateSimpArgs (rules : Array Name) :
     TacticM (Array (TSyntax ``Lean.Parser.Tactic.simpLemma)) :=
@@ -327,20 +312,11 @@ private def applyCostRule (rule : TSyntax `term) (normalizeCallBound := false) :
       let type ← whnf (← pending.getType)
       return !type.isConstOf ``Nat) rule.raw
 
-/-- Compare typed accesses without reducing the heap operation. Stores
-also have to agree on the payload. A coincident result is insufficient. -/
-def sameAccess (a b : Lean.Expr) : MetaM Bool := withNewMCtxDepth do
-  unless a.isAppOfArity ``Complexity.Language.Heap.read 4 ||
-      a.isAppOfArity ``Complexity.Language.Heap.write 5 do return false
-  unless a.getAppFn == b.getAppFn && a.getAppNumArgs == b.getAppNumArgs do return false
-  for x in a.getAppArgs, y in b.getAppArgs do
-    unless ← isDefEq x y do return false
-  return true
+/-- Compare type, actual heap, view, index and, for stores, payload. -/
+def sameAccess := Complexity.Language.SourceGuard.sameAccess
 
-/-- Check the four inputs of two unexpanded reads. -/
-def sameRead (a b : Lean.Expr) : MetaM Bool := do
-  if !a.isAppOf ``Complexity.Language.Heap.read then return false
-  sameAccess a b
+/-- Compare the four inputs of unexpanded reads. -/
+def sameRead := Complexity.Language.SourceGuard.sameRead
 
 /-- Use one expression for definitionally identical reads within the guard
 proof. A syntactic simplifier can otherwise miss the equality between a
@@ -373,22 +349,49 @@ def closeBranchGuard : TacticM Unit := do
       [Except.ok.injEq, Option.some.injEq, decide_eq_true_eq, decide_eq_false_iff_not]))
   evalTactic (← `(tactic| all_goals first | assumption | (norm_num; done) | omega))
 
-/-- Select a known branch only after its guard proof is complete. An unresolved
-condition leaves the original uniform rule available, with no speculative
-branch choice or proof obligation retained from the failed attempt. -/
-private def costBranch (optionMatch := false) : TacticM Unit := do
+initialize registerTraceClass `Complexity.sourceGuard
+
+/-- For ordinary Boolean tests try one local decision before the more
+general guard solver. The structural rule still requires exactly the
+selected equality. On failure restore all price holes and sibling goals.
+Option patterns use the general solver directly. -/
+def selectBranch (applyRule : Name → TacticM Unit) (first second fallback : Name)
+    (ctx? : Option MkSimpContextResult) : TacticM Unit := do
+  if let some ctx := ctx? then
+    let chosen ← Tactic.tryCatchRestore (withoutRecover <| withMainContext do
+      let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+      let args := target.getAppArgs
+      let_expr Complexity.Language.Stmt.ite _ _ _ atom _ _ := args[4]! | failure
+      let (positive, h) ← Complexity.Language.SourceGuard.select ctx (← getMainGoal) atom args[5]!
+      applyRule (if positive then first else second)
+      focusAndDone <| liftMetaTactic fun g => g.withContext do
+        unless ← isDefEq (← g.getType) (← inferType h) do failure
+        g.assign h
+        return []
+      trace[Complexity.sourceGuard] "local test proved {positive}"
+      return true) fun err => do
+        trace[Complexity.sourceGuard] "trying general guard solver: {err.toMessageData}"
+        pure false
+    if chosen then return
   let known (rule : Name) : TacticM Unit := do
-    applyCostRule ⟨(mkIdent rule).raw⟩
+    applyRule rule
     focusAndDone closeBranchGuard
-  let first := if optionMatch then ``Ram.LanguageCompiler.StmtCostBound.match_none
-    else ``Ram.LanguageCompiler.StmtCostBound.ite_true
-  let second := if optionMatch then ``Ram.LanguageCompiler.StmtCostBound.match_some
-    else ``Ram.LanguageCompiler.StmtCostBound.ite_false
-  let fallback := if optionMatch then ``Ram.LanguageCompiler.StmtCostBound.match_max
-    else ``Ram.LanguageCompiler.StmtCostBound.ite_max
   Tactic.tryCatchRestore (known first) fun _ => do
-    Tactic.tryCatchRestore (known second) fun _ => do
-      applyCostRule ⟨(mkIdent fallback).raw⟩
+    Tactic.tryCatchRestore (known second) fun _ => applyRule fallback
+
+/-- Reuse only the global coordinate reductions below a Boolean decision. -/
+def guardContext (ctx? : Option MkSimpContextResult) : TacticM MkSimpContextResult := do
+  if let some ctx := ctx? then return ctx
+  Complexity.Language.SourceGuard.rules
+
+private def costBranch (ctx? : Option MkSimpContextResult) : TacticM Unit := do
+  let run := fun name => applyCostRule ⟨(mkIdent name).raw⟩
+  if ctx?.isSome then
+    selectBranch run ``Ram.LanguageCompiler.StmtCostBound.ite_true
+      ``Ram.LanguageCompiler.StmtCostBound.ite_false ``Ram.LanguageCompiler.StmtCostBound.ite_max ctx?
+  else
+    selectBranch run ``Ram.LanguageCompiler.StmtCostBound.match_none
+      ``Ram.LanguageCompiler.StmtCostBound.match_some ``Ram.LanguageCompiler.StmtCostBound.match_max none
 
 private def costCertificates (certificate : TSyntax `term) : List (TSyntax `term) :=
   match certificate with
@@ -418,7 +421,8 @@ and entry state. A selector cannot change the structural call rule. -/
 abbrev CallSelector := Lean.Expr → Lean.Expr → Lean.Expr → TacticM (TSyntax `term)
 
 private partial def cost (callees : List (TSyntax `term))
-    (select? : Option CallSelector := none) : TacticM Unit := do
+    (select? : Option CallSelector := none)
+    (rules : Option MkSimpContextResult := none) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
@@ -428,11 +432,12 @@ private partial def cost (callees : List (TSyntax `term))
         return
       if target.isForall then
         evalTactic (← `(tactic| intro))
-        cost callees select?
+        cost callees select? rules
       else if target.isAppOf ``Exists then
         inferLocalBound
-        onGoals (cost callees select?)
+        onGoals (cost callees select? rules)
       else if target.isAppOf ``Ram.LanguageCompiler.StmtCostBound then
+        let mut rules := rules
         let statement ← exposeStatement 4
         if statement.isAppOf ``Complexity.Language.Stmt.skip then
           applyCostRule (← `(Ram.LanguageCompiler.StmtCostBound.skip))
@@ -456,9 +461,10 @@ private partial def cost (callees : List (TSyntax `term))
             return
           applyCostRule (← `(Ram.LanguageCompiler.StmtCostBound.seq))
         else if statement.isAppOf ``Complexity.Language.Stmt.ite then
-          costBranch
+          rules := some (← guardContext rules)
+          costBranch rules
         else if statement.isAppOf ``Complexity.Language.Stmt.matchOption then
-          costBranch (optionMatch := true)
+          costBranch none
         else if statement.isAppOf ``Complexity.Language.Stmt.while then
           return
         else if statement.isAppOf ``Complexity.Language.Stmt.call then
@@ -473,7 +479,7 @@ private partial def cost (callees : List (TSyntax `term))
             applyCalleeCosts statement callees
         else
           throwError "unsupported source statement in cost proof"
-        onGoals (cost callees select?)
+        onGoals (cost callees select? rules)
       else
         normalizeValues
         evalTactic (← `(tactic|
