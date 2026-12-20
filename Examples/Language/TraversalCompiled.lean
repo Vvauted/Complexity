@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Traversal
-import Complexity.Computability.Ram.Compiler.Language.BufferAccess
+import Complexity.Computability.Ram.Compiler.Language.RealizationSafety
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Control.Part.StateT
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract
@@ -117,10 +117,7 @@ theorem guard_realizable {w : Nat} (hw : 0 < w) (xs : Buffer .nat) (limit i : Na
   have booleanFits : 1 < 2 ^ w := Nat.one_lt_two_pow (Nat.ne_of_gt hw)
   ram_source_locals Implementation.boundedMap_loop1
   ram_source_realize_step
-  all_goals
-    first
-    | omega
-    | split <;> omega
+  all_goals ram_source_safe
 
 /-- Realize a single body using its current unread cell and the already proved
 helper contract. The ordinary source invariant supplies access validity; only
@@ -135,12 +132,9 @@ theorem body_realizable {w : Nat} (hw : 0 < w) (xs : Buffer .nat) (limit : Nat)
       ⟨Implementation.boundedMap_loop1.View.symm (i, xs, limit, ()), heap⟩ := by
   have booleanFits : 1 < 2 ^ w := Nat.one_lt_two_pow (Nat.ne_of_gt hw)
   have size := Buffer.MapPrefix.size_eq current
-  have loaded := invariant_read xs limit contents current bound
   ram_source_locals Implementation.boundedMap_loop1
   ram_source_realize_step using increment_realizable, increment_total
-  all_goals first
-    | buffer_access using loaded
-    | simp only [loaded, Except.ok.injEq] at *; omega
+  all_goals ram_source_safe using [invariant_read xs limit contents current bound]
 
 /-- Source totality already proves termination of this loop. The additional
 proof only checks guard/body realizability and reuses the source step's closed
@@ -177,19 +171,17 @@ theorem boundedMap_realizable {w : Nat} (hw : 0 < w) (contents : Array Nat)
     FunctionRealizable Implementation.program w 1 Implementation.boundedMapId
       (fun args heap => args.head.Contents heap contents ∧ args.head.length < 2 ^ w ∧
         args.tail.head < 2 ^ w) := by
-  have positive : 0 < 2 ^ w := Nat.two_pow_pos w
   ram_source_realize (xs limit)
-  all_goals
+  case body.left => ram_source_safe
+  case body.right =>
     rcases ‹xs.Contents _ contents ∧ xs.length < 2 ^ w ∧ limit < 2 ^ w› with
       ⟨observed, lengthFits, limitFits⟩
-    first
-    | omega
-    | apply (loop_realizable hw xs limit contents 0 _
-        (invariant_zero xs limit contents observed) lengthFits limitFits incrementsFit).mono_post
-      · intro finish _
-        ram_source_realize_step
-      · intro value finish impossible
-        exact False.elim impossible
+    apply (loop_realizable hw xs limit contents 0 _
+      (invariant_zero xs limit contents observed) lengthFits limitFits incrementsFit).mono_post
+    · intro finish _
+      ram_source_realize_step
+    · intro value finish impossible
+      exact False.elim impossible
 
 /-- Infer the enclosing function's initialization, sequencing and return
 charges around the already proved loop potential. The single numeric witness

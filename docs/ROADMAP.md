@@ -59,6 +59,12 @@ work and every remaining obligation. The outstanding work is:
   an actual store in the tree specialization. Extracting effects across
   general block completions and transporting arbitrary representation
   predicates remain open.
+  On a fixed heap, use [realization safety](ComplexityDocs/Verification/RealizationSafety.lean)
+  to discharge an individual access or word-range obligation after
+  structural realization. Selected read equations can arrive after the
+  structural pass. Matching the view and index still requires the right
+  heap. Progress, width for the updated value and a changed heap's frame
+  remain explicit when the context cannot supply them.
 - Compose function equations and state contracts through the same heap-indexed
   representation, including actual aliases and intermediate heaps.
 - Migrate the remaining existing consumers, retaining their original mathematical

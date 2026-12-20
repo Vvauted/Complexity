@@ -128,3 +128,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 51. Infer the uniform depth of loop guards and bodies](R51.md)
 * [Round 52. Propagate joint bounds through calls with postconditions](R52.md)
 * [Round 53. Share one compiled history across work and address bounds](R53.md)
+* [Round 54. Reuse read evidence, access witnesses and word ranges](R54.md)

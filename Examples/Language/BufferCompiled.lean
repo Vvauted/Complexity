@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Buffer
-import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.CostExecution
+import Complexity.Computability.Ram.Compiler.Language.RealizationSafety
 import Complexity.Computability.Ram.Compiler.Language.Tactic
 
 /-!
@@ -42,15 +42,7 @@ theorem clipHead_realizable {w : Nat} (hw : 0 < w) (contents : Array Nat)
       (fun args heap => args.head.Contents heap contents ∧ args.head.length < 2 ^ w ∧
         contents[0] < 2 ^ w ∧ args.tail.head < 2 ^ w) := by
   ram_source_realize (xs limit) using (clamp_realizable hw), clamp_total
-  all_goals
-    rcases ‹xs.Contents _ contents ∧ xs.length < 2 ^ w ∧
-      contents[0] < 2 ^ w ∧ limit < 2 ^ w› with
-      ⟨observed, lengthFits, headFits, limitFits⟩
-    first
-    | omega
-    | buffer_access
-    | rcases ‹_ = min _ _ ∧ _ = _› with ⟨_, rfl⟩
-      buffer_access
+  all_goals ram_source_safe
 
 /-- The bound is derived by the shared primitive, branch and return cost rules. -/
 theorem clamp_costBound :

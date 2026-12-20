@@ -66,7 +66,8 @@ private def arguments : TacticM Unit := liftMetaTactic fun goal => goal.withCont
 private def structural (type : Lean.Expr) : Bool :=
   type.isAppOf ``RealizationWP || type.isAppOf ``StmtCostBound || type.isAppOf ``StmtWorkDepth
 
-private partial def discharge : TacticM Unit := withMainContext do
+private partial def discharge (extra : Option (TacticM Unit)) (label : String) :
+    TacticM Unit := withMainContext do
   if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
   let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   if type.isAppOf ``Eq then
@@ -75,7 +76,7 @@ private partial def discharge : TacticM Unit := withMainContext do
   let head ← whnf type
   if head.isAppOf ``And then
     evalTactic (← `(tactic| apply And.intro))
-    Ram.LanguageCompiler.Tactic.onGoals discharge
+    Ram.LanguageCompiler.Tactic.onGoals (discharge extra label)
     return
   if head.isConstOf ``True then
     evalTactic (← `(tactic| exact True.intro))
@@ -87,26 +88,35 @@ private partial def discharge : TacticM Unit := withMainContext do
     if ← tryTactic (evalTactic (← `(tactic| omega))) then return
     if type.isAppOf ``Eq then
       if ← tryTactic (focusAndDone Ram.LanguageCompiler.Tactic.closeBranchGuard) then return
+  if let some solve := extra then
+    if ← tryTactic (focusAndDone solve) then return
   unless ← tryTactic (evalTactic (← `(tactic| buffer_frame))) do
-    throwError "could not establish this part of the call input{indentExpr (← getMainTarget)}"
+    throwError "could not establish this part of the {label}{indentExpr (← getMainTarget)}"
 
-/-- Fail on an open parameter before any tactic could select it as a
-consequence of trying a particular mathematical fact. -/
-private def close : TacticM Unit := withoutRecover <| focusAndDone <| withMainContext do
+/-- Try a determined leaf in isolation. Preparation can add selected facts,
+and the extension may solve each remaining atomic premise. An incomplete
+attempt keeps none of the local changes or choices of unknown parameters. -/
+def closeWith (label : String) (prepare : TacticM Unit)
+    (extra : Option (TacticM Unit)) : TacticM Unit :=
+    withoutRecover <| focusAndDone <| withMainContext do
   let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   if type.hasExprMVar || structural type || !(← isProp type) then
-    throwError "expected a determined source call precondition"
+    throwError "expected a determined {label}"
   let goal ← getMainGoal
   let proof ← withNewMCtxDepth do
     let pending ← mkFreshExprSyntheticOpaqueMVar type
     setGoals [pending.mvarId!]
+    prepare
     unpack
-    discharge
+    discharge extra label
     let proof ← instantiateMVars pending
-    if proof.hasExprMVar then throwError "unresolved call input"
+    if proof.hasExprMVar then throwError "unresolved {label}"
     pure proof
   goal.assign proof
   setGoals []
+
+private def close : TacticM Unit :=
+  closeWith "source call precondition" (pure ()) none
 
 /-- Prove one supplied contract's input. The entire goal is left to the
 caller if any premise needs additional mathematical or heap evidence. -/
