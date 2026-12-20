@@ -36,6 +36,7 @@ import ComplexityDocs.Verification.PathReady
 import ComplexityDocs.Verification.ReadPredicate
 import ComplexityDocs.Verification.CallObservations
 import ComplexityDocs.Verification.FramedCalls
+import ComplexityDocs.Verification.MeasuredGuards
 import ComplexityDocs.Verification.LaunchInputs
 import ComplexityDocs.Verification.SelectedEvidence
 import ComplexityDocs.Verification.FrameRead
@@ -151,6 +152,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Carry value bounds through possibly overlapping writes](ComplexityDocs/Verification/ReadPredicate.html)
 - [Resume a measured call using its observations](ComplexityDocs/Verification/CallObservations.html)
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
+- [Keep guard evidence at the next effect](ComplexityDocs/Verification/MeasuredGuards.html)
 - [Check the arguments of a preloaded invocation](ComplexityDocs/Verification/LaunchInputs.html)
 - [Share selected evidence with a tactic](ComplexityDocs/Verification/SelectedEvidence.html)
 - [Use single-cell rules in source proofs](ComplexityDocs/Verification/CellSpec.html)

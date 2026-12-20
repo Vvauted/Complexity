@@ -135,19 +135,44 @@ private def priceRule (rule : TSyntax `term) : TacticM Unit :=
     pending.filterM fun g => g.withContext do
       return !(← whnf (← g.getType)).isConstOf ``Nat) rule.raw
 
+/-- Prepare the same global coordinate reductions for both successors.
+No local assumptions or arithmetic procedure are included. -/
+private def guardRules : TacticM MkSimpContextResult := withMainContext do
+  let rules := sourceCoordinateRules ++ #[``decide_eq_true_eq, ``decide_eq_false_iff_not]
+  let names ← rules.mapM fun rule => `(Lean.Parser.Tactic.simpLemma| $(mkCIdent rule):ident)
+  let stx ← `(tactic| simp only [$names,*])
+  mkSimpContext stx false
+
+/-- Keep the original path condition and add its simplification as a
+local fact. Even a guard simplifying to False should not assign or
+discard a price hole on the unreachable path. -/
+private def observeGuard (rules : MkSimpContextResult) : TacticM Unit := withMainContext do
+  let (id, next) ← (← getMainGoal).intro1P
+  replaceMainGoal [next]
+  next.withContext do
+    let type ← instantiateMVars (← id.getType)
+    if type.hasExprMVar then return
+    let (result, _) ← Meta.simp type rules.ctx rules.simprocs
+    if result.expr == type || result.expr.isConstOf ``True then return
+    let proof ← result.mkEqMP (mkFVar id)
+    let (_, goal) ← next.note (← mkFreshUserName `branchFact) proof (some result.expr)
+    replaceMainGoal [goal]
+
 /-- Follow pure bindings and branch decisions up to the next effect.
 Leave arbitrary calls and memory accesses to their own certificates. -/
-private partial def returnStep (stopAtEffect : Bool) : TacticM Unit := withMainContext do
+private partial def returnStep (stopAtEffect : Bool)
+    (rules : Option MkSimpContextResult) : TacticM Unit := withMainContext do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   if target.isForall then
     evalTactic (← `(tactic| intro))
-    returnStep stopAtEffect
+    returnStep stopAtEffect rules
   else if target.isAppOf ``Ram.LanguageCompiler.ArenaReturns then
     let stmt ← exposeStatement 7
     if stmt.isAppOf ``Complexity.Language.Stmt.letPrim then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.letPrim))
     else if stmt.isAppOf ``Complexity.Language.Stmt.ite then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.branch))
+      if let some ctx := rules then onGoals (observeGuard ctx)
     else if stmt.isAppOf ``Complexity.Language.Stmt.ret then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.ret))
     else
@@ -156,7 +181,7 @@ private partial def returnStep (stopAtEffect : Bool) : TacticM Unit := withMainC
       evalTactic (← `(tactic| all_goals
         simp (config := { failIfUnchanged := false }) only [decide_eq_false_iff_not] at *))
       return
-    onGoals (returnStep stopAtEffect)
+    onGoals (returnStep stopAtEffect rules)
   else if ← isProp target then
     normalizeValues
     evalTactic (← `(tactic| all_goals try omega))
@@ -164,7 +189,11 @@ private partial def returnStep (stopAtEffect : Bool) : TacticM Unit := withMainC
 /-- Compose pure return steps without unfolding an effect's
 `ArenaReturns` judgment into its measured postcondition. This keeps
 the result suitable for the next typed invocation or access rule. -/
-def returnToEffect : TacticM Unit := returnStep true
+def returnToEffect : TacticM Unit := returnStep true none
+
+/-- Also derive a source-level observation at each new branch. -/
+def returnToEffectWithGuards : TacticM Unit := do
+  returnStep true (some (← guardRules))
 
 /-- Normalize generated value coordinates and solve arithmetic range goals. -/
 private def solveRanges : TacticM Unit := do
@@ -213,6 +242,6 @@ elab "arena_return_step" : tactic => focus do
   unless (← instantiateMVars (← getMainTarget)).consumeMData.isAppOf
       ``Ram.LanguageCompiler.ArenaReturns do
     throwError "arena_return_step expects ArenaReturns with a price to infer"
-  returnStep false
+  returnStep false none
 
 end Ram.LanguageCompiler.Tactic

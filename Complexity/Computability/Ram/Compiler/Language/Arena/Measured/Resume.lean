@@ -79,7 +79,7 @@ private def replaceObserved (goal : MVarId) (outputs equations : Array FVarId) :
 
 /-- Resume the measured continuation, optionally looking through reducible
 views of conjunctions. The original observation remains available. -/
-def resume (expose : Bool) (requested : Option (Name × Name × Name × Name)) :
+private def resumeCore (guards expose : Bool) (requested : Option (Name × Name × Name × Name)) :
     TacticM Unit := withoutRecover <| focus <| withMainContext do
   let names ← match requested with
     | some (v, h, p, r) => pure #[v, h, p, r]
@@ -103,17 +103,25 @@ def resume (expose : Bool) (requested : Option (Name × Name × Name × Name)) :
   let (goal, equations) ← unpack expose goal post
   let goal ← replaceObserved goal #[value, heap] equations
   setGoals [goal]
-  Tactic.returnToEffect
+  if guards then Tactic.returnToEffectWithGuards else Tactic.returnToEffect
+
+/-- Use the original continuation behavior without deriving guard facts. -/
+def resume (expose : Bool) (requested : Option (Name × Name × Name × Name)) :
+    TacticM Unit := resumeCore false expose requested
+
+/-- Keep branch comparisons as observations visible at later effects. -/
+def resumeWithGuards (expose : Bool) (requested : Option (Name × Name × Name × Name)) :
+    TacticM Unit := resumeCore true expose requested
 
 /-- Use a measured call's observations, keeping all input, price and
 depth obligations of the original rule. -/
-syntax "arena_resume" (" as " ident ident ident ident)? : tactic
+syntax "arena_resume" (" +guards")? (" as " ident ident ident ident)? : tactic
 
 elab_rules : tactic
-  | `(tactic| arena_resume $[as $v $h $p $r]?) => withMainContext do
+  | `(tactic| arena_resume $[+guards%$g]? $[as $v $h $p $r]?) => withMainContext do
     if let (some v, some h, some p, some r) := (v, h, p, r) then
-      resume false (some (v.getId, h.getId, p.getId, r.getId))
+      resumeCore g.isSome false (some (v.getId, h.getId, p.getId, r.getId))
     else
-      resume false none
+      resumeCore g.isSome false none
 
 end Ram.LanguageCompiler.Resume

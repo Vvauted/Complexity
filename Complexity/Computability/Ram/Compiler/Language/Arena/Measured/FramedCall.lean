@@ -15,6 +15,7 @@ its inputs and resumes the measured continuation. Conjunctive
 postconditions may be presented through reducible definitions. Supply `via embedding`
 for imports. Use `arena_call using run, total` with a measured body and
 its source specification. Both forms accept `as value heap post fits`.
+Use `arena_call +guards` to retain simplified branch observations at the next effect.
 
 Each unsolved input stays before the resumed goals. The call rules
 supply the price and actual heap. No postcondition from this invocation
@@ -48,7 +49,7 @@ private def isContinuation (goal : MVarId) : MetaM Bool := goal.withContext do
       unless ← isDefEq (← inferType heap) (mkConst ``Complexity.Language.Heap) do return false
       isDefEq w width <&&> isDefEq v value
 
-private def invoke (step : TSyntax `tactic) (names : Option (Name × Name × Name × Name)) : TacticM Unit := withoutRecover <| focus do
+private def invoke (guards : Bool) (step : TSyntax `tactic) (names : Option (Name × Name × Name × Name)) : TacticM Unit := withoutRecover <| focus do
   evalTactic step
   let goals ← getUnsolvedGoals
   let [tail] ← goals.filterM (fun g => do isContinuation g)
@@ -57,26 +58,26 @@ private def invoke (step : TSyntax `tactic) (names : Option (Name × Name × Nam
   Tactic.onGoals tryInput
   let unresolved ← getUnsolvedGoals
   setGoals [tail]
-  Resume.resume true names
+  if guards then Resume.resumeWithGuards true names else Resume.resume true names
   setGoals (unresolved ++ (← getUnsolvedGoals))
 
 /-- Invoke a local or imported fixed contract and resume with its frame. -/
-syntax "arena_call" &"contract" term:max (&"via" term:max)?
+syntax "arena_call" (" +guards")? &"contract" term:max (&"via" term:max)?
   (&"as" ident ident ident ident)? : tactic
 
 /-- Invoke a measured body with its total specification and resume. -/
-syntax "arena_call" " using " term:max ", " term:max
+syntax "arena_call" (" +guards")? " using " term:max ", " term:max
   (&"as" ident ident ident ident)? : tactic
 
 private def requested (v h p r : Option Ident) : Option (Name × Name × Name × Name) := do
   return ((← v).getId, (← h).getId, (← p).getId, (← r).getId)
 
 elab_rules : tactic
-  | `(tactic| arena_call contract $c $[via $emb]? $[as $v $h $p $r]?) => do
-    invoke (← `(tactic| arena_invoke_fixed contract $c $[via $emb]?))
+  | `(tactic| arena_call $[+guards%$g]? contract $c $[via $emb]? $[as $v $h $p $r]?) => do
+    invoke g.isSome (← `(tactic| arena_invoke_fixed contract $c $[via $emb]?))
       (requested v h p r)
-  | `(tactic| arena_call using $run, $total $[as $v $h $p $r]?) => do
-    invoke (← `(tactic| arena_invoke using $run, $total))
+  | `(tactic| arena_call $[+guards%$g]? using $run, $total $[as $v $h $p $r]?) => do
+    invoke g.isSome (← `(tactic| arena_invoke using $run, $total))
       (requested v h p r)
 
 end Ram.LanguageCompiler.FramedCall
