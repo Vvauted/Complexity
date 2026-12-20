@@ -6,7 +6,7 @@ Authors: vvauted
 import Examples.Language.Splay.Descent
 import Examples.Language.Splay.ResourceBasics
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
-import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 import Complexity.Language.Tactic.ObservationRules
 
 /-!
@@ -87,21 +87,7 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
       Env.head_cons, Env.tail_cons, BufferTree.Rep.node_iff,
       BufferTree.root.eq_1, BufferTree.root.eq_2]
     subst currentRoot currentQuery
-  case hit | leftEnd | rightEnd =>
-    ram_source_bounds simp [splayDepthBound, Tree.height]
-  case leftHit =>
-    ram_source_bounds using [rightPair] simp [splayDepthBound, Tree.height]
-  case rightHit =>
-    ram_source_bounds using [leftPair] simp [splayDepthBound, Tree.height]
-  case' leftLeft =>
-    ram_source_bounds using [recursive, rightPair] simp [splayDepthBound, Tree.height]
-  case' leftRight =>
-    ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
-  case' rightLeft =>
-    ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
-  case' rightRight =>
-    ram_source_bounds using [recursive, leftPair] simp [splayDepthBound, Tree.height]
-  all_goals ram_call_input
+    ram_source_bounds +local using [rightPair, leftPair] simp [splayDepthBound, Tree.height]
 
 /-- Recover the instruction work bound from the shared descent. -/
 theorem splay_costBound_of_workDepth (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :

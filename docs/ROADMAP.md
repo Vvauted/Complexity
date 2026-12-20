@@ -88,6 +88,12 @@ own bounds. The optional `ram_source_bounds` step uses compiler-derived
 call charges and field widths, then tries linear arithmetic with the
 author's simplifications. Use `ram_bound` on a single comparison.
 Unresolved resource comparisons and call premises remain visible.
+Use `ram_source_bounds +local using [helpers]` to include local paired
+induction hypotheses. At a call with competing bounds on the same
+function, the tactic checks the arguments and heap against their domains.
+It asks for an explicit choice if more than one applies. The
+[tree descent](../Examples/Language/SplayWorkDepth.lean) uses one list
+of fixed helpers across all nonempty branches.
 For a loop with uniformly bounded guard and body depth, use
 [`function_depth%`](ComplexityDocs/Verification/FunctionDepth.lean).
 A continuing round and a direct return both reuse the same capacity.

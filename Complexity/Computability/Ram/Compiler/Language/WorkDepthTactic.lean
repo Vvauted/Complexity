@@ -81,19 +81,29 @@ private def share (work depth : List MVarId) : MetaM (List MVarId) := do
 
 /-- Infer both statement bounds from the actual rules. Use this for a
 continuation whose two prices have yet to be determined by the proof. -/
-def inferBounds (certs : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
+def inferBounds (certs : Array (TSyntax `term))
+    (select? : Option Ram.LanguageCompiler.Tactic.CallSelector := none) : TacticM Unit :=
+    withoutRecover <| focus do
   evalTactic (← `(tactic| constructor))
   let cost :: depth :: rest ← getUnsolvedGoals
     | throwError "expected a work and depth bound on a source statement"
   setGoals [cost]
-  if certs.isEmpty then
+  if let some choose := select? then
+    Ram.LanguageCompiler.Tactic.costWith fun program statement entry => do
+      let c ← choose program statement entry
+      `(FunctionWorkDepth.cost $c)
+  else if certs.isEmpty then
     evalTactic (← `(tactic| ram_source_cost_step))
   else
     let proofs ← certs.mapM fun c => `(FunctionWorkDepth.cost $c)
     evalTactic (← `(tactic| ram_source_cost_step using [$proofs,*]))
   let first ← getUnsolvedGoals
   setGoals [depth]
-  if certs.isEmpty then
+  if let some choose := select? then
+    Ram.LanguageCompiler.DepthTactic.depthWith fun program statement entry => do
+      let c ← choose program statement entry
+      `(FunctionWorkDepth.depth $c)
+  else if certs.isEmpty then
     evalTactic (← `(tactic| ram_source_depth_step))
   else
     let proofs ← certs.mapM fun c => `(FunctionWorkDepth.depth $c)

@@ -143,7 +143,7 @@ private def scaleProgress : TacticM Unit := liftMetaTactic fun g => g.withContex
 
 /-- An unsuccessful optional pass must leave the exact mathematical goal
 visible, including unresolved bounds in the original comparison. -/
-private def close (hints : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
+def close (hints : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   unless target.isAppOf ``LE.le && target.getAppArgs[0]!.isConstOf ``Nat &&
       !target.hasExprMVar do

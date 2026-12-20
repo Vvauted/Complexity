@@ -82,7 +82,8 @@ private partial def applyCalleeDepths (statement : Lean.Expr)
           if remaining.isEmpty then throw error
           applyCalleeDepths statement remaining
 
-private partial def depth (callees : List (TSyntax `term)) (loops := false) : TacticM Unit := do
+private partial def depth (callees : List (TSyntax `term)) (loops := false)
+    (select? : Option Ram.LanguageCompiler.Tactic.CallSelector := none) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
@@ -90,7 +91,7 @@ private partial def depth (callees : List (TSyntax `term)) (loops := false) : Ta
         return
       if target.isForall then
         evalTactic (← `(tactic| intro))
-        depth callees loops
+        depth callees loops select?
       else if target.isAppOf ``Ram.LanguageCompiler.StmtDepthBound then
         let statement ← exposeStatement 4
         if statement.isAppOf ``Complexity.Language.Stmt.skip then
@@ -119,15 +120,24 @@ private partial def depth (callees : List (TSyntax `term)) (loops := false) : Ta
           unless loops do return
           applyDepthRule (← `(Ram.LanguageCompiler.StmtDepthBound.while_uniform))
         else if statement.isAppOf ``Complexity.Language.Stmt.call then
-          if callees.isEmpty then
+          if let some choose := select? then
+            let args := target.getAppArgs
+            let proof ← choose args[3]! statement args[5]!
+            applyCalleeDepths statement [proof]
+          else if callees.isEmpty then
             normalizeValues
             return
-          applyCalleeDepths statement callees
+          else
+            applyCalleeDepths statement callees
         else
           throwError "unsupported source statement in depth proof"
-        onGoals (depth callees loops)
+        onGoals (depth callees loops select?)
       else
         normalizeValues
+
+/-- Run the structural depth rules with a certificate chosen at each actual call. -/
+def depthWith (choose : Ram.LanguageCompiler.Tactic.CallSelector) : TacticM Unit :=
+  depth [] false (some choose)
 
 /-- Resolve closed helper proofs before visiting a loop. An inline
 `function_depth%` may itself need tactics to determine its price. Waiting

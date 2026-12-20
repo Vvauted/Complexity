@@ -413,7 +413,12 @@ private partial def applyCalleeCosts (statement : Lean.Expr)
           if remaining.isEmpty then throw error
           applyCalleeCosts statement remaining
 
-private partial def cost (callees : List (TSyntax `term)) : TacticM Unit := do
+/-- Select a certificate at the actual program, exposed call statement
+and entry state. A selector cannot change the structural call rule. -/
+abbrev CallSelector := Lean.Expr → Lean.Expr → Lean.Expr → TacticM (TSyntax `term)
+
+private partial def cost (callees : List (TSyntax `term))
+    (select? : Option CallSelector := none) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
@@ -423,10 +428,10 @@ private partial def cost (callees : List (TSyntax `term)) : TacticM Unit := do
         return
       if target.isForall then
         evalTactic (← `(tactic| intro))
-        cost callees
+        cost callees select?
       else if target.isAppOf ``Exists then
         inferLocalBound
-        onGoals (cost callees)
+        onGoals (cost callees select?)
       else if target.isAppOf ``Ram.LanguageCompiler.StmtCostBound then
         let statement ← exposeStatement 4
         if statement.isAppOf ``Complexity.Language.Stmt.skip then
@@ -446,7 +451,7 @@ private partial def cost (callees : List (TSyntax `term)) : TacticM Unit := do
         else if statement.isAppOf ``Complexity.Language.Stmt.slice then
           applyCostRule (← `(Ram.LanguageCompiler.StmtCostBound.slice_uniform))
         else if statement.isAppOf ``Complexity.Language.Stmt.seq then
-          if callees.isEmpty && (← isStandaloneCallSeq statement) then
+          if callees.isEmpty && select?.isNone && (← isStandaloneCallSeq statement) then
             normalizeValues
             return
           applyCostRule (← `(Ram.LanguageCompiler.StmtCostBound.seq))
@@ -457,13 +462,18 @@ private partial def cost (callees : List (TSyntax `term)) : TacticM Unit := do
         else if statement.isAppOf ``Complexity.Language.Stmt.while then
           return
         else if statement.isAppOf ``Complexity.Language.Stmt.call then
-          if callees.isEmpty then
+          if let some choose := select? then
+            let args := target.getAppArgs
+            let proof ← choose args[3]! statement args[5]!
+            applyCalleeCosts statement [proof]
+          else if callees.isEmpty then
             normalizeValues
             return
-          applyCalleeCosts statement callees
+          else
+            applyCalleeCosts statement callees
         else
           throwError "unsupported source statement in cost proof"
-        onGoals (cost callees)
+        onGoals (cost callees select?)
       else
         normalizeValues
         evalTactic (← `(tactic|
@@ -473,6 +483,10 @@ private partial def cost (callees : List (TSyntax `term)) : TacticM Unit := do
               Ram.LanguageCompiler.readNodeCodeSize,
               Ram.LanguageCompiler.sliceCodeSize,
               Ram.LanguageCompiler.fieldCount]))
+
+/-- Run the structural cost rules with a certificate chosen at each actual call. -/
+def costWith (choose : CallSelector) : TacticM Unit :=
+  cost [] (some choose)
 
 /-- Introduce the actual outcome and its postcondition without traversing a
 continuation whose supplied numerical bound may require mathematical cases. -/

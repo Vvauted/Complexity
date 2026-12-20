@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax
+import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 
 /-!
@@ -15,9 +16,7 @@ work, but their frames are never needed simultaneously.
 
 For inputs below 100, `packPair.cost` and `packPair.depth` recover the
 separate bounds proved by `packCost` and `packDepth`. The caller's
-wrapper adds two units of work and no internal frame. Give the step
-both leaf certificates on the long arm. The explicit lower bound on
-`n` lets each traversal use the second leaf's domain directly.
+wrapper adds two units of work and no internal frame.
 
 For manual control, import `Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic`
 and use `ram_source_bounds_step using [tensPair, unitsPair]` after the
@@ -34,6 +33,21 @@ The step closes both comparisons here. Without the upper bound on the
 input, the first call still requires `n < 100`.
 To close one natural number inequality (`≤`), use `ram_bound` or `ram_bound [twoDigits]`.
 If the comparison remains open, this tactic fails.
+
+### Choose a contract at each call
+
+Import `Complexity.Computability.Ram.Compiler.Language.LocalBounds` and use
+`ram_source_bounds +local using [unitsPair, tensPair] simp [digit, twoDigits]`
+on both branches. The list can be in either order. The short path has no
+calls. On the long path the step looks up each function in its program.
+For `unitsCode` it also sees the local proof `single` for inputs below ten.
+Only `unitsPair` applies because the branch gives `¬ n < 10`.
+
+The step collects local `FunctionWorkDepth` proofs with determined types.
+When a recursive hypothesis is the only certificate needed, omit `using`.
+With competing certificates it tries `ram_call_input` on the actual arguments
+and heap. If several apply, choose one with the explicit form without
+`+local`. With a single certificate an unproved input remains a goal.
 
 ### Branches determined by reads
 
@@ -150,10 +164,13 @@ private theorem packPair : FunctionWorkDepth program packId
     (fun a _ => if (a.get .here : Nat) < 10 then 0 else 1) := by
   ram_source_bounds_intro (n)
   intro heap small
-  by_cases digit : n < 10
-  · ram_source_bounds simp [digit]
-  · have large : 10 ≤ n := Nat.le_of_not_gt digit
-    ram_source_bounds using [tensPair, unitsPair] simp [digit, twoDigits]
+  have single : FunctionWorkDepth program unitsCodeId
+      (fun a _ => (a.get .here : Nat) < 10) (fun _ _ => 17) (fun _ _ => 0) := by
+    ram_source_bounds_intro (m)
+    intro h digit
+    ram_source_bounds simp [digit]
+  by_cases digit : n < 10 <;>
+    ram_source_bounds +local using [unitsPair, tensPair] simp [digit, twoDigits]
 
 -- Keep the slot and numbers fixed. A depth proof on one-digit inputs
 -- cannot be paired directly with work on inputs of at least ten.
@@ -183,6 +200,19 @@ private theorem checkLimits : FunctionWorkDepth program packId
     clear range
     ram_source_bounds using [tensPair, unitsPair] simp [twoDigits]
     done
+  fail_if_success
+    clear range
+    ram_source_bounds +local using [unitsPair, tensPair] simp [twoDigits]
+    all_goals done
+  -- Both units contracts apply on this path. Select one explicitly below.
+  have double : FunctionWorkDepth program unitsCodeId
+      (fun a _ => 10 ≤ (a.get .here : Nat) ∧ (a.get .here : Nat) < 100)
+      (fun _ _ => 20) (fun _ _ => 0) := by
+    ram_source_bounds_intro (m)
+    rintro h ⟨lo, _⟩
+    have notDigit : ¬ m < 10 := Nat.not_lt.mpr lo
+    ram_source_bounds simp [notDigit]
+  fail_if_success ram_source_bounds +local using [unitsPair, tensPair] simp [twoDigits]
   -- Keep the two outer comparisons pending while checking the body.
   apply StmtWorkDepth.mono (work := twoDigits) (bound := 1)
   ram_source_bounds using [tensPair, unitsPair] simp [twoDigits]
