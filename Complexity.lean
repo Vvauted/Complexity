@@ -5,6 +5,8 @@ Authors: vvauted
 -/
 import Complexity.Analysis.AffineEnvelope
 import Complexity.Analysis.Amortized
+import Complexity.Analysis.AmortizedTransfer
+import Complexity.Analysis.AmortizedTactic
 import Complexity.Analysis.Asymptotics.Growth
 import Complexity.Analysis.Asymptotics.Logarithm
 import Complexity.Analysis.Asymptotics.Polynomial

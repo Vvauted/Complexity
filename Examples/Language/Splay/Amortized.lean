@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Splay.Trace
-import Complexity.Analysis.Amortized
+import Complexity.Analysis.AmortizedTactic
 
 /-!
 # Summing measured splay-access bounds
@@ -46,30 +46,12 @@ theorem sum_steps_add_potential_le
     ((∑ i ∈ range m, steps i : Nat) : ℝ) + (K : ℝ) * potential (trees m) ≤
       (K : ℝ) * ((m : ℝ) *
         (3 * Real.logb 2 (((trees 0).numNodes + 1 : Nat) : ℝ) + 2) + potential (trees 0)) := by
-  have localBound : ∀ i, i < m → (steps i : ℝ) + (K : ℝ) * potential (trees (i + 1)) ≤
-      (K : ℝ) * (3 * rank (trees 0) + 2) + (K : ℝ) * potential (trees i) := by
-    intro i hi
-    have htrace := mul_le_mul_of_nonneg_left (traces i hi).rotations_add_potential_le
-      (Nat.cast_nonneg K : (0 : ℝ) ≤ K)
-    have hcost : (steps i : ℝ) ≤ (K : ℝ) * ((rotations i : ℝ) + 1) := by
-      exact_mod_cast costs i hi
-    rw [rank_eq_initial_of_traces traces (Nat.le_of_lt hi)] at htrace
-    nlinarith
-  have hsum := Finset.sum_range_add_potential_le (n := m)
-    (cost := fun i => (steps i : ℝ))
-    (charge := fun _ => (K : ℝ) * (3 * rank (trees 0) + 2))
-    (potential := fun i => (K : ℝ) * potential (trees i)) localBound
-  simp only [sum_const, card_range, nsmul_eq_mul] at hsum
-  calc
-    ((∑ i ∈ range m, steps i : Nat) : ℝ) + (K : ℝ) * potential (trees m) =
-        (∑ i ∈ range m, (steps i : ℝ)) + (K : ℝ) * potential (trees m) := by
-      simp only [Nat.cast_sum]
-    _ ≤ (m : ℝ) * ((K : ℝ) * (3 * rank (trees 0) + 2)) +
-        (K : ℝ) * potential (trees 0) := hsum
-    _ = (K : ℝ) * ((m : ℝ) *
-        (3 * Real.logb 2 (((trees 0).numNodes + 1 : Nat) : ℝ) + 2) + potential (trees 0)) := by
-      rw [rank_eq_log_numNodes]
-      ring
+  rw [← rank_eq_log_numNodes (trees 0)]
+  amortized_bound using costs potential (fun i => potential (trees i)) charge (3 * rank (trees 0) + 1)
+  intro i hi
+  have access := (traces i hi).rotations_add_potential_le
+  rw [rank_eq_initial_of_traces traces hi.le] at access
+  simpa only [add_assoc, add_comm, add_left_comm] using access
 
 /-- Discard nonnegative final credit while retaining the actual initial potential. -/
 theorem sum_steps_le
