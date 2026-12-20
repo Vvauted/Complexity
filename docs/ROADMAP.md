@@ -317,6 +317,13 @@ supply the missing observation or split on a mathematical comparison
 and resume. Use `set_option trace.Complexity.sourcePath true in`
 to locate the blocked step.
 
+For a helper, pass its source contract with `source_path calls [first, second]`
+in the order of the calls. An unresolved input remains a proof obligation
+at the corresponding entry. The [table-selected scans](../Examples/Language/SelectedCalls.lean)
+use `via` to transport the same two contracts through the actual embedding
+in the totality proof and in the budget. Only the budget needs a resource
+theorem for each helper.
+
 For several reads from one table, try `source_path +reads` with a
 `Buffer.Contents` fact or `source_path +reads using [seen.read]` with
 an indexed theorem. A known equation takes precedence. The operation

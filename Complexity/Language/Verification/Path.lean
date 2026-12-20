@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Complexity.Language.Tactic.Access
 import Complexity.Language.Tactic.Observations
+import Complexity.Language.Verification.PathCalls
 import Complexity.Language.Verification.PathRules
 import Lean.Meta.Tactic.Apply
 
@@ -26,6 +27,12 @@ With `+reads`, try explicitly selected indexed read rules and then
 current buffer contents if an equation is missing. Infer each index
 from the reached statement. A rule must establish its preconditions,
 including the bound for that index.
+
+Use `source_path calls [first, second]` to cross helper boundaries. Give
+one total contract per reached call. Append `via embedding` for helpers
+imported through the same function table. A missing precondition remains a
+goal in the entry context. The continuation uses the actual returned
+heap, even for a discarded result. No budget premise is introduced.
 -/
 
 namespace Complexity.Language.SourcePath
@@ -56,7 +63,9 @@ private def advance (ctx : MkSimpContextResult) (indexed : Option (Array Lean.Ex
   let [next] ← g.apply (mkConst name) | failure
   return next
 
-private def follow (hints : Array (TSyntax `term)) (reads := false) : TacticM Unit :=
+private def follow (hints : Array (TSyntax `term)) (reads := false)
+    (contracts : Array (TSyntax `term) := #[])
+    (embedding : Option (TSyntax `term) := none) : TacticM Unit :=
     withoutRecover <| focus do
   let tag ← (← getMainGoal).getTag
   let mut selected := #[]
@@ -71,6 +80,10 @@ private def follow (hints : Array (TSyntax `term)) (reads := false) : TacticM Un
         replaceMainGoal [g]
   let indexed := if reads then some selected else none
   let ctx ← withMainContext SourceGuard.rules
+  exposeInputs ctx
+  let mut cursor := 0
+  let mut inputs := #[]
+  let mut blocked := false
   let mut started := false
   repeat
     let g ← getMainGoal
@@ -78,8 +91,19 @@ private def follow (hints : Array (TSyntax `term)) (reads := false) : TacticM Un
     let_expr TotalWP _ _ _ _ body _ _ entry := type | break
     if body.hasMVar || entry.hasMVar then
       if !started then throwError "source_path needs a determined statement and entry state"
+      blocked := true
       break
     let stmt ← g.withContext (whnf body)
+    if stmt.isAppOf ``Stmt.call && cursor < contracts.size then
+      let contract := contracts[cursor]!
+      let spec ← match embedding with
+        | none => pure contract
+        | some e => `(FunctionTotal.renameCalls $e $contract)
+      if let some obligation ← takeCall ctx body spec then
+        inputs := inputs.push obligation
+      started := true
+      cursor := cursor + 1
+      continue
     let didStep ← Tactic.tryCatchRestore (do
       let next ← g.withContext (advance ctx indexed g stmt entry)
       replaceMainGoal [next]
@@ -90,24 +114,33 @@ private def follow (hints : Array (TSyntax `term)) (reads := false) : TacticM Un
       if !started then
         let operation := stmt.getAppFn.constName?.getD `statement
         throwError "source_path stopped at {operation}. Supply the reached test or access, or apply a source rule."
+      blocked := true
       break
     started := true
     if stmt.isAppOf ``Stmt.ret then break
   unless started do throwError "source_path expects a TotalWP goal"
+  if !blocked && cursor < contracts.size then
+    throwErrorAt contracts[cursor]! "no remaining call for this contract on the completed path"
   -- The caller continues in the original case, even after many nested WP rules.
+  if cursor > 0 && !blocked then exposeGoal ctx
   (← getMainGoal).setTag tag
+  setGoals (inputs.toList ++ (← getUnsolvedGoals))
 
-/-- Follow source statements using known observations, leaving the
-algorithm's own normal or return postcondition to the caller. -/
-syntax "source_path" (" using " "[" term,+ "]")? : tactic
+/-- Follow source statements, optionally using total contracts in call
+order and known observations. Leave the algorithm's postcondition and
+any unproved helper inputs to the caller. -/
+syntax "source_path" (&"calls" " [" term,+ "]" (" via " term:max)?)? (" using " "[" term,+ "]")? : tactic
 
 /-- Also use the current contents and selected indexed read rules. -/
-syntax "source_path" " +reads" (" using " "[" term,+ "]")? : tactic
+syntax "source_path" " +reads" (&"calls" " [" term,+ "]" (" via " term:max)?)?
+  (" using " "[" term,+ "]")? : tactic
 
 elab_rules : tactic
-  | `(tactic| source_path +reads $[using [$hints,*]]?) =>
-    follow (hints.map (·.getElems) |>.getD #[]) true
-  | `(tactic| source_path $[using [$hints,*]]?) =>
-    follow (hints.map (·.getElems) |>.getD #[])
+  | `(tactic| source_path +reads $[calls [$pairs,*] $[via $embedding]?]? $[using [$hints,*]]?) =>
+    follow (hints.map (·.getElems) |>.getD #[]) true (pairs.map (·.getElems) |>.getD #[])
+      embedding.join
+  | `(tactic| source_path $[calls [$pairs,*] $[via $embedding]?]? $[using [$hints,*]]?) =>
+    follow (hints.map (·.getElems) |>.getD #[]) false (pairs.map (·.getElems) |>.getD #[])
+      embedding.join
 
 end Complexity.Language.SourcePath

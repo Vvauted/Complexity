@@ -101,6 +101,7 @@ import ComplexityDocs.Verification.SeriesPotential
 import ComplexityDocs.Verification.Sessions
 import ComplexityDocs.Verification.Source
 import ComplexityDocs.Verification.SourcePath
+import ComplexityDocs.Verification.PathFrames
 import ComplexityDocs.Verification.SourceReplay
 import ComplexityDocs.Verification.ComputedArguments
 import ComplexityDocs.Verification.ViewProofs
@@ -213,6 +214,7 @@ Both views describe the same declared implementation.
 
 - [Source semantics and proof views](ComplexityDocs/Verification/Source.html)
 - [Follow a known path through a source WP](ComplexityDocs/Verification/SourcePath.html)
+- [Carry a frame through two source calls](ComplexityDocs/Verification/PathFrames.html)
 - [Replay an update from checked read and call equations](ComplexityDocs/Verification/SourceReplay.html)
 - [Pass computed arguments to helpers](ComplexityDocs/Verification/ComputedArguments.html)
 - [Follow reads and writes at the current heap](ComplexityDocs/Verification/ViewProofs.html)

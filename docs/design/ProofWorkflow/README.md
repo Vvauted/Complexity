@@ -151,3 +151,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 73. Follow an observed path in source total correctness](R73.md)
 * [Round 74. Instantiate observations at the reached read address](R74.md)
 * [Round 75. Carry helper contracts across local work and branch decisions](R75.md)
+* [Round 76. Use total contracts and returned frames on source paths](R76.md)

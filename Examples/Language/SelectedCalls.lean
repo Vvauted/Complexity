@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.DependentCalls
-import Complexity.Language.Heap.ReadOption
+import Complexity.Language.Verification.Path
 
 /-!
 # A table selects the next scan length
@@ -39,18 +39,11 @@ def cascadeReady (xs ys prefixes us vs : Buffer .nat) (k n : Nat) (h : Heap) : P
 theorem cascadeTotal :
     Cascade.scanNext_contract (cascadeReady a b table c d key len m)
       (fun _ _ _ _ _ _ _ h result finish => result = hit c d key m ∧ finish = h) := by
-  apply (Cascade.scanNext_total_iff _ _).mpr
-  rintro xs ys prefixes us vs k n h ⟨left, seen, selected, right⟩
-  obtain ⟨first, middle, e1, h1, hm⟩ :=
-    (Wrapper.scan_total_iff _ _).mp (scanTotal a b key len) xs ys k n h left
-  subst first middle
-  have loaded : h.read prefixes (run b key (run a key len)) = .ok m :=
-    seen.read_of_getElem?_eq_some selected
-  obtain ⟨second, finish, e2, h2, hf⟩ :=
-    (Wrapper.scan_total_iff _ _).mp (scanTotal c d key m) us vs k m h right
-  refine ⟨second, finish, ?_, h2, hf⟩
-  rw [Cascade.scanNext_eq]
-  simp [source_eval, e1, loaded, e2]
+  apply FunctionTotal.of_wp
+  intro args heap input
+  source_path +reads calls [scanTotal a b key len, scanTotal c d key m]
+    via Cascade.imports.Wrapper.embedding
+  exact ⟨rfl, rfl⟩
 
 /-- The first contract and the observed table determine the second input. -/
 noncomputable def cascadeBudget :

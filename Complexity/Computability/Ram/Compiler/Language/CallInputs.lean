@@ -8,8 +8,7 @@ import Complexity.Computability.Ram.Compiler.Language.CallPrefix
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
 import Complexity.Computability.Ram.Compiler.Language.Linking.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.Linking.Tactic
-import Complexity.Language.Heap.Automation
-import Complexity.Language.Tactic.Contract
+import Complexity.Language.Tactic.Input
 
 /-!
 # Precondition proofs along a source call path
@@ -33,83 +32,15 @@ namespace Ram.LanguageCompiler.CallInputs
 
 open Lean Meta Elab Tactic
 
-private def unpack : TacticM Unit := liftMetaTactic fun initial => initial.withContext do
-  let mut goal := initial
-  for decl in ← getLCtx do
-    if decl.isImplementationDetail then continue
-    let type ← instantiateMVars decl.type
-    if type.hasExprMVar || !(← isProp type) then continue
-    unless (← withReducible (whnf type)).isAppOf ``And do continue
-    for (fact, _) in ← Complexity.Language.Observations.conjuncts decl.toExpr type do
-      let (_, g) ← goal.note (← mkFreshUserName `input) fact
-      goal := g
-  return [goal]
-
-/-- Expose generated argument tuples but stop at the original input.
-Reducing the value itself can hide ordinary arithmetic behind the
-implementation of addition, subtraction or another source operation. -/
-private def arguments : TacticM Unit := liftMetaTactic fun goal => goal.withContext do
-  let target ← instantiateMVars (← goal.getType)
-  let target ← Meta.transform target (post := fun e => do
-    let head := e.isAppOfArity ``Complexity.Language.Env.head 3
-    if head || e.isAppOfArity ``Complexity.Language.Env.tail 3 then
-      let args ← withReducible (whnf e.getAppArgs[2]!)
-      if args.isAppOfArity ``Complexity.Language.Env.cons 4 then
-        return .done args.getAppArgs[if head then 2 else 3]!
-    return .done e)
-  return [← goal.replaceTargetDefEq target]
-
 private def structural (type : Lean.Expr) : Bool :=
   type.isAppOf ``RealizationWP || type.isAppOf ``StmtCostBound || type.isAppOf ``StmtWorkDepth
 
-private partial def discharge (extra : Option (TacticM Unit)) (label : String) :
-    TacticM Unit := withMainContext do
-  if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
-  let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
-  if type.isAppOf ``Eq then
-    if ← tryTactic (evalTactic (← `(tactic| rfl))) then return
-  if ← tryTactic (evalTactic (← `(tactic| heap_frame))) then return
-  let head ← whnf type
-  if head.isAppOf ``And then
-    evalTactic (← `(tactic| apply And.intro))
-    Ram.LanguageCompiler.Tactic.onGoals (discharge extra label)
-    return
-  if head.isConstOf ``True then
-    evalTactic (← `(tactic| exact True.intro))
-    return
-  arguments
-  if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
-  if type.isAppOf ``Eq || type.isAppOf ``LE.le || type.isAppOf ``LT.lt ||
-      head.isAppOf ``Nat.le then
-    if ← tryTactic (evalTactic (← `(tactic| omega))) then return
-    if type.isAppOf ``Eq then
-      if ← tryTactic (focusAndDone Ram.LanguageCompiler.Tactic.closeBranchGuard) then return
-  if let some solve := extra then
-    if ← tryTactic (focusAndDone solve) then return
-  unless ← tryTactic (evalTactic (← `(tactic| buffer_frame))) do
-    throwError "could not establish this part of the {label}{indentExpr (← getMainTarget)}"
-
-/-- Try a determined leaf in isolation. Preparation can add selected facts,
-and the extension may solve each remaining atomic premise. An incomplete
-attempt keeps none of the local changes or choices of unknown parameters. -/
+/-- Use the source input prover and the extra compiled guard rules.
+Structural goals are handled only by the resource driver. -/
 def closeWith (label : String) (prepare : TacticM Unit)
     (extra : Option (TacticM Unit)) : TacticM Unit :=
-    withoutRecover <| focusAndDone <| withMainContext do
-  let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
-  if type.hasExprMVar || structural type || !(← isProp type) then
-    throwError "expected a determined {label}"
-  let goal ← getMainGoal
-  let proof ← withNewMCtxDepth do
-    let pending ← mkFreshExprSyntheticOpaqueMVar type
-    setGoals [pending.mvarId!]
-    prepare
-    unpack
-    discharge extra label
-    let proof ← instantiateMVars pending
-    if proof.hasExprMVar then throwError "unresolved {label}"
-    pure proof
-  goal.assign proof
-  setGoals []
+  Complexity.Language.SourceInput.closeWith label prepare extra
+    (some Ram.LanguageCompiler.Tactic.closeBranchGuard) structural
 
 private def close : TacticM Unit :=
   closeWith "source call precondition" (pure ()) none
@@ -157,7 +88,7 @@ private def sourceCalls (pairs : Array (TSyntax `term))
   let paired := initial.isAppOf ``StmtWorkDepth
   if paired then
     evalTactic (← `(tactic| apply StmtWorkDepth.mono))
-    unpack
+    Complexity.Language.SourceInput.unpack
   for pair in pairs do
     let `(term| ($resource, $specification)) := pair
       | throwErrorAt pair "expected (resource, specification)"

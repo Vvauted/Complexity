@@ -16,6 +16,21 @@ Use `source_path` on a source `TotalWP` goal. Supply successful access
 equations and the comparison that selects the branch. The tactic follows
 the statements and leaves the mathematical postcondition to you. Machine
 capacity, running time and space bounds require separate proofs.
+
+## Using a helper
+
+For a call, supply its `FunctionTotal` contract in execution order.
+In the [cell update](ComplexityDocs/Verification/IntermediateCalls.html),
+`source_path calls [putTotal mid, fetchTotal final 1]` uses the returned
+index for a store, then proves the next input on the updated heap.
+You can combine this with `+reads` and append `via embedding` when the
+contracts come from the same imported table.
+
+The tactic tries to prove each input from facts available before that
+call. A missing input remains a separate goal before the final result.
+Its proof cannot use the postcondition of the same call. A missing
+observation between calls instead stops the path at that operation.
+Supply the missing evidence and resume with just the remaining contracts.
 -/
 
 namespace ComplexityDocs.Verification.SourcePath

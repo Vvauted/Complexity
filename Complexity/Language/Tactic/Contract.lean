@@ -24,15 +24,20 @@ open Lean Meta
 /-- Open a three-binder contract. With `exactInput`, require an equality
 that eliminates the first binder, as in an exact argument environment.
 Otherwise leave either binder in scope if no identification is available. -/
-def enter (g : MVarId) (exactInput := false) : MetaM MVarId := do
+def enter (g : MVarId) (exactInput := false)
+    (prepare : Lean.Expr → MetaM Lean.Expr := fun p => pure p) : MetaM MVarId := do
   let (xs, g) ← g.introN 3
   let g ← g.withContext do
     let post := mkFVar xs[2]!
-    let type ← whnf (← instantiateMVars (← inferType post))
-    if !type.isAppOf ``And then return g
+    let t ← instantiateMVars (← inferType post)
+    let type ← whnf t
+    if !type.isAppOf ``And then
+      let u ← prepare t
+      if t == u then return g
+      return (← g.note (← mkFreshUserName `observed) post (some u)).2
     let mut next := g
     for (proof, fact) in ← Observations.conjuncts post type do
-      let (_, goal) ← next.note (← mkFreshUserName `observed) proof (some fact)
+      let (_, goal) ← next.note (← mkFreshUserName `observed) proof (some (← prepare fact))
       next := goal
     return next
   let g := (← substVar? g xs[1]!).getD g

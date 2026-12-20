@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax
+import Complexity.Language.Verification.Path
 import Complexity.Computability.Ram.Compiler.Language.CallBudget
 
 /-!
@@ -42,6 +43,12 @@ source_program Entries where
 Name the two reached heaps `mid` and `final`. The domain supplies two
 successful stores. Neither a separate read fact nor a budget is required.
 The offset for the reader makes its expected payload explicit.
+
+Import `Complexity.Language.Verification.Path` for `source_path`. The path
+finds the store equation in the generated writer precondition.
+In the caller, list the two total contracts in execution order. The path
+uses the returned index and heap for the intervening store and derives
+the read at `final`. Only the result and heap equalities remain.
 -/
 
 variable (mid final : Heap)
@@ -51,9 +58,7 @@ private theorem putTotal : Entries.put_contract
     (fun _ i _ _ j f => j = i ∧ f = mid) := by
   apply FunctionTotal.of_wp
   intro args h written
-  apply (TotalWP.seq_iff _ _).mpr
-  apply TotalWP.write written
-  apply (TotalWP.ret_iff _).mpr
+  source_path
   exact ⟨rfl, rfl⟩
 
 private theorem fetchTotal (offset : Nat) : Entries.fetch_contract
@@ -61,8 +66,7 @@ private theorem fetchTotal (offset : Nat) : Entries.fetch_contract
     (fun _ i h n f => n = i + offset ∧ f = h) := by
   apply FunctionTotal.of_wp
   rintro args h ⟨_, read⟩
-  apply TotalWP.read read
-  apply (TotalWP.ret_iff _).mpr
+  source_path
   exact ⟨rfl, rfl⟩
 
 private def ready (xs : Buffer .nat) (i v : Nat) (h : Heap) : Prop :=
@@ -72,28 +76,16 @@ private theorem checkTotal : Entries.checkCell_contract (ready mid final)
     (fun _ i _ _ n f => n = i + 1 ∧ f = final) := by
   apply FunctionTotal.of_wp
   rintro args h ⟨first, second⟩
-  apply TotalWP.call (putTotal mid)
-  · exact first
-  rintro j f ⟨rfl, same⟩
-  subst f
-  apply TotalWP.letPrim
-  apply (TotalWP.seq_iff _ _).mpr
-  apply TotalWP.assign
-  apply (TotalWP.seq_iff _ _).mpr
-  apply TotalWP.write second
-  apply TotalWP.call (fetchTotal final 1)
-  · exact ⟨rfl, Heap.read_write second⟩
-  rintro n g ⟨eq, rfl⟩
-  apply (TotalWP.ret_iff _).mpr
-  exact ⟨eq, rfl⟩
+  source_path calls [putTotal mid, fetchTotal final 1]
+  exact ⟨rfl, rfl⟩
 
 /-!
 ## Infer work and depth
 
 The first postcondition identifies both the index and the heap needed
 for the intervening store. The driver follows the assignment and store,
-then uses the write to prove the input to the reader, just as `Heap.read_write`
-did above. Supply one pair per call, in execution order.
+then derives the reader input from that write on the same path as the
+source proof. Supply one pair per call, in execution order.
 -/
 
 private def writer := function_budget% Entries.program Entries.putId
