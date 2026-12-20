@@ -33,12 +33,14 @@ def splayInduction (key : Nat → Nat) (query : Nat) := branch_induction (t : Tr
         branch_case leftEnd
       | node y x c =>
         rcases Nat.lt_trichotomy query (key y) with u | v | w
-        · have ih := below.1.2.1.1
+        · have ih : motive x := by
+            solve_by_elim only [below, PProd.fst, PProd.snd]
           clear below
           branch_case leftLeft
         · clear below
           branch_case leftHit
-        · have ih := below.1.2.2.1
+        · have ih : motive c := by
+            solve_by_elim only [below, PProd.fst, PProd.snd]
           clear below
           branch_case leftRight
     · clear below
@@ -49,12 +51,14 @@ def splayInduction (key : Nat → Nat) (query : Nat) := branch_induction (t : Tr
         branch_case rightEnd
       | node y c x =>
         rcases Nat.lt_trichotomy query (key y) with u | v | w
-        · have ih := below.2.2.1.1
+        · have ih : motive c := by
+            solve_by_elim only [below, PProd.fst, PProd.snd]
           clear below
           branch_case rightLeft
         · clear below
           branch_case rightHit
-        · have ih := below.2.2.2.1
+        · have ih : motive x := by
+            solve_by_elim only [below, PProd.fst, PProd.snd]
           clear below
           branch_case rightRight
 

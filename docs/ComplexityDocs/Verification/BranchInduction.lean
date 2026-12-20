@@ -16,6 +16,15 @@ Write the split once with an arbitrary predicate as the goal. Prove
 descent before naming the step. Each `branch_case` turns its local context
 into arguments of a handler. Clear unused hypotheses and avoid duplicate
 local facts if you do not want them passed to every consumer.
+
+For a nested structural descent, `.brecOn` gives a package of
+hypotheses for the known children. The `splayInduction` example in
+`Examples.Language.Splay.Descent` selects a grandchild by stating
+`motive x` and using `solve_by_elim only [below, PProd.fst, PProd.snd]`.
+The restricted search only sees that package and its projections.
+Clear the package after selection so each handler receives the intended
+hypothesis. For a deeper known shape, unpack the visible pairs first.
+An unknown subtree still needs its own case distinction.
 -/
 
 namespace ComplexityDocs.Verification.BranchInduction

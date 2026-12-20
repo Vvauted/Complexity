@@ -142,3 +142,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 64. Select local work and depth contracts at the reached call](R64.md)
 * [Round 65. Project uniform helper budgets to paired caller bounds](R65.md)
 * [Round 66. Align represented scalars with selected mathematical bounds](R66.md)
+* [Round 67. State the selected subproblem directly in structural induction](R67.md)
