@@ -180,3 +180,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 100. Reuse one successful source execution in measured calls](R100.md)
 * [Round 101. Infer the local charge of a recursive source body](R101.md)
 * [Round 102. Find recursive measurements at reached child entries](R102.md)
+* [Round 103. Transfer a local potential lemma to measured operations and prefixes](R103.md)

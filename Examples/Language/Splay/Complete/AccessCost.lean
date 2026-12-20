@@ -57,12 +57,7 @@ theorem steps_add_potential_le_of_focus (i : Nat) (hi : i < count) :
       (splayInstructionFactor : ℝ) *
         (3 * (rank (history.trees i) - rank (searchFocus key (queries i) (history.trees i))) + 2) +
       (splayInstructionFactor : ℝ) * potential (history.trees i) := by
-  have access := mul_le_mul_of_nonneg_left (history.trace i hi).access
-    (Nat.cast_nonneg splayInstructionFactor : (0 : ℝ) ≤ splayInstructionFactor)
-  have cost : (history.steps i : ℝ) ≤ (splayInstructionFactor : ℝ) *
-      ((searchDepth key (queries i) (history.trees i) : ℝ) + 1) := by
-    exact_mod_cast history.instruction_bound i hi
-  linarith only [access, cost]
+  amortized_bound using (history.instruction_bound i hi) with (history.trace i hi).access
 
 /-- Sum the focus-sensitive charges over any prefix, including the empty prefix. -/
 theorem sum_steps_add_potential_le_of_focus (m : Nat) (hm : m ≤ count) :
@@ -71,12 +66,8 @@ theorem sum_steps_add_potential_le_of_focus (m : Nat) (hm : m ≤ count) :
       (∑ i ∈ Finset.range m, (splayInstructionFactor : ℝ) *
         (3 * (rank (history.trees i) - rank (searchFocus key (queries i) (history.trees i))) + 2)) +
       (splayInstructionFactor : ℝ) * potential initialTree := by
-  have total := Finset.sum_range_add_potential_le (n := m)
-    (cost := fun i => (history.steps i : ℝ))
-    (charge := fun i => (splayInstructionFactor : ℝ) *
-      (3 * (rank (history.trees i) - rank (searchFocus key (queries i) (history.trees i))) + 2))
-    (potential := fun i => (splayInstructionFactor : ℝ) * potential (history.trees i))
-    (fun i hi => steps_add_potential_le_of_focus history i (hi.trans_le hm))
-  simpa only [history.initial_tree] using total
+  rw [← congrArg potential history.initial_tree]
+  amortized_bound using history.instruction_bound with
+    (fun i hi => (history.trace i hi).access) through hm
 
 end Complexity.Language.Examples.Splay.Complete

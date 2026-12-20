@@ -13,6 +13,35 @@ namespace Finset
 
 variable {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedCancelAddMonoid α] [ZeroLEOneClass α]
 
+/-- Transfer a local potential inequality to one measured step. The scale
+applies to both endpoint potentials and the allowance `c`. The step pays
+the separate overhead `b` once. -/
+theorem transfer_step_le
+    {steps units K c b : Nat} {before after charge : α}
+    (cost : steps ≤ K * (units + c) + b)
+    (localBound : (units : α) + after ≤ charge + before) :
+    (steps : α) + (K : α) * after ≤
+      ((K : α) * (charge + (c : α)) + (b : α)) + (K : α) * before := by
+  have measured := nsmul_le_nsmul_left (show (0 : α) ≤ 1 from zero_le_one) cost
+  simp only [nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_mul] at measured
+  refine (_root_.add_le_add_left measured _).trans ?_
+  rw [add_right_comm _ (b : α), add_right_comm _ (b : α), ← mul_add, ← mul_add]
+  apply _root_.add_le_add_left
+  rw [add_right_comm _ _ after, add_right_comm _ _ before]
+  simpa only [nsmul_eq_mul] using
+    nsmul_le_nsmul_right (_root_.add_le_add_left localBound (c : α)) K
+
+/-- A cost given by a product alone. Keeping the product literal in the
+premise avoids reducing a large scale while matching an added zero. -/
+theorem transfer_step_mul_le
+    {steps units K c : Nat} {before after charge : α}
+    (cost : steps ≤ K * (units + c))
+    (localBound : (units : α) + after ≤ charge + before) :
+    (steps : α) + (K : α) * after ≤
+      (K : α) * (charge + (c : α)) + (K : α) * before := by
+  simpa only [Nat.cast_zero, add_zero] using
+    transfer_step_le (b := 0) (Nat.le_trans cost (Nat.le_add_right _ 0)) localBound
+
 /-- Transfer varying amortized charges to a measured sequence. The scale
 applies to the units and their fixed allowance, while each step pays
 the separate overhead `b`. Both endpoint potentials retain the scale. -/
