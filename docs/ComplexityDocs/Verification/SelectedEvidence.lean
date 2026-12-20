@@ -101,6 +101,49 @@ example (writer reader : Buffer .nat) (value : Nat) (data : Array Nat)
   expose_observations [ready] simp [Ready]
   exact seen.write_of_disjoint written (by assumption)
 
+/-! ## Using the represented index and payload
+
+For a borrowed write, select the input and its numerical bounds together.
+`+scalars` opens products, `comap` and embedding relations. It presents
+natural equalities to arithmetic using definitionally equal terms from
+the selected comparisons. Supply a bound on the **encoded** payload.
+The array observation still refers to the input heap.
+
+When the coordinates are variables that can be replaced, destructuring
+the relation with `rfl` is often simpler.
+-/
+
+/-- Transfer the index and word bounds while keeping both sets of names. -/
+theorem writeFields (writer : Buffer .nat) (data : Array Nat) (encode : Nat ↪ Nat)
+    (v x w : Nat)
+    (input : ((Representation.array .nat).prod
+      (Representation.nat.prod (Representation.nat.comap encode))).Rel
+        (data, i, v) (writer, j, x) initial)
+    (bounds : i < data.size ∧ i < 2 ^ w ∧ encode v < 2 ^ w) :
+    writer.Contents initial data ∧ j < data.size ∧ j < 2 ^ w ∧ x < 2 ^ w := by
+  expose_observations +scalars [input, bounds] simp [Representation.array_rel]
+  constructor
+  · fail_if_success (generalize initial = other; assumption)
+    assumption
+  · omega
+
+-- A bound on the input alone does not imply the encoded word fits.
+example (encode : Nat ↪ Nat) (v x w : Nat)
+    (input : (Representation.nat.comap encode).Rel v x initial)
+    (_small : v < 2 ^ w) : encode v = x := by
+  expose_observations +scalars [input, _small]
+  fail_if_success have : v = x := by omega
+  fail_if_success have : x < 2 ^ w := by omega
+  assumption
+
+-- The successor encoding can cross the word boundary.
+example (v x w : Nat) (last : v + 1 = 2 ^ w)
+    (input : (Representation.nat.comap ⟨Nat.succ, Nat.succ_injective⟩).Rel v x initial) :
+    v ≠ x ∧ ¬ x < 2 ^ w := by
+  expose_observations +scalars [input, last] simp [Function.Embedding.refl_apply]
+  have : v + 1 = x := by assumption
+  omega
+
 /-! ## What selection rejects
 
 Both selections must fail before the body runs, even though `skip` succeeds.

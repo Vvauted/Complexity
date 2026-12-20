@@ -143,8 +143,7 @@ theorem guard_measured {w heapLimit cursor : Nat}
     ArenaMeasured ArrayRangeNative.Source.program w heapLimit 2 Guard
       (fun _ _ finalCursor _ => finalCursor = cursor)
       ⟨View.symm locals, heap⟩ cursor := by
-  have remainingEq : model_remaining model = locals.1 := model_rel_remaining related
-  have remainingFits : locals.1 < 2 ^ w := by have := valid.1; omega
+  expose_observations +scalars [valid, related] simp [invariant, modelRel]
   ram_source_locals ArrayRangeNative.Source.repeatAppend_loop1 at *
   ram_source_arena_step
   all_goals first | omega | split <;> omega
@@ -158,10 +157,7 @@ theorem body_measured {w heapLimit cursor : Nat} (positive : 0 < w)
       (fun _ control finalCursor _ => control = .normal ∧
         finalCursor = cursor + (model_state model).values.size + (model_chunk model).size)
       ⟨View.symm locals, heap⟩ cursor := by
-  expose_observations [valid, related] simp [invariant, modelRel, Representation.prod_rel,
-    Representation.comap_rel]
-  have copiesEq : (model_state model).copies = _ := (model_rel_state related).2
-  have remainingEq : model_remaining model = _ := model_rel_remaining related
+  expose_observations +scalars [valid, related] simp [invariant, modelRel]
   have stateFits := RepresentationFits.valueFits (invariant_state_fits valid)
     (model_rel_state related)
   have activeCount : 0 < model_remaining model := of_decide_eq_true active
