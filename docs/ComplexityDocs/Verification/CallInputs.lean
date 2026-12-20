@@ -15,10 +15,27 @@ both prefixes to fit in the original input. Use `ram_call_input` on one
 instantiated precondition. Here it projects the generated arguments and
 uses the caller's strict inequality. The sibling goal stays open.
 
-For consecutive calls in a realization or work proof, use
-`ram_source_calls using [(costFirst, specFirst), (costSecond, specSecond)]`.
-The pairs follow execution order. The second call starts on the heap
-returned by the first. Any unproved input remains a goal at its call site.
+## Chain two calls
+
+Use `ram_source_calls using [(first, firstSpec), (second, secondSpec)]`
+in execution order. Supply realizability, a work bound or a paired
+`FunctionWorkDepth` proof according to the goal. Each specification proves
+a source postcondition. The second input uses the value and heap returned
+by the first call, even when the two calls name the same function.
+
+* In [two traversals](##Examples.Language.TraversalCompositionCompiled),
+  separation and the first call's frame preserve the other view.
+* In [two recursive scans](##Examples.Language.DependentCalls), the first
+  result is the second prefix length. Heap preservation alone would leave
+  the length equality unproved. Add `via embedding` after the closing
+  bracket to import all the contracts from one function table.
+
+On a paired statement start with consecutive calls. The structural pass
+then prices the final continuation. Work adds, and the two calls reuse
+stack capacity. A uniform continuation price can depend on the original
+mathematical inputs. Use an explicit combination rule when the price
+must instead vary with a fresh result. Unproved inputs remain goals at
+their call sites. Arithmetic may still require `ram_bound [definition]`.
 -/
 
 namespace ComplexityDocs.Verification.CallInputs

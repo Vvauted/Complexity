@@ -126,3 +126,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 49. Establish call inputs at the actual intermediate heap](R49.md)
 * [Round 50. Reuse a strict comparison when the opposite guard runs first](R50.md)
 * [Round 51. Infer the uniform depth of loop guards and bodies](R51.md)
+* [Round 52. Propagate joint bounds through calls with postconditions](R52.md)

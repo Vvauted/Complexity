@@ -79,10 +79,9 @@ private def share (work depth : List MVarId) : MetaM (List MVarId) := do
     unless ← goal.isAssigned do pending := pending.push goal
   return proofs.toList ++ pending.toList
 
-/-- Keep mathematical leaves first, followed by the work and depth
-inequalities in that order. Unsolved rule arguments remain explicit. -/
-private def step (certs : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
-  evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+/-- Infer both statement bounds from the actual rules. Use this for a
+continuation whose two prices have yet to be determined by the proof. -/
+def inferBounds (certs : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
   evalTactic (← `(tactic| constructor))
   let cost :: depth :: rest ← getUnsolvedGoals
     | throwError "expected a work and depth bound on a source statement"
@@ -102,6 +101,12 @@ private def step (certs : Array (TSyntax `term)) : TacticM Unit := withoutRecove
   let leaves ← share first (← getUnsolvedGoals)
   setGoals (leaves ++ rest)
   pruneSolvedGoals
+
+/-- Keep mathematical leaves first, followed by the work and depth
+inequalities in that order. Unsolved rule arguments remain explicit. -/
+private def step (certs : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
+  evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+  inferBounds certs
 
 /-- Start a paired proof with a common heap, input and precondition. -/
 syntax "ram_source_bounds_intro" (" (" ident* ")")? : tactic

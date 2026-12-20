@@ -3,7 +3,10 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.Tactic
+import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
+import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
+import Complexity.Computability.Ram.Compiler.Language.Linking.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.Linking.Tactic
 import Complexity.Language.Heap.Automation
 
 /-!
@@ -15,7 +18,10 @@ evidence and supplied frames. Missing facts cause the whole attempt to fail.
 
 `ram_source_calls using [(resource, spec), ...]` uses one pair of contracts
 at each successive call. Each continuation runs at the actual returned heap.
-Unsolved mathematical premises stay in their original order. Stop at a choice
+On a paired work and depth goal, specify consecutive calls at the start of
+the statement. The final continuation is priced by the structural rules.
+For functions imported from one table add `via embedding` to the whole chain.
+Unsolved mathematical premises stay visible. Stop at a choice
 of continuations and use the individual `ram_source_call` rule there.
 -/
 
@@ -58,7 +64,7 @@ private def arguments : TacticM Unit := liftMetaTactic fun goal => goal.withCont
   return [← goal.replaceTargetDefEq target]
 
 private def structural (type : Lean.Expr) : Bool :=
-  type.isAppOf ``RealizationWP || type.isAppOf ``StmtCostBound
+  type.isAppOf ``RealizationWP || type.isAppOf ``StmtCostBound || type.isAppOf ``StmtWorkDepth
 
 private partial def discharge : TacticM Unit := withMainContext do
   if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
@@ -106,8 +112,44 @@ private def close : TacticM Unit := withoutRecover <| focusAndDone <| withMainCo
 caller if any premise needs additional mathematical or heap evidence. -/
 elab "ram_call_input" : tactic => close
 
-private def sourceCalls (pairs : Array (TSyntax `term)) : TacticM Unit :=
+/-- Expose only the actual returned value, heap and postcondition in
+the continuation of a paired rule. Leave arbitrary quantified preconditions
+to the author. -/
+private def openPost : TacticM Unit := withMainContext do
+  let type ← instantiateMVars (← getMainTarget)
+  let premise ← isProp type
+  if type.isForall && (← forallTelescope type fun _ t => pure (t.isAppOf ``StmtWorkDepth)) then
+    evalTactic (← `(tactic| intro _ _ _))
+  if premise then Ram.LanguageCompiler.Tactic.normalizeValues
+
+private def pairedCall (resource specification : TSyntax `term) : TacticM Unit := focus do
+  let stmt ← Ram.LanguageCompiler.Tactic.exposeStatement 4
+  if stmt.isAppOf ``Complexity.Language.Stmt.call then
+    evalTactic (← `(tactic| apply StmtWorkDepth.call_of_spec $resource $specification))
+  else if stmt.isAppOf ``Complexity.Language.Stmt.seq then
+    evalTactic (← `(tactic| apply StmtWorkDepth.call_seq_uniform $resource $specification))
+  else
+    throwError "expected a value-binding or discarded-result call"
+  Ram.LanguageCompiler.Tactic.onGoals openPost
+
+/-- A final straight-line continuation sets its prices by the ordinary
+statement rules. The two comparisons belong to the enclosing call chain. -/
+private def finishChain : TacticM Unit := do
+  Ram.LanguageCompiler.Tactic.onGoals do
+    let type ← instantiateMVars (← getMainTarget)
+    if type.isAppOf ``StmtWorkDepth then
+      WorkDepthTactic.inferBounds #[]
+      Ram.LanguageCompiler.Tactic.onGoals do
+        discard <| tryTactic close
+  Ram.LanguageCompiler.Tactic.onGoals do
+    discard <| tryTactic (evalTactic (← `(tactic| ram_bound)))
+
+private def sourceCalls (pairs : Array (TSyntax `term))
+    (embedding : Option (TSyntax `term)) : TacticM Unit :=
     withoutRecover <| focus do
+  let initial := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  let paired := initial.isAppOf ``StmtWorkDepth
+  if paired then evalTactic (← `(tactic| apply StmtWorkDepth.mono))
   for pair in pairs do
     let `(term| ($resource, $specification)) := pair
       | throwErrorAt pair "expected (resource, specification)"
@@ -122,13 +164,27 @@ private def sourceCalls (pairs : Array (TSyntax `term)) : TacticM Unit :=
       | throwErrorAt pair "no remaining source call for these contracts"
     Ram.LanguageCompiler.Tactic.onGoals do
       if (← getMainGoal) == selected then
-        evalTactic (← `(tactic| ram_source_call using $resource, $specification))
+        match paired, embedding with
+        | true, none => pairedCall resource specification
+        | true, some bridge =>
+          let r ← `(ram_source_imported% (FunctionWorkDepth.renameCalls $bridge $resource))
+          let s ← `(ram_source_imported%
+            (Complexity.Language.FunctionTotal.renameCalls $bridge $specification))
+          pairedCall r s
+        | false, none =>
+          evalTactic (← `(tactic| ram_source_call using $resource, $specification))
+        | false, some bridge =>
+          evalTactic (← `(tactic| ram_source_call using ($resource), ($specification) via $bridge))
         Ram.LanguageCompiler.Tactic.onGoals do
           discard <| tryTactic close
+  if paired then finishChain
 
 /-- Compose explicitly selected source call contracts, in execution order.
 An unresolved input remains a goal at the heap where the call takes place. -/
-elab "ram_source_calls" " using " "[" pairs:term,+ "]" : tactic =>
-  sourceCalls pairs.getElems
+syntax "ram_source_calls" " using " "[" term,+ "]" (" via " term:max)? : tactic
+
+elab_rules : tactic
+  | `(tactic| ram_source_calls using [$pairs,*] $[via $embedding]?) =>
+    sourceCalls pairs.getElems embedding
 
 end Ram.LanguageCompiler.CallInputs

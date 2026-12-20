@@ -231,6 +231,7 @@ import Complexity.Computability.Ram.Compiler.Language.DepthBound
 import Complexity.Computability.Ram.Compiler.Language.DepthLoop
 import Complexity.Computability.Ram.Compiler.Language.DepthTactic
 import Complexity.Computability.Ram.Compiler.Language.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
 import Complexity.Computability.Ram.Compiler.Language.UniformDepth
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
@@ -267,6 +268,7 @@ import Complexity.Computability.Ram.Compiler.Language.Linking.Realization
 import Complexity.Computability.Ram.Compiler.Language.Linking.Tactic
 import Complexity.Computability.Ram.Compiler.Language.Linking.Verification
 import Complexity.Computability.Ram.Compiler.Language.Linking.Depth
+import Complexity.Computability.Ram.Compiler.Language.Linking.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.Linking.Range
 import Complexity.Computability.Ram.Compiler.Language.Linking.Budget
 import Complexity.Computability.Ram.Compiler.Language.List.Cons

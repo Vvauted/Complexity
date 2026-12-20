@@ -80,6 +80,7 @@ import Examples.Language.Scalar
 import Examples.Language.ScalarCompiled
 import Examples.Language.Scope
 import Examples.Language.WorkDepth
+import Examples.Language.DependentCalls
 import Examples.Language.ScopeCompiled
 import Examples.Language.ScopeCompiledWork
 import Examples.Language.SessionResources
