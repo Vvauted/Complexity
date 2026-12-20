@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.CallWitness
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Resume
 import Complexity.Language.Syntax
 
@@ -107,6 +108,41 @@ private theorem direct :
     fail_if_success solve | clear index keyFits; omega
     exact keyFits
   arena_invoke using (measured loaded dl safe small), (observed x)
+  arena_resume
+
+/-!
+## Select one read per call
+
+Use `given` to supply the successful read to `measured`. The actual call
+fixes the buffer, index and heap. The read fixes the payload before the
+remaining word ranges are checked. Here `observed i` and `observed x` are
+already specialized source contracts.
+
+Both read proofs are in scope throughout. Swapping them must fail even
+when the correct proof is available. Clearing `index` after resumption
+makes the second call rely on the returned range. Even with the correct
+read, the invocation must reject a missing payload bound (`small`) or
+buffer length bound (`dl`). The caller still needs one available frame
+and pays for both calls.
+-/
+
+include first second kl dl index small room in
+private theorem indirectFromReads :
+    ArenaReturns Lookup.program w limit available Lookup.indirectBody
+      ⟨Lookup.indirect_args keys data, h⟩ cursor cursor (charge + (charge + 4)) := by
+  arena_return_step
+  fail_if_success arena_invoke using measured, (observed i) given second
+  arena_invoke using measured, (observed i) given first
+  arena_resume as key middle post keyFits
+  clear index
+  fail_if_success arena_invoke using measured, (observed x) given first
+  fail_if_success (clear small; arena_invoke using measured, (observed x) given second)
+  fail_if_success (clear dl; arena_invoke using measured, (observed x) given second)
+  fail_if_success solve
+    | clear room
+      arena_invoke using measured, (observed x) given second
+      arena_resume
+  arena_invoke using measured, (observed x) given second
   arena_resume
 
 /-!

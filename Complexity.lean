@@ -158,6 +158,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ChoiceTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ScopeTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.TotalWalk
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.CallTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.CallWitness
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.SequenceTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.CallBound
 import Complexity.Computability.Ram.Compiler.Language.Arena.FunctionPrice

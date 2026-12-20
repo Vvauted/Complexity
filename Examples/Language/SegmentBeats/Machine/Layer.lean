@@ -56,20 +56,19 @@ def layer (lhs rhs : Nat) : { price : Nat // ∀ {t : Views}
   · obtain ⟨s, read, small⟩ := skip (by assumption)
     arena_return_step +reads
   · obtain ⟨s, f, update⟩ := cut (by assumption)
-    arena_call using (lowerPrice.property fit width fp fc update), (lower_total update)
+    arena_call using lowerPrice.property, lower_total given update
   all_goals have children := descend (by assumption) (by assumption)
   all_goals have childFits := children.1.trans_le width
   · exact ⟨fp, fp, by omega⟩
   · exact ⟨by omega, by omega, childFits⟩
   · obtain ⟨indices, sl, sr, h₁, h₂, h₃, h₄, ls, rs, f, nl, nr, dl, dr,
       pushL, pushR, left, right, join, first, second, roomL, roomR⟩ := children
-    have fl : p+p < 2^w := by omega
     have mid : middle lo hi < 2^w := by unfold middle; omega
-    arena_call using (lowerPrice.property fit width fl xf pushL), (lower_total pushL)
-    arena_call using (lowerPrice.property fit width childFits xf pushR), (lower_total pushR)
+    arena_call using lowerPrice.property, lower_total given pushL
+    arena_call using lowerPrice.property, lower_total given pushR
     unfold middle at mid left right
     arena_call using first, (chmin_total left)
     arena_call using second, (chmin_total right)
-    arena_call using (pullPrice.property fit width fp join), (pull_total join)⟩
+    arena_call using pullPrice.property, pull_total given join⟩
 
 end Complexity.Language.Examples.SegmentBeats

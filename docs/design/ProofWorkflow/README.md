@@ -138,3 +138,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 60. Project facts through known representations](R60.md)
 * [Round 61. Measure reads from checked observations](R61.md)
 * [Round 62. Measure reads and writes through actual intermediate heaps](R62.md)
+* [Round 63. Share one mathematical observation across measured and source calls](R63.md)

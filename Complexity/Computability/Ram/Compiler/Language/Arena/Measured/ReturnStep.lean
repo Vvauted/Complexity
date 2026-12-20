@@ -262,18 +262,24 @@ private def solveRanges : TacticM Unit := do
   normalizeValues
   evalTactic (← `(tactic| all_goals (repeat' apply And.intro) <;> first | assumption | omega | skip))
 
+/-- Apply the ordinary call rule. The two tactics must establish its
+measured and source premises before range checks or resumption. -/
+def invokeMeasured (measured specification : TacticM Unit) : TacticM Unit :=
+    focus do
+  priceRule (← `(Ram.LanguageCompiler.ArenaReturns.call_at))
+  focusAndDone measured
+  focusAndDone specification
+  onGoals do
+    let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+    unless target.isForall do
+      solveRanges
+
 /-- Apply the selected measured call and its source specification.
 Leave the actual source precondition and the continuation, plus any
 unsolved ranges and depth obligations. -/
-elab "arena_invoke" " using " measured:term:max ", " specification:term:max : tactic =>
-  focus do
-    priceRule (← `(Ram.LanguageCompiler.ArenaReturns.call_at))
-    evalTactic (← `(tactic| exact $measured))
-    evalTactic (← `(tactic| exact $specification))
-    onGoals do
-      let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
-      unless target.isForall do
-        solveRanges
+elab "arena_invoke" " using " measured:term:max ", " specification:term:max : tactic => do
+  invokeMeasured (evalTactic (← `(tactic| exact $measured)))
+    (evalTactic (← `(tactic| exact $specification)))
 
 /-- Invoke a fixed-placement operation through its actual imported slot.
 Supply realizability, totality and its full function charge in that order.
