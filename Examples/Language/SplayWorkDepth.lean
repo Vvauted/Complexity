@@ -41,15 +41,6 @@ private theorem layerRoom :
   unfold splayLayerBound
   omega
 
-private theorem recursiveRoom {smaller whole : Nat} (progress : smaller + 1 ≤ whole) :
-    splayLayerBound * (smaller + 1) + 2 +
-        callCost Implementation.program Implementation.splayId 0 +
-        2 * rotationCallBound + 100 ≤ splayLayerBound * (whole + 1) := by
-  have scaled := Nat.mul_le_mul_left splayLayerBound progress
-  have allowance := layerRoom
-  simp only [Nat.mul_add, Nat.mul_one] at scaled ⊢
-  omega
-
 set_option maxHeartbeats 800000 in
 /-- Charge by search depth and bound internal calls by half the tree height. -/
 theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
@@ -64,10 +55,6 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     (callCost Implementation.program Implementation.rotateRightId rotationBodyBound)
     (callCost Implementation.program Implementation.rotateLeftId rotationBodyBound)
   change _ ≤ rotationCallBound at rightRotation leftRotation
-  have initialAllowance (t : Tree Nat) :
-      splayLayerBound ≤ splayLayerBound * (searchDepth key query t + 1) := by
-    simpa only [Nat.mul_one] using Nat.mul_le_mul_left splayLayerBound
-      (show 1 ≤ searchDepth key query t + 1 by omega)
   induction tree using splayInduction key query
   case empty =>
     refine ⟨?_, splay_nil_depthBound key query⟩
@@ -85,14 +72,11 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
       ⟨nonzero, readKey, readLeft, readRight, repA, repB⟩
     dsimp only [BufferTree.root]
   case hit z a b e =>
-    have allowance := initialAllowance (.node z a b)
     ram_source_bounds simp [splayDepthBound, Tree.height]
   case leftEnd z b l =>
-    have allowance := initialAllowance (.node z .nil b)
     simp only [BufferTree.root] at readLeft
     ram_source_bounds simp [splayDepthBound, Tree.height]
   case rightEnd z a r =>
-    have allowance := initialAllowance (.node z a .nil)
     simp only [BufferTree.root] at readRight
     ram_source_bounds simp [splayDepthBound, Tree.height]
   case' leftHit | leftLeft | leftRight =>
@@ -104,34 +88,28 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
       ⟨childNonzero, readChildKey, readChildLeft, readChildRight, repX, repY⟩
     simp only [BufferTree.root] at readRight
   case leftHit z b l y x c e =>
-    have allowance := initialAllowance (.node z (.node y x c) b)
     ram_source_bounds using [rightPair] simp [splayDepthBound, Tree.height]
   case rightHit z a r y c x e =>
-    have allowance := initialAllowance (.node z a (.node y c x))
     ram_source_bounds using [leftPair] simp [splayDepthBound, Tree.height]
   case' leftLeft root other outer child x y inner recursive =>
     have progress : searchDepth key query x + 1 ≤
         searchDepth key query (.node root (.node child x y) other) := by
       cases x <;> simp [searchDepth, outer, inner]
-    have budget := recursiveRoom progress
     ram_source_bounds using [recursive, rightPair] simp [splayDepthBound, Tree.height]
   case' leftRight root other outer child x y inner recursive =>
     have progress : searchDepth key query y + 1 ≤
         searchDepth key query (.node root (.node child x y) other) := by
       cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt inner]
-    have budget := recursiveRoom progress
     ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
   case' rightLeft root other outer child x y inner recursive =>
     have progress : searchDepth key query x + 1 ≤
         searchDepth key query (.node root other (.node child x y)) := by
       cases x <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer]
-    have budget := recursiveRoom progress
     ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
   case' rightRight root other outer child x y inner recursive =>
     have progress : searchDepth key query y + 1 ≤
         searchDepth key query (.node root other (.node child x y)) := by
       cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer, Nat.not_lt_of_gt inner]
-    have budget := recursiveRoom progress
     ram_source_bounds using [recursive, leftPair] simp [splayDepthBound, Tree.height]
   all_goals ram_call_input
 

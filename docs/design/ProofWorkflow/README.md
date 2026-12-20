@@ -72,6 +72,7 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Read transport, ranges and continuations](R26-R30-FINDINGS.md)
 * [Calls, capacity and selected evidence](R31-R36-FINDINGS.md)
 * [Shared recursive proofs and reliable range checks](R37-R40-FINDINGS.md)
+* [Choosing contracts, proof evidence and budgets in a compiled program](R41-R56-FINDINGS.md)
 
 ## Iterations
 
@@ -130,3 +131,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 53. Share one compiled history across work and address bounds](R53.md)
 * [Round 54. Reuse read evidence, access witnesses and word ranges](R54.md)
 * [Round 55. Infer both call-chain prices on a specified input domain](R55.md)
+* [Round 56. Scale verified progress by a common symbolic cost](R56.md)

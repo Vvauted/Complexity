@@ -96,7 +96,6 @@ private theorem tensDepth : FunctionDepthBound program tensCodeId
 private theorem unitsCost : FunctionCostBound program unitsCodeId
     (fun a _ => 10 ≤ (a.get .here : Nat)) (fun _ _ => 20) := by
   ram_source_cost (n)
-  all_goals omega
 
 private theorem unitsDepth : FunctionDepthBound program unitsCodeId
     (fun a _ => 10 ≤ (a.get .here : Nat)) (fun _ _ => 0) := by
@@ -199,5 +198,68 @@ private theorem checkLimits : FunctionWorkDepth program packId
       refine Nat.le_trans ?_ (Nat.zero_le 1)
       ram_bound
     ram_bound
+
+/-!
+## Charge two smaller calls
+
+Suppose two subproblems have ranks `m` and `n`. Their parent has room for
+both ranks and at least one more unit. The algorithm proof supplies this
+progress inequality. The price of one unit must cover both fixed call
+charges and the remaining local instructions.
+
+Use `ram_bound` on the final comparison, or let `ram_source_bounds` try it
+after a structural step. Supply progress as a natural inequality (`≤` or
+`<`) whose nonconstant summands occur as ranks in the products. The tactic
+scales that fact by the common price and distributes multiplication over
+addition. The program and call targets below stay symbolic.
+-/
+
+section
+
+variable {m n parent unit extra : Nat}
+
+/-- A unit of rank pays for both call overheads and the remaining local work. -/
+private theorem twoCalls {s : List Signature} (p : Complexity.Language.Program s)
+    (first second : Fin s.length) (progress : m + n + 1 ≤ parent)
+    (fits : callCost p first 0 + callCost p second 0 + extra ≤ unit) :
+    callCost p first (unit * m) + (callCost p second (unit * n) + extra) ≤
+      unit * parent := by
+  fail_if_success
+    clear progress
+    ram_bound
+  guard_target =ₛ callCost p first (unit * m) + (callCost p second (unit * n) + extra) ≤
+    unit * parent
+  ram_bound
+
+/-- The price may also appear on the right of both ranks. -/
+private theorem rankFirst (progress : m + n + 1 ≤ parent) (fits : extra ≤ unit) :
+    m * unit + n * unit + extra ≤ parent * unit := by
+  fail_if_success
+    have short : extra ≤ unit + 1 := fits.trans (Nat.le_succ _)
+    clear fits
+    ram_bound
+  guard_target =ₛ m * unit + n * unit + extra ≤ parent * unit
+  -- Leave the intermediate bound open, then choose it explicitly.
+  apply Nat.le_trans
+  · fail_if_success ram_bound
+    exact Nat.le_refl _
+  · ram_bound
+
+/-- Two contracts can write the price on different sides. Here the parent
+reserves one additional unit explicitly. -/
+private theorem mixedPrices (progress : m + n ≤ parent) (fits : extra ≤ unit) :
+    m * unit + unit * n + extra ≤ (parent + 1) * unit := by
+  ram_bound
+
+end
+
+/-!
+Without progress the child charges need not fit. Allowing the remaining
+work to exceed one unit by even one instruction also leaves a gap when
+the ranks use all available room. The tactic leaves an unknown bound
+for the author to choose. Supply separate proofs for nonlinear estimates
+or different unit prices. These work comparisons imply no depth bound,
+source termination or word safety.
+-/
 
 end ComplexityDocs.WorkDepth

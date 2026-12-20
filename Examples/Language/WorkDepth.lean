@@ -70,18 +70,16 @@ theorem bounds :
       (fun _ _ => core (run values key len) + 2) (fun _ _ => run values key len) := by
   induction len using run.induct_unfolding values key <;>
     ram_source_bounds_intro (xs target n) <;>
-    rintro heap ⟨hk, hn, seen, fits⟩ <;>
-    simp only [Env.tail_cons, Env.head_cons] at hk hn seen fits <;>
-    subst target n
+    rintro heap ⟨rfl, rfl, seen, fits⟩
   case case1 => ram_source_bounds simp [core]
   case' case2 i guard ih | case3 i guard =>
     have hi : i < values.size := fits
     simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
     have read := seen.read hi
   case case2 =>
-    ram_source_bounds using [ih] simp [guard, core, Nat.add_mul]
+    ram_source_bounds using [ih] simp [core]
     ram_call_input
   case case3 =>
-    ram_source_bounds simp [guard, core]
+    ram_source_bounds simp [core]
 
 end WorkDepth
