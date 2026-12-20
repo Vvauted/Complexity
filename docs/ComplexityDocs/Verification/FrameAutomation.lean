@@ -91,6 +91,40 @@ example {x y : Buffer .nat} {h finish : Heap} {xs : Array Nat} {inputs : List (B
   exact invariant x member
 
 /-!
+## Combine the physical effects of two calls
+
+The first call returns the heap `middle` used by the second. Their sets of
+permitted writes may overlap. Each must fit inside the caller's `allowed` set.
+If the bounds are packaged together, select them with `using`.
+-/
+
+section
+
+variable {a b allowed : Set (Nat × Nat)} {start middle finish : Heap}
+
+example (first : Heap.PreservesOutside a start middle)
+    (second : Heap.PreservesOutside b middle finish)
+    (bounds : a ⊆ allowed ∧ b ⊆ allowed) :
+    Heap.PreservesOutside allowed start finish := by
+  heap_frame using [bounds]
+
+/-!
+Here only the first inclusion is directly available. `heap_frame_steps`
+leaves `b ⊆ allowed`. Apply the caller's invariant to the second region.
+-/
+
+example {regions : Set (Set (Nat × Nat))}
+    (first : Heap.PreservesOutside a start middle)
+    (second : Heap.PreservesOutside b middle finish)
+    (ha : a ⊆ allowed) (hb : b ∈ regions) (covers : ∀ s ∈ regions, s ⊆ allowed) :
+    Heap.PreservesOutside allowed start finish := by
+  fail_if_success heap_frame
+  heap_frame_steps
+  exact covers b hb
+
+end
+
+/-!
 The [checked examples](##Examples.Language.FrameAutomation) also cover
 multiple writes through slices, updates through an alias and cell footprints.
 The tactic uses local effects and linear natural-number arithmetic. Array

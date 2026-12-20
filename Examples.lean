@@ -67,6 +67,7 @@ import Examples.Language.Peak
 import Examples.Language.PeakCompiled
 import Examples.Language.PeakProgram
 import Examples.Language.PeakResources
+import Examples.Language.PhysicalFrames
 import Examples.Language.MeasuredIteration
 import Examples.Language.OptionalBuffer
 import Examples.Language.OptionalBufferCompiled

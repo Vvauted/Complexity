@@ -16,6 +16,8 @@ supplied frames at their actual endpoints. It uses local arithmetic to
 prove separation or identify an explicit `Array.set` through an alias.
 For a `Heap.read` equality the search uses successful writes and frames
 at the observed heap. Pass local proof records with `heap_frame using [facts]`.
+An absolute cell frame may be used at a larger footprint when an inclusion
+or equality justifies it. Unions of allowed cells need no disjointness.
 `heap_frame_steps` exposes residual obligations for manual proofs.
 
 Import `Complexity.Language.Heap.Tactic` for just `buffer_frame`.
@@ -31,7 +33,7 @@ open Lean Meta Elab Tactic
 private def bounds : TacticM Unit := withMainContext do
   for decl in ← getLCtx do
     if decl.isImplementationDetail then continue
-    let type := decl.type
+    let type := (← instantiateMVars decl.type).consumeMData
     if type.isAppOf ``Buffer.Contents then
       let h ← Term.exprToSyntax decl.toExpr
       evalTactic (← `(tactic| (
@@ -57,9 +59,35 @@ private def bounds : TacticM Unit := withMainContext do
         let h ← Term.exprToSyntax decl.toExpr
         evalTactic (← `(tactic| have := Buffer.slice_bounds $h))
 
+/-- A supplied subframe may be charged to a larger footprint. Try the
+whole inclusion first, then descend only through explicit unions. This
+does not unfold a client's footprint or guess a missing inclusion. -/
+private partial def inclusion : TacticM Unit := withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  let_expr HasSubset.Subset _ _ small large := target | failure
+  if ← tryTactic (evalTactic (← `(tactic| first
+      | assumption
+      | exact Set.Subset.rfl
+      | (apply Eq.subset; first | assumption | (symm; assumption))))) then return
+  if small.isAppOf ``Union.union then
+    if ← tryTactic (do
+        evalTactic (← `(tactic| apply Set.union_subset))
+        for g in ← getGoals do
+          setGoals [g]
+          inclusion) then return
+  if large.isAppOf ``Union.union then
+    if ← tryTactic (do
+        evalTactic (← `(tactic| refine Set.Subset.trans ?_ Set.subset_union_left))
+        inclusion) then return
+    evalTactic (← `(tactic| refine Set.Subset.trans ?_ Set.subset_union_right))
+    inclusion
+  else failure
+
 private def side : TacticM Unit := withMainContext do
-  let target ← instantiateMVars (← getMainTarget)
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
   if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
+  if target.isAppOf ``HasSubset.Subset then
+    if ← tryTactic inclusion then return
   if target.isAppOf ``Buffer.Disjoint then
     if ← tryTactic (evalTactic (← `(tactic| (apply Buffer.Disjoint.symm; assumption)))) then
       return
@@ -127,7 +155,7 @@ private def steps (target : Expr) : TacticM (Array (TSyntax `tactic)) := do
   for decl in (← getLCtx).decls.toArray.reverse do
     let some decl := decl | continue
     if decl.isImplementationDetail then continue
-    let type := decl.type
+    let type := (← instantiateMVars decl.type).consumeMData
     if let some (_, lhs, rhs) := type.eq? then
       unless lhs.isAppOf ``Heap.write || lhs.isAppOf ``Heap.alloc do continue
       let some result := rhs.getAppArgs.back? | continue
@@ -182,7 +210,12 @@ private def steps (target : Expr) : TacticM (Array (TSyntax `tactic)) := do
       if contents then
         rules := rules.push (← `(tactic| refine Heap.PreservesOutside.contents $h ?_ ?_))
       else if !borrowed then
-        rules := rules.push (← `(tactic| refine Heap.PreservesOutside.trans ?_ $h))
+        if ← withNewMCtxDepth <| withReducible <|
+            isDefEq target.appFn!.appFn!.appArg! type.appFn!.appFn!.appArg! then
+          rules := rules.push (← `(tactic| refine Heap.PreservesOutside.trans ?_ $h))
+        else
+          rules := rules.push (← `(tactic| refine Heap.PreservesOutside.trans ?_
+            (Heap.PreservesOutside.mono $h ?_)))
   if contents then
     rules := rules.push (← `(tactic| apply Buffer.Contents.alloc))
   else if borrowed then
@@ -191,13 +224,22 @@ private def steps (target : Expr) : TacticM (Array (TSyntax `tactic)) := do
   return rules
 
 private def isFrame (type : Expr) : Bool :=
+  let type := type.consumeMData
   (readHeap? type).isSome || type.isAppOf ``Buffer.Contents || type.isAppOf ``Buffer.PreservesOutside ||
     type.isAppOf ``Heap.PreservesOutside
 
+/-- A caller asking for open goals should see obligations on a connected
+chain before a guess about a missing intermediate effect. -/
+private inductive Residual where
+  | closed
+  | conditions
+  | prefixGoal
+  deriving BEq
+
 /-- Search backwards through the supplied effects. Process side conditions before
 following another edge. Repeated targets stop cycles from reflexive frames. -/
-private partial def visit (leave : Bool) (seen : List Expr) : TacticM Unit := withMainContext do
-  let target ← instantiateMVars (← getMainTarget)
+private partial def visit (mode : Residual) (seen : List Expr) : TacticM Unit := withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
   if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
   if (readHeap? target).isSome then
     if ← tryTactic (evalTactic (← `(tactic| rfl))) then return
@@ -219,23 +261,24 @@ private partial def visit (leave : Bool) (seen : List Expr) : TacticM Unit := wi
         else
           setGoals [g]
           unless ← tryTactic side do
-            unless leave do failure
+            if mode == .closed then failure
             rest := g :: rest
       for g in previous do
         setGoals [g]
-        visit leave (target :: seen)
+        visit mode (target :: seen)
         rest := rest ++ (← getGoals)
       setGoals rest.reverse) then return
-  unless leave do failure
+  unless mode == .prefixGoal do failure
 
 private def run (leave : Bool) : TacticM Unit := withoutRecover <| focus do
-  let target ← instantiateMVars (← getMainTarget)
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
   if target.isAppOf ``Buffer.Disjoint then
     side
   else if isFrame target then
-    unless ← tryTactic (visit false []) do
-      if leave then visit true []
-      else throwError "heap_frame failed. Use heap_frame_steps to see the obligations."
+    unless ← tryTactic (visit .closed []) do
+      unless leave do
+        throwError "heap_frame failed. Use heap_frame_steps to see the obligations."
+      unless ← tryTactic (visit .conditions []) do visit .prefixGoal []
   else
     throwError "expected a read, contents, disjointness or frame goal"
 
@@ -248,7 +291,8 @@ elab "heap_frame" " using " "[" hints:term,+ "]" : tactic => withoutRecover <| f
   for hint in hints.getElems do Observations.exposeFacts hint (proofOnly := true)
   run false
 
-/-- Follow local effects backwards and leave unresolved frame conditions as goals. -/
+/-- Follow local effects backwards. Prefer a connected chain with unresolved side
+conditions before leaving an unknown predecessor effect as a goal. -/
 elab "heap_frame_steps" : tactic => run true
 
 end FrameAutomation
