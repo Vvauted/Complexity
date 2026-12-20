@@ -3,15 +3,16 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Examples.Language.Splay.Depth
-import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
+import Examples.Language.Splay.ResourceBasics
+import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 
 /-!
 # Work and internal depth of the same splay invocation
 
 A single descent identifies the represented grandchild. Work pays for each
 rotation, while sequential calls reuse the same depth. Both bounds remain
-conditional on successful realization.
+conditional on successful realization. The single-resource theorems
+`splay_costBound_at` and `splay_depthBound_at` use the corresponding projections.
 -/
 
 namespace Complexity.Language.Examples.Splay
@@ -78,7 +79,6 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
         rcases BufferTree.Rep.node_iff.mp represented with
           ⟨nonzero, readKey, readLeft, readRight, repA, repB⟩
         have available := layerRoom
-        have resultWidth : fieldCount Implementation.signatures[Implementation.splayId].result = 1 := rfl
         have rightRotation := Nat.le_max_left
           (callCost Implementation.program Implementation.rotateRightId rotationBodyBound)
           (callCost Implementation.program Implementation.rotateLeftId rotationBodyBound)
@@ -86,7 +86,6 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
           (callCost Implementation.program Implementation.rotateRightId rotationBodyBound)
           (callCost Implementation.program Implementation.rotateLeftId rotationBodyBound)
         change _ ≤ rotationCallBound at rightRotation leftRotation
-        norm_num only [rotationBodyBound, readCodeSize, writeCodeSize] at rightRotation leftRotation
         have initialAllowance : splayLayerBound ≤
             splayLayerBound * (searchDepth key query (.node root a b) + 1) := by
           simpa only [Nat.mul_one] using Nat.mul_le_mul_left splayLayerBound
@@ -97,11 +96,7 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
           cases a with
           | nil =>
             simp only [BufferTree.root] at readLeft
-            ram_source_bounds_step
-            · norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount]
-              omega
-            · simp only [splayDepthBound, Tree.height]
-              omega
+            ram_source_bounds simp [splayDepthBound, Tree.height]
           | node child x y =>
             rcases BufferTree.Rep.node_iff.mp repA with
               ⟨childNonzero, readChildKey, readChildLeft, readChildRight, repX, repY⟩
@@ -114,15 +109,10 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
                   searchDepth key query (.node root (.node child x y) b) := by
                 cases x <;> simp [searchDepth, toLeft, toLeftLeft]
               have budget := recursiveRoom progress
-              ram_source_bounds_step using [recursive, rightPair]
-              · simp_all only [splayCostPre, Implementation.splay_onArgs,
-                  Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
-              · rw [callCost_eq_add]
-                norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount,
-                  rotationBodyBound]
-                omega
-              · simp only [splayDepthBound, Tree.height]
-                omega
+              ram_source_bounds using [recursive, rightPair]
+                simp [splayDepthBound, Tree.height]
+              simp_all only [splayCostPre, Implementation.splay_onArgs,
+                Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
             · intro toLeftLeft
               apply Classical.byCases (p := key child < query)
               · intro toLeftRight
@@ -132,33 +122,19 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
                     searchDepth key query (.node root (.node child x y) b) := by
                   cases y <;> simp [searchDepth, toLeft, toLeftLeft, toLeftRight]
                 have budget := recursiveRoom progress
-                ram_source_bounds_step using [recursive, rightPair, leftPair]
-                · simp_all only [splayCostPre, Implementation.splay_onArgs,
-                    Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
-                · rw [callCost_eq_add]
-                  norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount,
-                    rotationBodyBound]
-                  omega
-                · simp only [splayDepthBound, Tree.height]
-                  omega
+                ram_source_bounds using [recursive, rightPair, leftPair]
+                  simp [splayDepthBound, Tree.height]
+                simp_all only [splayCostPre, Implementation.splay_onArgs,
+                  Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
               · intro toLeftRight
-                ram_source_bounds_step using [rightPair]
-                · norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount,
-                    rotationBodyBound]
-                  omega
-                · simp only [splayDepthBound, Tree.height]
-                  omega
+                ram_source_bounds using [rightPair] simp [splayDepthBound, Tree.height]
         · intro toLeft
           apply Classical.byCases (p := key root < query)
           · intro toRight
             cases b with
             | nil =>
               simp only [BufferTree.root] at readRight
-              ram_source_bounds_step
-              · norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount]
-                omega
-              · simp only [splayDepthBound, Tree.height]
-                omega
+              ram_source_bounds simp [splayDepthBound, Tree.height]
             | node child x y =>
               rcases BufferTree.Rep.node_iff.mp repB with
                 ⟨childNonzero, readChildKey, readChildLeft, readChildRight, repX, repY⟩
@@ -172,15 +148,10 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
                   cases y <;> simp [searchDepth, toLeft, toRight,
                     Nat.not_lt_of_ge (Nat.le_of_lt toRightRight), toRightRight]
                 have budget := recursiveRoom progress
-                ram_source_bounds_step using [recursive, leftPair]
-                · simp_all only [splayCostPre, Implementation.splay_onArgs,
-                    Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
-                · rw [callCost_eq_add]
-                  norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount,
-                    rotationBodyBound]
-                  omega
-                · simp only [splayDepthBound, Tree.height]
-                  omega
+                ram_source_bounds using [recursive, leftPair]
+                  simp [splayDepthBound, Tree.height]
+                simp_all only [splayCostPre, Implementation.splay_onArgs,
+                  Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
               · intro toRightRight
                 apply Classical.byCases (p := query < key child)
                 · intro toRightLeft
@@ -190,28 +161,14 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
                       searchDepth key query (.node root a (.node child x y)) := by
                     cases x <;> simp [searchDepth, toLeft, toRight, toRightLeft]
                   have budget := recursiveRoom progress
-                  ram_source_bounds_step using [recursive, rightPair, leftPair]
-                  · simp_all only [splayCostPre, Implementation.splay_onArgs,
-                      Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
-                  · rw [callCost_eq_add]
-                    norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount,
-                      rotationBodyBound]
-                    omega
-                  · simp only [splayDepthBound, Tree.height]
-                    omega
+                  ram_source_bounds using [recursive, rightPair, leftPair]
+                    simp [splayDepthBound, Tree.height]
+                  simp_all only [splayCostPre, Implementation.splay_onArgs,
+                    Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
                 · intro toRightLeft
-                  ram_source_bounds_step using [leftPair]
-                  · norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount,
-                      rotationBodyBound]
-                    omega
-                  · simp only [splayDepthBound, Tree.height]
-                    omega
+                  ram_source_bounds using [leftPair] simp [splayDepthBound, Tree.height]
           · intro toRight
-            ram_source_bounds_step
-            · norm_num only [primCodeSize, readCodeSize, writeCodeSize, fieldCount]
-              omega
-            · simp only [splayDepthBound, Tree.height]
-              omega
+            ram_source_bounds simp [splayDepthBound, Tree.height]
   exact allTrees tree.numNodes tree rfl
 
 /-- Recover the instruction work bound from the shared descent. -/
@@ -226,5 +183,18 @@ theorem splay_depthBound_of_workDepth (key : Nat → Nat) (query : Nat) (tree : 
     FunctionDepthBound Implementation.program Implementation.splayId
       (splayCostPre key query tree) (fun _ _ => splayDepthBound tree) :=
   (splay_workDepth_at key query tree).depth
+
+/-- The compiled body pays one layer per search edge and one initial allowance. -/
+theorem splay_costBound_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
+    FunctionCostBound Implementation.program Implementation.splayId
+      (splayCostPre key query tree)
+      (fun _ _ => splayLayerBound * (searchDepth key query tree + 1) + 2) :=
+  splay_costBound_of_workDepth key query tree
+
+/-- Each recursive step descends two levels. Sequential rotations reuse the frame. -/
+theorem splay_depthBound_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
+    FunctionDepthBound Implementation.program Implementation.splayId
+      (splayCostPre key query tree) (fun _ _ => splayDepthBound tree) :=
+  splay_depthBound_of_workDepth key query tree
 
 end Complexity.Language.Examples.Splay

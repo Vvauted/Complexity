@@ -120,3 +120,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 43. Derive function argument ranges from represented memory](R43.md)
 * [Round 44. Compose physical frames and diagnose missing premises](R44.md)
 * [Round 45. Carry representations and physical frames across mutations](R45.md)
+* [Round 46. Discharge compiler arithmetic on paired call paths](R46.md)

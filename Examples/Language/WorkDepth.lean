@@ -1,5 +1,10 @@
+/-
+Copyright (c) 2026 vvauted. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: vvauted
+-/
 import Complexity.Language.Syntax
-import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
+import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 
 /-!
 # Work and call depth of a trailing run
@@ -63,26 +68,14 @@ theorem bounds :
     rintro heap ⟨hk, hn, seen, fits⟩ <;>
     simp only [Env.tail_cons, Env.head_cons] at hk hn seen fits <;>
     subst target n
-  case zero =>
-    ram_source_bounds_step
-    · rw [run]
-      decide
-    · simp [run]
+  case zero => ram_source_bounds simp [run, core]
   case succ i ih =>
     have hi : i < values.size := fits
     have read : heap.read xs (i + 1 - 1) = .ok values[i] := seen.read hi
     rw [run, Array.getElem?_eq_getElem hi]
     rcases eq_or_ne values[i] key with hit | hit
-    · ram_source_bounds_step using [ih]
-      · exact ⟨rfl, seen, Nat.le_of_lt hi⟩
-      · rw [callCost_eq_add]
-        conv_lhs => pattern fieldCount _; change 1
-        simp [hit, core, Nat.add_mul, primCodeSize, readCodeSize]
-        omega
-      · simp [hit]
-    · ram_source_bounds_step
-      · simp only [Option.some.injEq, if_neg hit]
-        decide
-      · simp [hit]
+    · ram_source_bounds using [ih] simp [hit, core, Nat.add_mul]
+      exact ⟨rfl, seen, Nat.le_of_lt hi⟩
+    · ram_source_bounds simp [hit, core]
 
 end WorkDepth

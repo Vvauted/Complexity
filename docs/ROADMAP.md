@@ -69,7 +69,11 @@ work and every remaining obligation. The outstanding work is:
 [paired statement and function bounds](ComplexityDocs/Verification/WorkDepth.lean)
 let an author choose branches, unpack a representation and take recursive
 hypotheses once. The existing two structural passes still calculate their
-own bounds. The result applies to successful realizations. Establish
+own bounds. The optional `ram_source_bounds` step uses compiler-derived
+call charges and field widths, then tries linear arithmetic with the
+author's simplifications. Use `ram_bound` on a single comparison.
+Unresolved resource comparisons and call premises remain visible.
+The result applies to successful realizations. Establish
 termination and realizability separately, and account for other storage
 when deriving a space bound. A [measured continuation](ComplexityDocs/Verification/MeasuredGuards.lean)
 can retain source guard facts across calls. For a list of preloaded

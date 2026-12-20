@@ -1,5 +1,10 @@
+/-
+Copyright (c) 2026 vvauted. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: vvauted
+-/
 import Complexity.Language.Syntax
-import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
+import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 
 /-!
 # Work and internal call depth for a decimal encoder
@@ -13,6 +18,22 @@ separate bounds proved by `packCost` and `packDepth`. The caller's
 wrapper adds two units of work and no internal frame. Give the step
 both leaf certificates on the long arm. The explicit lower bound on
 `n` lets each traversal use the second leaf's domain directly.
+
+For manual control, import `Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic`
+and use `ram_source_bounds_step using [tensPair, unitsPair]` after the
+split on the two-digit path. After any open premises, inspect work
+first and depth second. Work adds both `callCost` terms. Depth takes
+the maximum of the two calls' depths, each increased by one.
+
+Import `Complexity.Computability.Ram.Compiler.Language.BoundArithmetic`
+to try arithmetic on the goals from that step. Use `ram_source_bounds`
+alone or supply the branch fact with `ram_source_bounds simp [digit]`.
+On the long path, `ram_source_bounds using [tensPair, unitsPair] simp [digit, twoDigits]`
+also unfolds the author's budget. The hints are simplification terms.
+The step closes both comparisons here. Without the upper bound on the
+input, the first call still requires `n < 100`.
+To close one natural number inequality (`≤`), use `ram_bound` or `ram_bound [twoDigits]`.
+If the comparison remains open, this tactic fails.
 
 These bounds concern successful realized executions. They do not establish
 termination, a sufficient word width or a bound on heap storage.
@@ -114,15 +135,9 @@ private theorem packPair : FunctionWorkDepth program packId
   ram_source_bounds_intro (n)
   intro heap small
   by_cases digit : n < 10
-  · ram_source_bounds_step
-    · simp [digit, primCodeSize]
-      exact Nat.le_refl _
-    · simp [digit]
+  · ram_source_bounds simp [digit]
   · have large : 10 ≤ n := Nat.le_of_not_gt digit
-    ram_source_bounds_step using [tensPair, unitsPair]
-    · simp [digit, twoDigits, primCodeSize, Nat.add_assoc]
-      exact Nat.le_refl _
-    · simp [digit]
+    ram_source_bounds using [tensPair, unitsPair] simp [digit, twoDigits]
 
 -- Keep the slot and numbers fixed. A depth proof on one-digit inputs
 -- cannot be paired directly with work on inputs of at least ten.
@@ -144,22 +159,28 @@ private theorem checkLimits : FunctionWorkDepth program packId
     (fun a _ => 10 ≤ (a.get .here : Nat) ∧ (a.get .here : Nat) < 100)
     (fun _ _ => twoDigits + 2) (fun _ _ => 1) := by
   ram_source_bounds_intro (n)
-  rintro heap ⟨large, small⟩
+  intro heap range
+  have large : 10 ≤ n := range.1
   have digit : ¬ n < 10 := Nat.not_lt.mpr large
-  fail_if_success ram_source_bounds_step using [tensPair, unitsCost]
-  ram_source_bounds_step using [tensPair, unitsPair]
-  · change 4 + (callCost program tensCodeId 21 + (callCost program unitsCodeId 20 + 12) + 2)
-      ≤ twoDigits
-    have short : ¬ 4 + (callCost program tensCodeId 21 +
-        (callCost program unitsCodeId 20 + 12) + 2) ≤ twoDigits - 1 := by
-      unfold twoDigits
-      omega
-    fail_if_success exact Nat.le_trans (by omega) (Nat.sub_le twoDigits 1)
-    unfold twoDigits
-    omega
-  · change 1 ≤ 1
-    have shallow : ¬ 1 ≤ (0 : Nat) := by decide
-    fail_if_success exact Nat.le_trans (by decide) (Nat.zero_le 1)
-    exact Nat.le_refl _
+  fail_if_success ram_source_bounds using [tensPair, unitsCost] simp [twoDigits]
+  fail_if_success
+    clear range
+    ram_source_bounds using [tensPair, unitsPair] simp [twoDigits]
+    done
+  -- Keep the two outer comparisons pending while checking the body.
+  apply StmtWorkDepth.mono (work := twoDigits) (bound := 1)
+  ram_source_bounds using [tensPair, unitsPair] simp [twoDigits]
+  · show n < 100
+    exact range.2
+  · guard_target =ₛ twoDigits ≤ twoDigits
+    fail_if_success
+      refine Nat.le_trans ?_ (Nat.sub_le twoDigits 1)
+      ram_bound [twoDigits]
+    ram_bound [twoDigits]
+  · guard_target =ₛ (1 : Nat) ≤ 1
+    fail_if_success
+      refine Nat.le_trans ?_ (Nat.zero_le 1)
+      ram_bound
+    ram_bound
 
 end ComplexityDocs.WorkDepth
