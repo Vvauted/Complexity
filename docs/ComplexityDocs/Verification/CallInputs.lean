@@ -64,6 +64,16 @@ infer both allowances on a given domain.
   Append `via embedding` to transport the explicit list. Local proofs
   are already in the caller's table.
 
+If you already have `run : P.eval f args h = Part.some (.ok v, h')`,
+list `run` as a source proof. An equation for the generated function
+works too. It identifies both the arguments and heap at entry, then
+the value and heap on return. A different entry needs a separate
+proof. The source tactic `source_path +local calls [run]` uses the
+same rule without resource hypotheses. Explicit equations are converted
+before applying `via`. Ordinary equations in the local context are
+ignored unless listed. Use `FunctionTotal.of_eval_at run` in an
+ordered contract slot.
+
 Selection checks the function in the actual program and the input at
 the reached heap. A proof can be used repeatedly. Repeating the same
 contract type does not require a choice. If two different source

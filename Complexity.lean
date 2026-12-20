@@ -604,6 +604,7 @@ import Complexity.Language.Eval.Locals.Verification
 import Complexity.Language.Eval.Loop
 import Complexity.Language.Eval.Node.Basic
 import Complexity.Language.Eval.Node.Verification
+import Complexity.Language.Eval.Pointwise
 import Complexity.Language.Eval.Replay
 import Complexity.Language.Eval.Simp
 import Complexity.Language.Eval.Verification
@@ -630,6 +631,7 @@ import Complexity.Language.Heap.Node
 import Complexity.Language.Heap.Shape
 import Complexity.Language.Heap.Automation
 import Complexity.Language.Tactic.Access
+import Complexity.Language.Tactic.CallSelection
 import Complexity.Language.Tactic.Effects
 import Complexity.Language.Tactic.Contract
 import Complexity.Language.Tactic.Guard

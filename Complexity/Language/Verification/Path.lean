@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Tactic.Access
+import Complexity.Language.Tactic.CallSelection
 import Complexity.Language.Tactic.Observations
 import Complexity.Language.Verification.PathCalls
 import Complexity.Language.Verification.PathEffects
@@ -68,9 +69,27 @@ private def advance (ctx : MkSimpContextResult) (indexed : Option (Array Lean.Ex
   let [next] ← g.apply (mkConst name) | failure
   return next
 
+/-- The source checker needs no compiler or price information. Normalize
+exactly as in the actual call rule, including signature transport. -/
+private def localContracts (helpers : Array (TSyntax `term))
+    (embedding : Option (TSyntax `term)) : TacticM (Array CallSelection.Candidate) := do
+  let transport : Option (CallSelection.Candidate → TacticM Lean.Expr) :=
+    embedding.map fun bridge c => do
+      let proof ← Term.exprToSyntax c.proof
+      elabTerm (← `(FunctionTotal.renameCalls $bridge $proof)) none
+  CallSelection.collect helpers (·.isAppOfArity ``FunctionTotal 5) true
+    "expected a determined FunctionTotal or successful evaluation proof" transport
+
+private def choose (ctx : MkSimpContextResult) (pool : Array CallSelection.Candidate)
+    (program stmt entry : Lean.Expr) : TacticM (TSyntax `term) := do
+  let check : TacticM Unit := do
+    exposeGoal ctx
+    SourceInput.closeWith "source call input" (pure ()) none
+  CallSelection.select pool program stmt entry check "source" "source_path calls"
+
 private def follow (hints : Array (TSyntax `term)) (reads := false)
     (contracts : Array (TSyntax `term) := #[])
-    (embedding : Option (TSyntax `term) := none) (access := false) : TacticM Unit :=
+    (embedding : Option (TSyntax `term) := none) (access := false) (byInput := false) : TacticM Unit :=
     withoutRecover <| focus do
   let tag ← (← getMainGoal).getTag
   let mut selected := #[]
@@ -86,6 +105,7 @@ private def follow (hints : Array (TSyntax `term)) (reads := false)
   let indexed := if reads then some selected else none
   let ctx ← withMainContext SourceGuard.rules
   exposeInputs ctx
+  let pool ← if byInput then localContracts contracts embedding else pure #[]
   let mut cursor := 0
   let mut inputs := #[]
   let mut blocked := false
@@ -93,18 +113,24 @@ private def follow (hints : Array (TSyntax `term)) (reads := false)
   repeat
     let g ← getMainGoal
     let type := (← instantiateMVars (← g.getType)).consumeMData.headBeta.consumeMData
-    let_expr TotalWP _ _ _ _ body _ _ entry := type | break
+    let_expr TotalWP _ _ _ program body _ _ entry := type | break
     if body.hasMVar || entry.hasMVar then
       if !started then throwError "source_path needs a determined statement and entry state"
       blocked := true
       break
     let stmt ← g.withContext (whnf body)
-    if stmt.isAppOf ``Stmt.call && cursor < contracts.size then
-      let contract := contracts[cursor]!
-      let spec ← match embedding with
-        | none => pure contract
-        | some e => `(FunctionTotal.renameCalls $e $contract)
+    if stmt.isAppOf ``Stmt.call && (byInput || cursor < contracts.size) then
+      let spec ← if byInput then
+          choose ctx pool program stmt entry
+        else
+          let contract := contracts[cursor]!
+          match embedding with
+          | none => pure contract
+          | some e => `(FunctionTotal.renameCalls $e $contract)
       if let some obligation ← takeCall ctx body spec then
+        if byInput then
+          obligation.withContext do
+            throwError "could not establish the selected source input{indentExpr (← obligation.getType)}\nUse source_path calls to inspect the input."
         inputs := inputs.push obligation
       started := true
       cursor := cursor + 1
@@ -127,7 +153,7 @@ private def follow (hints : Array (TSyntax `term)) (reads := false)
     started := true
     if stmt.isAppOf ``Stmt.ret then break
   unless started do throwError "source_path expects a TotalWP goal"
-  if !blocked && cursor < contracts.size then
+  if !byInput && !blocked && cursor < contracts.size then
     throwErrorAt contracts[cursor]! "no remaining call for this contract on the completed path"
   -- The caller continues in the original case, even after many nested WP rules.
   if (cursor > 0 || access) && !blocked then exposeGoal ctx
@@ -141,17 +167,22 @@ syntax (name := pathAccess) "+access" : sourcePathMode
 /-- Follow source statements using known observations and optional
 total contracts in call order. Use `+reads` for inferred reads or
 `+access` to derive stores as well. Leave the algorithm's postcondition
-and any unproved helper inputs to the caller. -/
-syntax "source_path" (ppSpace sourcePathMode)? (&"calls" " [" term,+ "]" (" via " term:max)?)?
+and any unproved helper inputs to the caller.
+
+With `+local`, choose total contracts by the reached input. The explicit
+list can also supply proven successful evaluations. Only local total
+contracts enter the search implicitly. Use the ordered mode for
+ambiguous contracts or for inputs that still require guidance. -/
+syntax "source_path" (ppSpace sourcePathMode)? (" +local")? (&"calls" " [" term,+ "]" (" via " term:max)?)?
   (" using " "[" term,+ "]")? : tactic
 
 elab_rules : tactic
-  | `(tactic| source_path $[$mode:sourcePathMode]? $[calls [$pairs,*] $[via $embedding]?]?
+  | `(tactic| source_path $[$mode:sourcePathMode]? $[+local%$loc]? $[calls [$pairs,*] $[via $embedding]?]?
       $[using [$hints,*]]?) => do
     let access := match mode with
       | some m => m.raw.isOfKind ``pathAccess
       | none => false
     follow (hints.map (·.getElems) |>.getD #[]) mode.isSome (pairs.map (·.getElems) |>.getD #[])
-      embedding.join access
+      embedding.join access loc.isSome
 
 end Complexity.Language.SourcePath

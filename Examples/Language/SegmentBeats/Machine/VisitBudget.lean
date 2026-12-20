@@ -53,8 +53,7 @@ def splitBudget
     FunctionBudgetOn Beats.program Beats.chminId (visitInput t p lo hi ql qr cap h) :=
   function_budget% Beats.program Beats.chminId on (visitInput t p lo hi ql qr cap h)
     +local using [routeBudget.property, lowerBudget.property, pullBudget.property,
-      route_total lo hi ql qr cap x a h, lower_total pushL, lower_total pushR,
-      chmin_total left, chmin_total right, pull_total join]
+      route_eval lo hi ql qr cap x a h, pushL.eval, pushR.eval, left.eval, right.eval, join.eval]
 
 variable {s n d : Nat}
 

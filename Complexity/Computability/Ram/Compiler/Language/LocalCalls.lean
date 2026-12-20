@@ -10,7 +10,9 @@ import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 # Reuse source and resource contracts across a call chain
 
 Use `ram_source_calls +local using [contracts]` with determined
-`FunctionWorkDepth` and `FunctionTotal` proofs. The supplied collection
+`FunctionWorkDepth` and `FunctionTotal` proofs. Explicit equations of
+successful evaluations can supply the source contract at one entry.
+The supplied collection
 can be unordered and the same contract may be used at many calls.
 Local hypotheses are also available. An optional `via` transports
 the explicitly supplied contracts into the current function table.

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.Trace
-import Complexity.Language.Eval.Verification
+import Complexity.Language.Eval.Pointwise
 
 /-! # Source execution from branch and heap witnesses -/
 
@@ -65,10 +65,8 @@ theorem exactCall {σ : List Signature} {prog : Program σ} {fn : Fin σ.length}
     {args : Env σ[fn].params} {v : Value σ[fn].result}
     (eq : prog.eval fn args h = Part.some (.ok v, f)) :
     FunctionTotal prog fn (fun a k => a = args ∧ k = h)
-      (fun _ _ value finish => value = v ∧ finish = f) := by
-  apply FunctionTotal.iff_eval.mpr
-  rintro _ _ ⟨rfl, rfl⟩
-  exact ⟨_, _, eq, rfl, rfl⟩
+      (fun _ _ value finish => value = v ∧ finish = f) :=
+  FunctionTotal.of_eval_at eq
 
 theorem route_total (lo hi ql qr cap x a : Nat) (h : Heap) :
     FunctionTotal Beats.program Beats.routeId

@@ -374,6 +374,17 @@ use `via` to transport the same two contracts through the actual embedding
 in the totality proof and in the budget. Only the budget needs a resource
 theorem for each helper.
 
+If the results are already known, list the successful evaluations in
+`source_path +local calls [second, first]`. This option checks each call
+at the actual arguments and heap. The same equations can supply the source
+part of `ram_source_calls +local using [second, price, first]`.
+The [linked update](ComplexityDocs/Verification/PointwiseCalls.lean)
+uses three named evaluations. The callee's table is known before
+transport through `via`. The equations identify return values and final
+heaps. Facts about which other views survive the update still need a
+frame proof. For an ordered contract slot write
+`FunctionTotal.of_eval_at first`.
+
 For several reads from one table, try `source_path +reads` with a
 `Buffer.Contents` fact or `source_path +reads using [seen.read]` with
 an indexed theorem. A known equation takes precedence. The operation

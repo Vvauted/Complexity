@@ -33,8 +33,12 @@ theorem adjustTotal :
         out = ys ∧ xs.Contents finish (updated q (updated p a)) ∧ ys.Contents finish (updated q b)) := by
   apply FunctionTotal.of_wp
   intro args heap input
-  source_path calls [boundedMap_total_frame a, boundedMap_total_frame b,
-    boundedMap_total_frame (updated p a)] via imports.Implementation.embedding
+  -- The original left snapshot cannot justify the third visit.
+  fail_if_success
+    source_path +local calls [boundedMap_total_frame b, boundedMap_total_frame a]
+      via imports.Implementation.embedding
+  source_path +local calls [boundedMap_total_frame (updated p a), boundedMap_total_frame b,
+    boundedMap_total_frame a] via imports.Implementation.embedding
   exact ⟨rfl, by assumption, by buffer_frame⟩
 
 /-- The contract order is independent of the order of the three visits. -/

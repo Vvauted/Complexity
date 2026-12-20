@@ -163,3 +163,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 84. Make the standalone author import cover paths and conditional budgets](R84.md)
 * [Round 85. Recover conditional work and depth from the same measured source execution](R85.md)
 * [Round 86. Infer paired bounds from measured executions at a justified width](R86.md)
+* [Round 87. Select source contracts and proved calls at the reached input](R87.md)

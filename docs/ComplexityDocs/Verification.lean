@@ -60,6 +60,7 @@ import ComplexityDocs.Verification.BranchInduction
 import ComplexityDocs.Verification.WorkDepth
 import ComplexityDocs.Verification.FromMeasurement
 import ComplexityDocs.Verification.CallInputs
+import ComplexityDocs.Verification.PointwiseCalls
 import ComplexityDocs.Verification.IntermediateCalls
 import ComplexityDocs.Verification.CurrentCalls
 import ComplexityDocs.Verification.RealizationSafety
@@ -201,6 +202,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Use one induction for work and depth](ComplexityDocs/Verification/WorkDepth.html)
 - [Use a measured execution at the same entry](ComplexityDocs/Verification/FromMeasurement.html)
 - [Prove inputs and chain effectful calls](ComplexityDocs/Verification/CallInputs.html)
+- [Use the same evaluations on both paths](ComplexityDocs/Verification/PointwiseCalls.html)
 - [Update and read a cell between calls](ComplexityDocs/Verification/IntermediateCalls.html)
 - [Derive the same update from the initial contents](ComplexityDocs/Verification/CurrentCalls.html)
 - [Check arithmetic and buffer safety](ComplexityDocs/Verification/RealizationSafety.html)
