@@ -115,3 +115,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 38. Reuse recursive proofs of work and internal call depth](R38.md)
 * [Round 39. Use existing invariants when checking path ranges](R39.md)
 * [Round 40. Retain checked arithmetic declarations in read-bound proofs](R40.md)
+* [Round 41. Splay from an ordinary BST to a linked RAM history](R41.md)

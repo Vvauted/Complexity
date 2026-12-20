@@ -98,11 +98,25 @@ The history passes the actual returned machine memory and I/O to the next call,
 including private stack words. Counts include each call, return and halt.
 Initial loading, query supply and host scheduling remain outside the preloaded
 function-call boundary. Word ranges, represented inputs and code/stack capacity
-are explicit. A separate call-depth proof bounds internal nesting by
-`tree.height / 2`, with one additional outer frame; the sequence uses the uniform
-bound `initialTree.numNodes / 2`. Sequential calls reuse this capacity. This is a
-sufficient physical stack bound, not an exact peak-live-space analysis. Source
-correctness and termination use no time budget.
+are explicit. Internal nesting is bounded by `tree.height / 2` with one
+additional outer frame. Sequential calls reuse capacity for
+`initialTree.numNodes / 2` internal levels. Source correctness and
+termination use no time budget.
+
+For an ordinary strictly ordered key tree and a finite query list, start with
+[splay_tree](##Examples.Language.Splay.Complete.Result). Its caller supplies
+no represented heap. The theorem chooses positive node IDs, three arrays
+and a sufficient word width. At every wider width the same history gives
+the decoded answers and both time bounds. Index zero denotes an empty tree.
+The key zero is ordinary data. A miss on a nonempty tree brings the last
+visited node to the root.
+
+The [space proof](##Examples.Language.Splay.Complete.Space) counts the union
+of the addresses actually read or written by those calls. If `F` is the
+compiled frame size, the union has at most `(n + 1) * (4 + F)` words,
+independently of the number of queries. A reused stack address counts once.
+This measure includes transient accesses and makes no claim about the exact
+peak of live data.
 
 ## Keep correctness separate
 

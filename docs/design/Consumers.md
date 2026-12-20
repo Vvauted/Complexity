@@ -31,7 +31,7 @@ yet have separate consumer coverage. Dynamic top-tree operations remain open.
 | [Structured values](../../Examples/Language/OptionalBuffer.lean), [allocation](../../Examples/Language/Allocation.lean) and [scoped scratch](../../Examples/Language/ScopeCompiled.lean) | Native products/options across imports and actual RAM returns; initialized allocation, non-escaping reclamation and repeated-workspace bounds | General sums/recursive data, arbitrary lifetimes and persistent pure collection encapsulation remain missing. |
 | [Compiled factorial](../../Examples/Language/FactorialCompiled.lean) and [traversal](../../Examples/Language/TraversalCompiled.lean) | Separate range, nesting and instruction-bound proofs reach the actual halted runner; both use the shared typed execution result, and traversal reuses its source loop contracts without manual capture/totality setup | Further operation resource interfaces and source-facing numerical bounds remain open; named-loop automation does not infer mathematical invariants or ranges. |
 | [Imported compiled traversal](../../Examples/Language/ImportsTraversalCompiled.lean) | Existing behavior and resource contracts are reused without a new loop proof | Import transport is implemented. Its existence does not finish frame automation, total-function interfaces or data-dependent numerical bounds. |
-| [Splay](../../Examples/Language/Splay/Sequence.lean) | One in-place recursive source, a shared mathematical contract and typed RAM results with amortized sequence costs | Mathematical tree descent and potential analysis remain author obligations. Complete container APIs and source-facing peak-space claims remain open. |
+| [Splay](../../Examples/Language/Splay/Complete/Result.lean) | An ordinary BST and a query list give linked in-place RAM accesses, decoded answers, amortized instruction bounds and a distinct-address bound | Mathematical descent and potential analysis remain author obligations. The key set is fixed. The footprint counts touched words and includes stack traffic. |
 
 There are three different kinds of work: remove routine proof bookkeeping;
 design a better function/data abstraction; add genuinely missing language and
@@ -111,6 +111,23 @@ boundary; this is not a separately compiled batch-query driver.
 The library, Examples and manual build together on 0v0 with
 `lake build Complexity Examples ComplexityDocs`; the final source-correctness,
 single-run and sequence theorems use only Lean's standard axioms.
+
+The [ordinary-tree theorem](../../Examples/Language/Splay/Complete/Result.lean)
+constructs the numbered tree, column buffers, initial RAM state and a
+sufficient width. Only strict ordering of the supplied inorder traversal
+is required. For every width at least that large, all queries use one
+history. A hit is characterized by decoding the returned node ID and
+reading its key from the stopped machine. For a nonempty tree a
+[miss](../../Examples/Language/Splay/Complete/Boundary.lean) returns a
+predecessor or successor in the original set. The
+[per-access estimates](../../Examples/Language/Splay/Complete/AccessCost.lean)
+give a linear worst-case upper bound and a constant bound for an
+immediately repeated hit. The
+[space argument](../../Examples/Language/Splay/Complete/Space.lean) counts
+the union of actual reads and writes across the sequence, including private
+stack addresses. The count is at most `(n + 1) * (4 + F)`, where `F`
+is the compiler's frame size. Input preparation and scheduling remain host
+operations. These results concern splaying a fixed key set.
 
 The initial implementation review identifies these focused interface tasks;
 revise them against the actual splay proof rather than treating them as a new

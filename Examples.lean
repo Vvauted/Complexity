@@ -90,6 +90,10 @@ import Examples.Language.Splay.Compiled
 import Examples.Language.Splay.Correctness
 import Examples.Language.Splay.Cost
 import Examples.Language.Splay.Sequence
+import Examples.Language.Splay.Complete.AccessCost
+import Examples.Language.Splay.Complete.Boundary
+import Examples.Language.Splay.Complete.Checks
+import Examples.Language.Splay.Complete.Result
 import Examples.Language.Traversal
 import Examples.Language.TraversalCompiled
 import Examples.Language.TraversalComposition
