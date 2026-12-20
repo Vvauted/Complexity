@@ -299,6 +299,15 @@ named cost selection and a typed runner result. The source proof can
 [replay a single equation](ComplexityDocs/Verification/SourceReplay.lean)
 from successful reads, stores, helper results and branch comparisons.
 The author still supplies those equations at their actual heaps.
+For a `TotalWP` goal use [`source_path`](ComplexityDocs/Verification/SourcePath.lean)
+to follow statements justified by the selected comparisons and
+successful operations. It propagates local assignments and each returned
+heap. An early return skips the rest of the sequence. If the path stops,
+supply the missing observation or split on a mathematical comparison
+and resume. Use `set_option trace.Complexity.sourcePath true in`
+to locate the blocked step. The [suffix automaton](../Examples/Language/SuffixAutomaton/Machine/Round.lean)
+still needs the table transition and rank decrease. Machine ranges
+and the bounds on a round are checked separately.
 The [selection pass](ComplexityDocs/Verification/SelectedEvidence.lean)
 can expose nested facts from a known representation with caller-chosen
 rules. The resource proof uses this for root and child observations

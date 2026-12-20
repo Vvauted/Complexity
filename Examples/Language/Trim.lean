@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax
+import Complexity.Language.Verification.Path
 import Complexity.Language.Verification.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
@@ -104,21 +105,15 @@ def scan (xs : Buffer .nat) (h : Heap) (a : Array Nat) (obs : xs.Contents h a) :
     change hi ≤ a.size at top
     have front : lo < a.size := by omega
     have back : hi - 1 < a.size := by omega
-    simp only [Body, TotalWP.read_iff, TotalWP.letPrim_iff, TotalWP.ite_iff,
-      TotalWP.assign_iff, TotalWP.ret_iff]
-    refine ⟨a[lo], obs.read front, ?_⟩
-    split <;> rename_i test
-    · have left : a[lo] = 0 := of_decide_eq_true test
+    by_cases left : a[lo] = 0
+    · source_path using [obs.read front]
       exact ⟨(lo + 1, hi), ⟨rfl, lt, top, strip_left covered front left⟩,
         show hi - (lo + 1) < hi - lo by omega⟩
-    · have left : a[lo] ≠ 0 := fun h => test (decide_eq_true h)
-      refine ⟨a[hi - 1], obs.read back, ?_⟩
-      split <;> rename_i test
-      · have right : a[hi - 1] = 0 := of_decide_eq_true test
-        exact ⟨(lo, hi - 1), ⟨rfl, show lo ≤ hi - 1 by omega, show hi - 1 ≤ a.size by omega,
+    · source_path using [obs.read front, obs.read back]
+      by_cases right : a[hi - 1] = 0 <;> source_path
+      · exact ⟨(lo, hi - 1), ⟨rfl, show lo ≤ hi - 1 by omega, show hi - 1 ≤ a.size by omega,
           strip_right covered back right⟩, show hi - 1 - lo < hi - lo by omega⟩
-      · have right : a[hi - 1] ≠ 0 := fun h => test (decide_eq_true h)
-        exact ⟨rfl, minimal covered lt top left right⟩
+      · exact ⟨rfl, minimal covered lt top left right⟩
 
 private theorem start {xs : Buffer .nat} {h : Heap} {a : Array Nat}
     (obs : xs.Contents h a) :

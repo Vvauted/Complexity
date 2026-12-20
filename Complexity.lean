@@ -711,6 +711,8 @@ import Complexity.Language.Syntax.Termination
 import Complexity.Language.Syntax.Types
 import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
+import Complexity.Language.Verification.Path
+import Complexity.Language.Verification.PathRules
 import Complexity.Language.Verification.RankedLoop
 import Complexity.Language.Verification.Recursion
 import Complexity.Language.Verification.Entry
