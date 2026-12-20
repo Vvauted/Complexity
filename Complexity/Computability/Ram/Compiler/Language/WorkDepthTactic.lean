@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.EntryBound
 import Complexity.Computability.Ram.Compiler.Language.DepthTactic
 
 /-!
@@ -112,13 +112,31 @@ def inferBounds (certs : Array (TSyntax `term))
   setGoals (leaves ++ rest)
   pruneSolvedGoals
 
+/-- Prefer the exact constructor for inferred budgets and for a work
+function already exposing the initialization charge. Otherwise keep
+the full allowance at this entry until we compare the inferred body. -/
+def enterFunction : TacticM Unit := do
+  unless ← tryTactic (withoutRecover <| evalTactic (← `(tactic| apply FunctionWorkDepth.of_stmt))) do
+    evalTactic (← `(tactic| apply FunctionWorkDepth.of_entry))
+
+/-- Introduce fresh statement prices. Charge initialization at the
+function boundary only, never inside branches or continuations. -/
+def prepare : TacticM Unit := do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  if t.isAppOf ``EntryWorkDepth then
+    evalTactic (← `(tactic| apply EntryWorkDepth.of_body))
+  else
+    evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+
 /-- Keep mathematical leaves first, followed by the work and depth
 inequalities in that order. Unsolved rule arguments remain explicit. -/
 private def step (certs : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
-  evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+  prepare
   inferBounds certs
 
-/-- Start a paired proof with a common heap, input and precondition. -/
+/-- Start a paired proof with a common heap, input and precondition.
+If the work formula does not expose the two initialization instructions,
+the next paired step includes them in its work comparison. -/
 syntax "ram_source_bounds_intro" (" (" ident* ")")? : tactic
 
 /-- Infer local charges from checked rules. Supply paired callee bounds
@@ -128,7 +146,7 @@ syntax "ram_source_bounds_step" (" using " "[" term,+ "]")? : tactic
 elab_rules : tactic
   | `(tactic| ram_source_bounds_intro $[($names:ident*)]?) => focus do
       let tag ← (← getMainGoal).getTag
-      evalTactic (← `(tactic| apply FunctionWorkDepth.of_stmt))
+      enterFunction
       Ram.LanguageCompiler.Tactic.introduceArguments (names.getD #[]).toList
       (← getMainGoal).setTag tag
   | `(tactic| ram_source_bounds_step) => step #[]

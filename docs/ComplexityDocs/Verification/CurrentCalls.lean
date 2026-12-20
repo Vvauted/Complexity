@@ -88,6 +88,33 @@ private theorem paired : FunctionWorkDepth Entries.program Entries.checkCellId
   all_goals exact Nat.le_refl _
 
 /-!
+## Add a symbolic charge to the writer
+
+Allow the writer an extra `k` instructions. The caller invokes it once,
+so the same `k` suffices on top of the original work, including entry
+initialization. The reader and the nesting bound stay unchanged.
+-/
+
+private theorem charge (k : Nat) : FunctionWorkDepth Entries.program Entries.putId
+    (fun _ _ => True) (fun _ _ => writer.price.val + k) (fun _ _ => writer.nesting.val) :=
+  writer.property.mono_bound (fun _ _ _ => Nat.le_add_right _ _) (fun _ _ _ => Nat.le_refl _)
+
+private theorem chargedCaller (k : Nat) : FunctionWorkDepth Entries.program Entries.checkCellId
+    (Entries.checkCell_onArgs (ready a)) (fun _ _ => (budget a).work + k) (fun _ _ => 1) := by
+  ram_source_calls_intro
+  ram_source_calls using [(charge k, putTotal a), (reader.property, fetchTotal 1)]
+  all_goals ram_bound [budget]
+
+-- The same allowance cannot cover a writer certificate charging one more.
+variable (k : Nat) in
+#guard_msgs (drop info) in
+#check_failure (show FunctionWorkDepth Entries.program Entries.checkCellId
+    (Entries.checkCell_onArgs (ready a)) (fun _ _ => (budget a).work + k) (fun _ _ => 1) from by
+  ram_source_calls_intro
+  ram_source_calls using [(charge (k + 1), putTotal a), (reader.property, fetchTotal 1)]
+  all_goals ram_bound [budget])
+
+/-!
 ## What the caller still needs
 
 An unchanged handle tells us neither the returned index nor the contents

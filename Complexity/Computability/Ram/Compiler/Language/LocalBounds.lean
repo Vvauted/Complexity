@@ -67,7 +67,7 @@ def pairSelector (helpers : Array (TSyntax `term)) (viaTable : Option (TSyntax `
 private def step (helpers hints : Array (TSyntax `term)) : TacticM Unit :=
     withoutRecover <| focus do
   let candidates ← collect helpers
-  evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+  WorkDepthTactic.prepare
   WorkDepthTactic.inferBounds #[] (some fun p s e => choose candidates p s e)
   Ram.LanguageCompiler.Tactic.onGoals do
     unless ← tryTactic (BoundArithmetic.close hints) do

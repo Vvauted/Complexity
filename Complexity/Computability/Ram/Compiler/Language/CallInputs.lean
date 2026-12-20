@@ -92,9 +92,9 @@ private def sourceCalls (pairs : Array (TSyntax `term))
     (embedding : Option (TSyntax `term)) : TacticM Unit :=
     withoutRecover <| focus do
   let initial := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
-  let paired := initial.isAppOf ``StmtWorkDepth
+  let paired := initial.isAppOf ``StmtWorkDepth || initial.isAppOf ``EntryWorkDepth
   if paired then
-    evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+    WorkDepthTactic.prepare
     Complexity.Language.SourceInput.unpack
   for pair in pairs do
     let `(term| ($resource, $specification)) := pair

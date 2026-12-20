@@ -66,7 +66,7 @@ private partial def follow (select : Selector) (started : Bool)
 private def run (supplied : Array (TSyntax `term)) (bridge : Option (TSyntax `term))
     (hints : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
   let choose ← LocalBounds.pairSelector supplied bridge
-  evalTactic (← `(tactic| apply StmtWorkDepth.mono))
+  WorkDepthTactic.prepare
   Complexity.Language.SourceInput.unpack
   if hints.isEmpty then
     focus (follow choose false)

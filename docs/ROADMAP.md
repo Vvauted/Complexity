@@ -402,6 +402,17 @@ the source postconditions still refer to the actual updated contents.
 When a price really depends on the return, the caller needs a uniform
 bound or a more precise contract.
 
+When stating a complete function price, `ram_source_bounds_intro` and
+`ram_source_calls_intro` accept an [algebraic formula](ComplexityDocs/Verification/WorkDepth.lean)
+such as a fixed stopping cost plus a product. If the work expression
+already exposes the two initialization instructions, the exact constructor
+can infer the body's allowance. Otherwise the paired step can include
+initialization in the final comparison. To keep a reducible large
+constant intact during introduction, apply `FunctionWorkDepth.of_entry`
+explicitly and introduce the arguments, heap and input. The [charged
+caller](ComplexityDocs/Verification/CurrentCalls.lean) illustrates a
+comparison with an existing budget plus symbolic slack.
+
 For several reads from one table, try `source_path +reads` with a
 `Buffer.Contents` fact or `source_path +reads using [seen.read]` with
 an indexed theorem. A known equation takes precedence. The operation

@@ -241,6 +241,7 @@ import Complexity.Computability.Ram.Compiler.Language.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthSteps
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
 import Complexity.Computability.Ram.Compiler.Language.UniformDepth
+import Complexity.Computability.Ram.Compiler.Language.EntryBound
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 import Complexity.Computability.Ram.Compiler.Language.BudgetConversion

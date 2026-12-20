@@ -424,6 +424,30 @@ private theorem scan (values : Array Nat) (key len : Nat) :
     simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
     ram_source_bounds +local
 
+/-!
+### Put initialization in the fixed charge
+
+For the same counter, reserve 29 instructions for stopping and two for
+initialization. Each matching cell adds the call overhead and 36 more
+instructions, as in `WorkDepth.core`. The work formula can end in a
+product. `ram_source_bounds_intro` leaves initialization for the work
+comparison in this case. The recursive hypothesis already includes
+initialization of the child. Only the matching branch needs it.
+-/
+
+private theorem scanByMatches (values : Array Nat) (key len : Nat) :
+    FunctionWorkDepth Trailing.program Trailing.countId (input values key len)
+      (fun _ _ => 31 + run values key len * (callCost Trailing.program Trailing.countId 0 + 36))
+      (fun _ _ => run values key len) := by
+  induction len using run.induct_unfolding values key <;>
+    ram_source_bounds_intro (xs target n) <;>
+    rintro heap ⟨rfl, rfl, seen, fits⟩
+  case case1 => ram_source_bounds
+  case case2 i guard ih | case3 i guard =>
+    have hi : i < values.size := fits
+    simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
+    ram_source_bounds +local
+
 end
 
 end ComplexityDocs.WorkDepth

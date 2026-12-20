@@ -168,3 +168,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 89. Compose represented tree changes and replay observations at their actual heaps](R89.md)
 * [Round 90. Follow conditional cell updates across aliased helper calls](R90.md)
 * [Round 91. Normalize work and depth before leaving a helper continuation](R91.md)
+* [Round 92. Accept algebraic function bounds with checked initialization](R92.md)

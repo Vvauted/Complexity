@@ -31,7 +31,7 @@ open Lean Elab Tactic
 before opening the usual curried arguments for a general predicate. -/
 elab "ram_source_calls_intro" : tactic => do
   if ← tryTactic (withoutRecover <| focus do
-      evalTactic (← `(tactic| apply FunctionWorkDepth.of_stmt))
+      WorkDepthTactic.enterFunction
       liftMetaTactic fun g => return [← Complexity.Language.SourceContract.enter g true]) then
     return
   evalTactic (← `(tactic|
