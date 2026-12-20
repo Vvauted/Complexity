@@ -132,13 +132,16 @@ theorem Rep.visit (r : Rep t K e p x l h) (sep : Separate t) (hp : 0 < p)
       have b' := b.frame (f := j) (by omega) (fun _ _ sub => fl (fun z => siblings hp z sub))
       obtain ⟨k', d', vr, hd', rb, fr⟩ := ih h (by omega) b' (by omega) ir small
       have la' := la.frame (f := k') (by omega) (fun _ _ sub => fr (siblings hp sub))
-      have keep : OutsideTree t e k' p := by
-        intro q a out old
-        exact fr (fun z => out (dr.trans z)) (fl (fun z => out (dl.trans z))
-          (or' (fun eq => out (eq.symm ▸ dr)) (ol (fun eq => out (eq.symm ▸ dl)) old)))
+      have preserve : ∀ ⦃q a⦄, ¬ Below (p+p) q → ¬ Below (p+p+1) q →
+          Row t e q a → Row t k' q a := by
+        intro q payload left right old
+        have neL : q ≠ p+p := fun eq => left (eq.symm ▸ Below.root)
+        have neR : q ≠ p+p+1 := fun eq => right (eq.symm ▸ Below.root)
+        exact fr right (fl left (or' neR (ol neL old)))
+      have keep : OutsideTree t e k' p := fun _ _ out =>
+        preserve (fun z => out (dl.trans z)) (fun z => out (dr.trans z))
       have old : Row t k' p (stats x l (h+1)) :=
-        fr (fun z => by have := z.le; omega) (fl (fun z => by have := z.le; omega)
-          (or' (by omega) (ol (by omega) row)))
+        preserve (fun z => by have := z.le; omega) (fun z => by have := z.le; omega) row
       obtain ⟨f, pull, rep, other⟩ := Rep.join old sep hp fit (k.cut u pos) la' rb
       refine ⟨f, max d d' + 1, ?_, by omega, rep, ?_⟩
       · have mid : middle l (l + 2^(h+1)) = l + 2^h := by

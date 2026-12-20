@@ -157,8 +157,7 @@ theorem prepared_old (xs : List Nat) (s d : Nat) (hb : b < 2) (hd : d < 2)
   rw [(paint_fixed _ _ _ hb).1, (paint_fixed _ _ _ hb).2,
     paint_arc _ _ _ _ hb hd (by simp [put]; omega)]
   unfold len link arc
-  rw [away (by omega), away (by omega), away (by omega)]
-  exact ⟨rfl,rfl,rfl⟩
+  simp (disch := omega) only [away, and_self]
 
 /-- The fresh state starts with two empty arcs, including after installs. -/
 theorem prepared_new (xs : List Nat) (d : Nat) (hd : d < 2)
@@ -193,13 +192,13 @@ theorem clone_lower (s d : Nat) (hd : d < 2) (hs : s ≤ f) (cap : 4*(f+2) ≤ t
   dsimp only
   refine ⟨?_,?_,?_⟩
   · unfold len
-    iterate 6 rw [away (by omega)]
+    simp (disch := omega) only [away]
   · unfold link
     rw [read_put (by simp [put]; omega), read_put (by simp [put]; omega)]
-    iterate 4 rw [away (by omega)]
+    simp (disch := omega) only [away]
     split_ifs <;> omega
   · unfold arc
-    iterate 6 rw [away (by omega)]
+    simp (disch := omega) only [away]
 
 /-- Clone row as read back after the two link mutations. -/
 theorem clone_top (d : Nat) (hd : d < 2) (old : q < f) (cap : 4*(f+2) ≤ t.size) :
@@ -210,16 +209,16 @@ theorem clone_top (d : Nat) (hd : d < 2) (old : q < f) (cap : 4*(f+2) ≤ t.size
   dsimp only
   refine ⟨?_,?_,?_⟩
   · unfold len
-    iterate 5 rw [away (by omega)]
+    simp (disch := omega) only [away]
     rw [read_put (by omega), if_pos rfl]
   · unfold link
-    iterate 4 rw [away (by omega)]
+    simp (disch := omega) only [away]
     rw [read_put (by simp [put]; omega), if_pos rfl]
   · unfold arc
     rcases (show d = 0 ∨ d = 1 by omega) with rfl | rfl
-    · iterate 3 rw [away (by omega)]
+    · simp (disch := omega) only [away]
       rw [read_put (by simp [put]; omega), if_pos rfl]
-    · iterate 2 rw [away (by omega)]
+    · simp (disch := omega) only [away]
       rw [read_put (by simp [put]; omega), if_pos (by omega)]
 
 /-- Exactly the split branch's six writes followed by the second scan. -/

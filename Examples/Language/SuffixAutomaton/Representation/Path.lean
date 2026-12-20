@@ -54,8 +54,8 @@ theorem Reads.advance {v : Nat} (h : Reads a t b (p :: ps)) (hb : b < 2)
   intro s hs
   have ne : p ≠ s := fun e => Nat.ne_of_lt (lt s hs) (congrArg (len a) e.symm)
   obtain ⟨l, d⟩ := h s (List.mem_cons_of_mem _ hs)
-  exact ⟨(away (by omega : 4*p+2+b ≠ 4*s+1)).trans l,
-    (away (by omega : 4*p+2+b ≠ 4*s+2+b)).trans d⟩
+  simp (disch := omega) only [link, arc, away]
+  exact ⟨l, d⟩
 
 /-- The clone's write to q's link is disjoint even if q was visited earlier.
 No claim is made about q's outgoing edges matching their initial values. -/
@@ -72,15 +72,8 @@ theorem Reads.split (h : Reads a t b (p :: ps)) (hb : b < 2)
       exact Nat.le_of_lt (lt _ hs)
   have ne : s ≠ q := fun e => Nat.ne_of_lt (Nat.lt_of_le_of_lt short long) (congrArg (len a) e)
   obtain ⟨l, d⟩ := h s hs
-  unfold clone link arc
-  dsimp only
-  constructor
-  · rw [away (by omega), away (by omega), away (by omega), away (by omega),
-        away (by omega), away (by omega)]
-    exact l
-  · rw [away (by omega), away (by omega), away (by omega), away (by omega),
-        away (by omega), away (by omega)]
-    exact d
+  simp (disch := omega) only [clone, link, arc, away]
+  exact ⟨l, d⟩
 
 /-- Before splitting, lengths of all old states remain readable, even
 when the destination is among the already visited rows. -/

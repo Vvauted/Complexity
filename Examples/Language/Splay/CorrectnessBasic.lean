@@ -7,7 +7,7 @@ import Complexity.Language.Eval.Replay
 import Examples.Language.Splay.RotationTree
 import Examples.Language.Splay.Search
 import Examples.Language.Splay.Trace
-import Complexity.Language.Heap.Tree.Update
+import Complexity.Language.Heap.Tree.Change
 
 /-!
 # Mathematical postconditions for the actual splay access
@@ -40,6 +40,16 @@ namespace AccessResult
 
 variable {key : Nat → Nat} {keys left right : Buffer .nat} {query : Nat}
 variable {heap : Heap} {tree : Tree Nat}
+
+/-- Keep the actual call and full search trace alongside the subtree change. -/
+theorem effect (access : AccessResult key keys left right query tree heap) :
+    ∃ final finish,
+      Implementation.splay keys left right (root tree) query heap =
+        Part.some (.ok (root final), finish) ∧
+      SplayTrace (searchFocus key query tree) tree final (searchDepth key query tree) ∧
+      Change key keys left right heap tree finish final := by
+  obtain ⟨final, finish, run, rep, trace, frame⟩ := access
+  exact ⟨final, finish, run, trace, rep, trace.inorder_eq, frame⟩
 
 /-- A terminal access keeps both its mathematical tree and its actual heap. -/
 theorem of_unchanged (represented : Rep key keys left right heap tree)

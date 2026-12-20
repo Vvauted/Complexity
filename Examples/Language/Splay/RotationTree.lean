@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Splay.Rotation
-import Complexity.Language.Heap.Tree.Update
+import Complexity.Language.Heap.Tree.Change
 import Mathlib.Data.List.Nodup
 
 /-!
@@ -27,7 +27,7 @@ open BufferTree
 /-- A real right rotation has the ordinary tree-rotation result and changes
 only links of the original tree. Read success from the representation supplies
 every write's index and view-validity condition. -/
-theorem rotateRight_rep (key : Nat → Nat) (keys left right : Buffer .nat)
+theorem rotateRight_change (key : Nat → Nat) (keys left right : Buffer .nat)
     (x y : Nat) (a b c : Tree Nat) {heap : Heap}
     (represented : Rep key keys left right heap (.node y (.node x a b) c))
     (unique : (Tree.node y (.node x a b) c).inorder.Nodup)
@@ -35,8 +35,8 @@ theorem rotateRight_rep (key : Nat → Nat) (keys left right : Buffer .nat)
     (leftRight : left.Disjoint right) :
     ∃ finish,
       Implementation.rotateRight left right y heap = Part.some (.ok x, finish) ∧
-      Rep key keys left right finish ((Tree.node y (.node x a b) c).rotateRight) ∧
-      Heap.PreservesOutside (linkCells left right (.node y (.node x a b) c)) heap finish := by
+      Change key keys left right heap (.node y (.node x a b) c) finish
+        ((Tree.node y (.node x a b) c).rotateRight) := by
   have original := represented
   have yAbsent := Tree.root_not_mem_inorder_children unique
   have rotatedUnique : (Tree.node x a (.node y b c)).inorder.Nodup := by
@@ -57,14 +57,29 @@ theorem rotateRight_rep (key : Nat → Nat) (keys left right : Buffer .nat)
             retainedLeft.write_right_exists newRight xAbsent.1 xAbsent.2
               keysRight.symm leftRight.symm
           refine ⟨finish, rotateRight_eval_of_accesses left right y x (root b)
-            yLeft xRight writeLeft writeRight, rotated, ?_⟩
+            yLeft xRight writeLeft writeRight, ⟨rotated, Tree.inorder_rotateRight _, ?_⟩⟩
           exact (Heap.PreservesOutside.write writeLeft
             (left_mem_linkCells (by simp))).trans
               (Heap.PreservesOutside.write writeRight (right_mem_linkCells (by simp)))
 
+/-- Project the represented tree and original cell frame of a right rotation. -/
+theorem rotateRight_rep (key : Nat → Nat) (keys left right : Buffer .nat)
+    (x y : Nat) (a b c : Tree Nat) {heap : Heap}
+    (represented : Rep key keys left right heap (.node y (.node x a b) c))
+    (unique : (Tree.node y (.node x a b) c).inorder.Nodup)
+    (keysLeft : keys.Disjoint left) (keysRight : keys.Disjoint right)
+    (leftRight : left.Disjoint right) :
+    ∃ finish,
+      Implementation.rotateRight left right y heap = Part.some (.ok x, finish) ∧
+      Rep key keys left right finish ((Tree.node y (.node x a b) c).rotateRight) ∧
+      Heap.PreservesOutside (linkCells left right (.node y (.node x a b) c)) heap finish := by
+  obtain ⟨finish, run, changed⟩ :=
+    rotateRight_change key keys left right x y a b c represented unique keysLeft keysRight leftRight
+  exact ⟨finish, run, changed.represented, changed.frame⟩
+
 /-- The symmetric real left rotation retains its mathematical tree result and
 the same precise outside-tree frame, including same-object disjoint columns. -/
-theorem rotateLeft_rep (key : Nat → Nat) (keys left right : Buffer .nat)
+theorem rotateLeft_change (key : Nat → Nat) (keys left right : Buffer .nat)
     (x y : Nat) (a b c : Tree Nat) {heap : Heap}
     (represented : Rep key keys left right heap (.node x a (.node y b c)))
     (unique : (Tree.node x a (.node y b c)).inorder.Nodup)
@@ -72,8 +87,8 @@ theorem rotateLeft_rep (key : Nat → Nat) (keys left right : Buffer .nat)
     (leftRight : left.Disjoint right) :
     ∃ finish,
       Implementation.rotateLeft left right x heap = Part.some (.ok y, finish) ∧
-      Rep key keys left right finish ((Tree.node x a (.node y b c)).rotateLeft) ∧
-      Heap.PreservesOutside (linkCells left right (.node x a (.node y b c))) heap finish := by
+      Change key keys left right heap (.node x a (.node y b c)) finish
+        ((Tree.node x a (.node y b c)).rotateLeft) := by
   have original := represented
   have xAbsent := Tree.root_not_mem_inorder_children unique
   have rotatedUnique : (Tree.node y (.node x a b) c).inorder.Nodup := by
@@ -95,9 +110,24 @@ theorem rotateLeft_rep (key : Nat → Nat) (keys left right : Buffer .nat)
             retainedRight.write_left_exists newLeft yAbsent.1 yAbsent.2
               keysLeft.symm leftRight
           refine ⟨finish, rotateLeft_eval_of_accesses left right x y (root b)
-            xRight yLeft writeRight writeLeft, rotated, ?_⟩
+            xRight yLeft writeRight writeLeft, ⟨rotated, Tree.inorder_rotateLeft _, ?_⟩⟩
           exact (Heap.PreservesOutside.write writeRight
             (right_mem_linkCells (by simp))).trans
               (Heap.PreservesOutside.write writeLeft (left_mem_linkCells (by simp)))
+
+/-- Project the represented tree and original cell frame of a left rotation. -/
+theorem rotateLeft_rep (key : Nat → Nat) (keys left right : Buffer .nat)
+    (x y : Nat) (a b c : Tree Nat) {heap : Heap}
+    (represented : Rep key keys left right heap (.node x a (.node y b c)))
+    (unique : (Tree.node x a (.node y b c)).inorder.Nodup)
+    (keysLeft : keys.Disjoint left) (keysRight : keys.Disjoint right)
+    (leftRight : left.Disjoint right) :
+    ∃ finish,
+      Implementation.rotateLeft left right x heap = Part.some (.ok y, finish) ∧
+      Rep key keys left right finish ((Tree.node x a (.node y b c)).rotateLeft) ∧
+      Heap.PreservesOutside (linkCells left right (.node x a (.node y b c))) heap finish := by
+  obtain ⟨finish, run, changed⟩ :=
+    rotateLeft_change key keys left right x y a b c represented unique keysLeft keysRight leftRight
+  exact ⟨finish, run, changed.represented, changed.frame⟩
 
 end Complexity.Language.Examples.Splay

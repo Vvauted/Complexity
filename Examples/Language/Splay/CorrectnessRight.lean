@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Complexity.Language.Eval.Replay
 import Complexity.Language.Heap.Tree.Change
+import Complexity.Language.Tactic.ObservationRules
 import Examples.Language.Splay.CorrectnessBasic
 import Examples.Language.Splay.RotationTree
 
@@ -36,31 +37,25 @@ theorem zig_zig_right (key : Nat → Nat) (keys left right : Buffer .nat)
     (childLt : key y < query)
     (recursive : AccessResult key keys left right query inner heap) :
     AccessResult key keys left right query (.node z a (.node y b inner)) heap := by
-  obtain ⟨next, afterRecursive, recEval, nextRep, recTrace, recFrame⟩ := recursive
-  have changed : Change key keys left right heap inner afterRecursive next :=
-    ⟨nextRep, recTrace.inorder_eq, recFrame⟩
+  obtain ⟨next, afterRecursive, recEval, recTrace, changed⟩ := recursive.effect
   have childUnique := Tree.nodup_inorder_right unique
-  obtain ⟨zNonzero, zKey, zLeft, zRight, aRep, oldChild⟩ := Rep.node_iff.mp represented
-  obtain ⟨yNonzero, yKey, yLeft, yRight, bRep, innerRep⟩ := Rep.node_iff.mp oldChild
+  obtain ⟨_, _, _, _, _, oldChild⟩ := Rep.node_iff.mp represented
   obtain ⟨afterUpdate, update, child⟩ :=
     changed.replace_right oldChild childUnique keysLeft keysRight leftRight
   have rebuilt := child.rebuild_right represented unique keysLeft keysRight leftRight rfl
-  obtain ⟨afterFirst, firstRotation, firstRep, firstFrame⟩ :=
-    rotateLeft_rep key keys left right z y a b next rebuilt.represented
+  obtain ⟨afterFirst, firstRotation, firstStep⟩ :=
+    rotateLeft_change key keys left right z y a b next rebuilt.represented
       (rebuilt.nodup unique) keysLeft keysRight leftRight
-  have first := rebuilt.trans ⟨firstRep, Tree.inorder_rotateLeft _, firstFrame⟩
-  simp only [Tree.rotateLeft_node] at firstRep
+  have first := rebuilt.trans firstStep
   have search := search_right_right key query z y a b inner rootLt childLt
   cases next with
   | nil =>
     have empty : inner = .nil := recTrace.eq_nil_iff.mp rfl
     subst inner
-    have readRemaining : afterFirst.read right y = .ok 0 := by
-      cases firstRep with
-      | node _ _ _ readRight _ _ => exact readRight
-    refine ⟨.node y (.node z a b) .nil, afterFirst, ?_, firstRep, ?_,
+    refine ⟨.node y (.node z a b) .nil, afterFirst, ?_, first.represented, ?_,
       first.frame⟩
-    · source_replay Implementation.splay_eq
+    · expose_observations [represented, first] simp [Tree.rotateLeft_node, Rep.node_iff]
+      source_replay Implementation.splay_eq
     · rw [search.focus, search.depth, if_pos rfl, if_pos rfl, searchDepth_nil]
       exact .zigRight y z a b .nil
   | node x c d =>
@@ -68,17 +63,14 @@ theorem zig_zig_right (key : Nat → Nat) (keys left right : Buffer .nat)
       intro empty
       have impossible := recTrace.eq_nil_iff.mpr empty
       cases impossible
-    have readRemaining : afterFirst.read right y = .ok x := by
-      cases firstRep with
-      | node _ _ _ readRight _ _ => exact readRight
-    have xNonzero : x ≠ 0 := nextRep.node_ne_zero (by simp)
-    obtain ⟨finish, secondRotation, finalRep, finalFrame⟩ :=
-      rotateLeft_rep key keys left right y x (.node z a b) c d firstRep
-        (first.preserve List.Nodup unique) keysLeft keysRight leftRight
-    have result := first.trans ⟨finalRep, Tree.inorder_rotateLeft _, finalFrame⟩
-    refine ⟨.node x (.node y (.node z a b) c) d, finish, ?_, finalRep, ?_,
+    obtain ⟨finish, secondRotation, last⟩ :=
+      rotateLeft_change key keys left right y x (.node z a b) c d first.represented
+        (Change.nodup first unique) keysLeft keysRight leftRight
+    have result := first.trans last
+    refine ⟨.node x (.node y (.node z a b) c) d, finish, ?_, result.represented, ?_,
       result.frame⟩
-    · source_replay Implementation.splay_eq
+    · expose_observations [represented, first] simp [Tree.rotateLeft_node, Rep.node_iff]
+      source_replay Implementation.splay_eq
     · rw [search.focus, search.depth, if_neg innerNonempty, if_neg innerNonempty]
       exact .zigZigRight recTrace
 
@@ -93,12 +85,9 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
     (queryLtChild : query < key y)
     (recursive : AccessResult key keys left right query inner heap) :
     AccessResult key keys left right query (.node z a (.node y inner d)) heap := by
-  obtain ⟨next, afterRecursive, recEval, nextRep, recTrace, recFrame⟩ := recursive
-  have changed : Change key keys left right heap inner afterRecursive next :=
-    ⟨nextRep, recTrace.inorder_eq, recFrame⟩
+  obtain ⟨next, afterRecursive, recEval, recTrace, changed⟩ := recursive.effect
   have childUnique := Tree.nodup_inorder_right unique
-  obtain ⟨zNonzero, zKey, zLeft, zRight, aRep, oldChild⟩ := Rep.node_iff.mp represented
-  obtain ⟨yNonzero, yKey, yLeft, yRight, innerRep, dRep⟩ := Rep.node_iff.mp oldChild
+  obtain ⟨_, _, _, _, _, oldChild⟩ := Rep.node_iff.mp represented
   obtain ⟨afterUpdate, update, child⟩ :=
     changed.replace_left oldChild childUnique keysLeft keysRight leftRight
   have search := search_right_left key query z y a inner d rootLt queryLtChild
@@ -107,12 +96,13 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
     have empty : inner = .nil := recTrace.eq_nil_iff.mp rfl
     subst inner
     have rebuilt := child.rebuild_right represented unique keysLeft keysRight leftRight rfl
-    obtain ⟨finish, rotated, finalRep, rotationFrame⟩ :=
-      rotateLeft_rep key keys left right z y a .nil d rebuilt.represented unique
+    obtain ⟨finish, rotated, last⟩ :=
+      rotateLeft_change key keys left right z y a .nil d rebuilt.represented unique
         keysLeft keysRight leftRight
-    refine ⟨.node y (.node z a .nil) d, finish, ?_, finalRep, ?_,
-      rebuilt.frame.trans rotationFrame⟩
-    · source_replay Implementation.splay_eq
+    refine ⟨.node y (.node z a .nil) d, finish, ?_, last.represented, ?_,
+      (rebuilt.trans last).frame⟩
+    · expose_observations [represented, changed] simp [Rep.node_iff]
+      source_replay Implementation.splay_eq
     · rw [search.focus, search.depth, if_pos rfl, if_pos rfl, searchDepth_nil]
       exact .zigRight y z a .nil d
   | node x b c =>
@@ -120,20 +110,20 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
       intro empty
       have impossible := recTrace.eq_nil_iff.mpr empty
       cases impossible
-    have xNonzero : x ≠ 0 := nextRep.node_ne_zero (by simp)
-    obtain ⟨afterChild, childRotation, rotatedChild, rotationFrame⟩ :=
-      rotateRight_rep key keys left right x y b c d child.represented
+    obtain ⟨afterChild, childRotation, rotation⟩ :=
+      rotateRight_change key keys left right x y b c d child.represented
         (child.nodup childUnique) keysLeft keysRight leftRight
-    have rotated := child.trans ⟨rotatedChild, Tree.inorder_rotateRight _, rotationFrame⟩
+    have rotated := child.trans rotation
     obtain ⟨afterRootUpdate, rootUpdate, rebuilt⟩ :=
       Change.replace_right rotated represented unique keysLeft keysRight leftRight
-    obtain ⟨finish, rootRotation, finalRep, rotationFrame⟩ :=
-      rotateLeft_rep key keys left right z x a b (.node y c d) rebuilt.represented
+    obtain ⟨finish, rootRotation, last⟩ :=
+      rotateLeft_change key keys left right z x a b (.node y c d) rebuilt.represented
         (rebuilt.nodup unique) keysLeft keysRight leftRight
-    have result := rebuilt.trans ⟨finalRep, Tree.inorder_rotateLeft _, rotationFrame⟩
-    refine ⟨.node x (.node z a b) (.node y c d), finish, ?_, finalRep, ?_,
+    have result := rebuilt.trans last
+    refine ⟨.node x (.node z a b) (.node y c d), finish, ?_, result.represented, ?_,
       result.frame⟩
-    · source_replay Implementation.splay_eq
+    · expose_observations [represented, changed] simp [Rep.node_iff]
+      source_replay Implementation.splay_eq
     · rw [search.focus, search.depth, if_neg innerNonempty, if_neg innerNonempty]
       exact .zigZagRight recTrace
 

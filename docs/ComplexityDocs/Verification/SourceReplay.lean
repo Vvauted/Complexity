@@ -21,6 +21,24 @@ use local observations. Here `using [reads, update.eval]` exposes the two
 proof fields of a conjunction and supplies the helper's result at the
 current heap. The rule `route_eval` connects the dispatch call to `action`.
 The local equality `cut` then selects the update branch.
+
+## Reads after a recursive call
+
+In a [double rotation](##Examples.Language.Splay.CorrectnessRight)
+the first rotation returns a new representation. The next branch
+reads a link on that new heap. The entry representation still
+justifies the earlier tests. Use both at the point of replay.
+
+```lean
+expose_observations [represented, first] simp [Tree.rotateLeft_node, Rep.node_iff]
+source_replay Implementation.splay_eq
+```
+
+Here `first` is the composed change through the first rotation.
+`Rep.node_iff` exposes successful reads at the heap of each
+representation. Omitting the post-rotation observation leaves the
+last read unresolved. The author still chooses the rotations and
+justifies the ordering, root changes and physical separation.
 -/
 
 namespace ComplexityDocs.Verification.SourceReplay
