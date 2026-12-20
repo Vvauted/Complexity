@@ -94,6 +94,16 @@ function, the tactic checks the arguments and heap against their domains.
 It asks for an explicit choice if more than one applies. The
 [tree descent](../Examples/Language/SplayWorkDepth.lean) uses one list
 of fixed helpers across all nonempty branches.
+
+In the [range update](../Examples/Language/SegmentBeats/Machine/VisitBudget.lean)
+two calls have the same index but different child proofs, arguments
+and heaps. The split combines the selector, both pushes, both visits
+and the join. `ram_bound` matches a projected price to a definitionally
+equal operand of another charge at the same callee. The
+[bisection](../Examples/Language/PeakBudget.lean) instead uses two
+different child sizes and an explicit recurrence for each of work and
+depth. Neither proof supplies launch readiness.
+
 Use `budget.named work depth` when a client names both inferred
 charges. The names must agree with the certificate. To expose a
 fixed allowance once before induction, use

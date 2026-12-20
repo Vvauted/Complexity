@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Computability.Ram.Compiler.Language.BudgetConversion
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 
 /-!
@@ -141,6 +142,13 @@ private def scaleProgress : TacticM Unit := liftMetaTactic fun g => g.withContex
   if goal == g then failure
   return [goal]
 
+/-- Keep the supplied inequalities in their own notation when possible. -/
+private def solveComparison : TacticM Unit := do
+  callEquations
+  unless ← tryTactic (evalTactic (← `(tactic| omega))) do
+    scaleProgress
+    evalTactic (← `(tactic| omega))
+
 /-- An unsuccessful optional pass must leave the exact mathematical goal
 visible, including unresolved bounds in the original comparison. -/
 def close (hints : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
@@ -152,18 +160,25 @@ def close (hints : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| fo
   for hint in hints do
     rules := rules.push (← `(Lean.Parser.Tactic.simpLemma| $hint:term))
   widths
-  evalTactic (← `(tactic|
+  let simplify ← `(tactic|
     simp (config := { failIfUnchanged := false }) only
       [primCodeSize, readCodeSize, readNodeCodeSize, consNodeCodeSize, writeCodeSize,
        sliceCodeSize, fieldCount, Complexity.Language.Env.head_cons,
        Complexity.Language.Env.tail_cons, Complexity.Language.Env.cons_here,
        Complexity.Language.Env.cons_there, Option.some.injEq, if_pos, if_neg,
-       ite_true, ite_false, $rules,*]))
+       ite_true, ite_false, $rules,*])
+  evalTactic simplify
   unless (← getUnsolvedGoals).isEmpty do
-    callEquations
-    unless ← tryTactic (evalTactic (← `(tactic| omega))) do
-      scaleProgress
-      evalTactic (← `(tactic| omega))
+    unless ← tryTactic solveComparison do
+      liftMetaTactic fun g => g.withContext do
+        let type ← instantiateMVars (← g.getType)
+        let changed ← convertBudgets type
+        if changed == type then failure
+        return [← g.replaceTargetDefEq changed]
+      -- A newly visible field can itself use one of the caller's
+      -- named coefficients. Keep both sides in the same notation.
+      evalTactic simplify
+      unless (← getUnsolvedGoals).isEmpty do solveComparison
   unless (← getUnsolvedGoals).isEmpty do failure
 
 private def step (certs hints : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do

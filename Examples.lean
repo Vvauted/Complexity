@@ -65,6 +65,7 @@ import Examples.Language.OfferSeries
 import Examples.Language.Payload
 import Examples.Language.Peak
 import Examples.Language.PeakCompiled
+import Examples.Language.PeakBudget
 import Examples.Language.PeakProgram
 import Examples.Language.PeakResources
 import Examples.Language.PhysicalFrames
@@ -88,6 +89,7 @@ import Examples.Language.SessionResources
 import Examples.Language.SegmentBeats.Initial
 import Examples.Language.SegmentBeats.Machine.Checks
 import Examples.Language.SegmentBeats.Machine.CutBudget
+import Examples.Language.SegmentBeats.Machine.VisitBudget
 import Examples.Language.SegmentBeats.Math.Checks
 import Examples.Language.SegmentBeats.Representation.Checks
 import Examples.Language.SegmentBeats.Sequence

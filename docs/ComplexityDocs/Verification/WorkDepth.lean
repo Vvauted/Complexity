@@ -37,6 +37,21 @@ input, the first call still requires `n < 100`.
 To close one natural number inequality (`≤`), use `ram_bound` or `ram_bound [twoDigits]`.
 If the comparison remains open, this tactic fails.
 
+### Reuse the price of an inferred helper
+
+A paired certificate can expose a helper price as `budget.price.val`
+while a recurrence names the body cost plus initialization. If both
+charges occur for the same helper in the comparison, `ram_bound` can
+match the complete operands by definitional equality. It can also
+recognize a helper with zero internal nesting and expose the work
+and depth of a locally constructed `FunctionBudgetOn`.
+
+Supply the definitions of the recurrence as simplification hints.
+For a different price requiring a mathematical identity, use
+`budget.named` with your proof. For a larger allowance, prove the
+inequality separately. The recurrence and the progress argument
+remain the author's responsibility.
+
 ### Choose a contract at each call
 
 Import `Complexity.Computability.Ram.Compiler.Language.LocalBounds` and use
