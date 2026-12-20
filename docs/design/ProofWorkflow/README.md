@@ -140,3 +140,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 62. Measure reads and writes through actual intermediate heaps](R62.md)
 * [Round 63. Share one mathematical observation across measured and source calls](R63.md)
 * [Round 64. Select local work and depth contracts at the reached call](R64.md)
+* [Round 65. Project uniform helper budgets to paired caller bounds](R65.md)

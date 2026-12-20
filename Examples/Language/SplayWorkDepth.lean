@@ -22,16 +22,6 @@ namespace Complexity.Language.Examples.Splay
 
 open Ram.LanguageCompiler
 
-private theorem rightPair :
-    FunctionWorkDepth Implementation.program Implementation.rotateRightId
-      (fun _ _ => True) (fun _ _ => rotationBodyBound) (fun _ _ => 0) :=
-  ⟨rotateRight_costBound, rotateRight_depthBound⟩
-
-private theorem leftPair :
-    FunctionWorkDepth Implementation.program Implementation.rotateLeftId
-      (fun _ _ => True) (fun _ _ => rotationBodyBound) (fun _ _ => 0) :=
-  ⟨rotateLeft_costBound, rotateLeft_depthBound⟩
-
 set_option maxRecDepth 2048 in
 private theorem layerRoom :
     2 + callCost Implementation.program Implementation.splayId 0 +
@@ -48,6 +38,11 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     FunctionWorkDepth Implementation.program Implementation.splayId
       (splayCostPre key query tree)
       (fun _ _ => splayLayerBound * (searchDepth key query tree + 1) + 2) (fun _ _ => splayDepthBound tree) := by
+  -- Present the inferred charges to arithmetic in the form used by the layer bound.
+  have rightPrice : rotateRightBudget.price.val = rotationBodyBound := rfl
+  have leftPrice : rotateLeftBudget.price.val = rotationBodyBound := rfl
+  have rightDepth : rotateRightBudget.nesting.val = 0 := rfl
+  have leftDepth : rotateLeftBudget.nesting.val = 0 := rfl
   have available := layerRoom
   have rightRotation := Nat.le_max_left
     (callCost Implementation.program Implementation.rotateRightId rotationBodyBound)
@@ -87,7 +82,8 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
       Env.head_cons, Env.tail_cons, BufferTree.Rep.node_iff,
       BufferTree.root.eq_1, BufferTree.root.eq_2]
     subst currentRoot currentQuery
-    ram_source_bounds +local using [rightPair, leftPair] simp [splayDepthBound, Tree.height]
+    ram_source_bounds +local using [rotateRightBudget.property, rotateLeftBudget.property]
+      simp [splayDepthBound, Tree.height, rightPrice, leftPrice, rightDepth, leftDepth]
 
 /-- Recover the instruction work bound from the shared descent. -/
 theorem splay_costBound_of_workDepth (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :

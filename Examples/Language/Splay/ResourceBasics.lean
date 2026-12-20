@@ -8,7 +8,7 @@ import Examples.Language.Splay.Search
 import Complexity.Language.Heap.Tree
 import Complexity.Computability.Ram.Compiler.Language.CostBound
 import Complexity.Computability.Ram.Compiler.Language.Tactic
-import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
+import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
 
 /-!
 # Resource bounds for splay rotations and empty trees
@@ -23,6 +23,14 @@ namespace Complexity.Language.Examples.Splay
 
 open Ram.LanguageCompiler
 
+/-- Inferred body price and internal nesting for the right rotation. -/
+def rotateRightBudget : FunctionBudget Implementation.program Implementation.rotateRightId :=
+  function_budget% Implementation.program Implementation.rotateRightId
+
+/-- Inferred body price and internal nesting for the left rotation. -/
+def rotateLeftBudget : FunctionBudget Implementation.program Implementation.rotateLeftId :=
+  function_budget% Implementation.program Implementation.rotateLeftId
+
 /-- The complete rotation body bound, from two compiled reads, two compiled
 writes, two sequence dispatches, a scalar return and flag initialization. -/
 def rotationBodyBound : Nat := 2 * readCodeSize + 2 * writeCodeSize + 10
@@ -31,17 +39,15 @@ def rotationBodyBound : Nat := 2 * readCodeSize + 2 * writeCodeSize + 10
 every successful represented invocation; no content-dependent bound is needed. -/
 theorem rotateRight_costBound :
     FunctionCostBound Implementation.program Implementation.rotateRightId
-      (fun _ _ => True) (fun _ _ => rotationBodyBound) := by
-  ram_source_cost (left right root)
-  all_goals norm_num [rotationBodyBound, readCodeSize, writeCodeSize]
+      (fun _ _ => True) (fun _ _ => rotationBodyBound) :=
+  rotateRightBudget.price.property
 
 /-- The independently lowered left rotation has the same body bound. Its
 behavioral symmetry is not used as a substitute for instruction accounting. -/
 theorem rotateLeft_costBound :
     FunctionCostBound Implementation.program Implementation.rotateLeftId
-      (fun _ _ => True) (fun _ _ => rotationBodyBound) := by
-  ram_source_cost (left right root)
-  all_goals norm_num [rotationBodyBound, readCodeSize, writeCodeSize]
+      (fun _ _ => True) (fun _ _ => rotationBodyBound) :=
+  rotateLeftBudget.price.property
 
 /-- Either rotation call pays its actual generated argument/frame/return work
 in addition to the verified body bound. -/
@@ -88,13 +94,13 @@ not increase call depth. -/
 theorem rotateRight_depthBound :
     FunctionDepthBound Implementation.program Implementation.rotateRightId
       (fun _ _ => True) (fun _ _ => 0) :=
-  (function_depth% Implementation.program Implementation.rotateRightId).property
+  rotateRightBudget.nesting.property
 
 /-- The other helper likewise needs no nested call frame. -/
 theorem rotateLeft_depthBound :
     FunctionDepthBound Implementation.program Implementation.rotateLeftId
       (fun _ _ => True) (fun _ _ => 0) :=
-  (function_depth% Implementation.program Implementation.rotateLeftId).property
+  rotateLeftBudget.nesting.property
 
 /-- An empty input returns without making a call. -/
 theorem splay_nil_depthBound (key : Nat → Nat) (query : Nat) :

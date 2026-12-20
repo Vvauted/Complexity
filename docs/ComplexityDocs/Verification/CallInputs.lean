@@ -113,16 +113,13 @@ when the pairs come from a common imported table.
 [Clipping](##Examples.Language.ClipProgram) calls the same selector twice.
 For an ordered interval, raising the input to its lower endpoint `lo`
 and then capping it at the upper endpoint preserves the lower bound.
-We reuse the selector's uniform resource proofs and specialize its
-source contract to each role.
+Use `choiceBudget.property` for both calls. It pairs the selector's
+body price, including initialization, with its internal call depth.
+The selector may call a helper. Its source contract still needs to
+describe the result required at each call site.
 -/
 
 open Complexity.Language.Examples.Choice
-
-private theorem selector : FunctionWorkDepth Ops.program Ops.chooseId
-    (fun _ _ => True) (fun _ _ => choiceBudget.price.val)
-    (fun _ _ => choiceBudget.nesting.val) :=
-  ⟨choiceBudget.price.property, choiceBudget.nesting.property⟩
 
 private theorem raiseLower : Ops.choose_contract (fun high _ _ _ => high = true)
     (fun _ x _ _ v _ => x ≤ v) := by
@@ -154,7 +151,8 @@ The caller still needs separate proofs of totality and realizability.
 private def clip (lo : Nat) :=
   function_budget% Bounds.program Bounds.clipId on
     (Bounds.clip_onArgs (fun low _ high _ => low = lo ∧ lo ≤ high))
-    using [(selector, raiseLower), (selector, cap lo)] via Bounds.imports.Ops.embedding
+    using [(choiceBudget.property, raiseLower), (choiceBudget.property, cap lo)]
+    via Bounds.imports.Ops.embedding
 
 example (lo : Nat) : FunctionWorkDepth Bounds.program Bounds.clipId
     (Bounds.clip_onArgs (fun low _ high _ => low = lo ∧ lo ≤ high))
@@ -173,22 +171,40 @@ example (lo : Nat) : (clip lo).work = uniform.price.val := rfl
 example (lo : Nat) : (clip lo).depth = 2 := rfl
 
 /-!
-Removing the endpoint order leaves the second input unproved. The
-selector itself still terminates on reversed intervals. Supplying only
-its model equation for the first call also leaves the lower bound to
-prove. Use `ram_source_calls` interactively to inspect open premises.
+The inner helper's budget cannot pay for the selector. The selector's
+paired proof also cannot be reused with its initialization removed.
 -/
 
 variable (lo : Nat)
 
 #guard_msgs (drop info) in
 #check_failure function_budget% Bounds.program Bounds.clipId on
+  (Bounds.clip_onArgs (fun low _ high _ => low = lo ∧ lo ≤ high))
+  using [(helperBudget.property, raiseLower), (choiceBudget.property, cap lo)]
+  via Bounds.imports.Ops.embedding
+
+#guard_msgs (drop info) in
+#check_failure (show FunctionWorkDepth Ops.program Ops.chooseId (fun _ _ => True)
+  (fun _ _ => choiceBudget.price.val - 2) (fun _ _ => choiceBudget.nesting.val)
+  from choiceBudget.property)
+
+/-!
+Removing the endpoint order leaves the second input unproved. The
+selector itself still terminates on reversed intervals. Supplying only
+its model equation for the first call also leaves the lower bound to
+prove. Use `ram_source_calls` interactively to inspect open premises.
+-/
+
+#guard_msgs (drop info) in
+#check_failure function_budget% Bounds.program Bounds.clipId on
   (Bounds.clip_onArgs (fun low _ _ _ => low = lo))
-  using [(selector, raiseLower), (selector, cap lo)] via Bounds.imports.Ops.embedding
+  using [(choiceBudget.property, raiseLower), (choiceBudget.property, cap lo)]
+  via Bounds.imports.Ops.embedding
 
 #guard_msgs (drop info) in
 #check_failure function_budget% Bounds.program Bounds.clipId on
   (Bounds.clip_onArgs (fun low _ high _ => low = lo ∧ lo ≤ high))
-  using [(selector, Ops.choose_total), (selector, cap lo)] via Bounds.imports.Ops.embedding
+  using [(choiceBudget.property, Ops.choose_total), (choiceBudget.property, cap lo)]
+  via Bounds.imports.Ops.embedding
 
 end ComplexityDocs.Verification.CallInputs

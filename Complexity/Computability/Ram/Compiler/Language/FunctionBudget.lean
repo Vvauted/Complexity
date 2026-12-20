@@ -7,6 +7,7 @@ import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
 import Complexity.Computability.Ram.Compiler.Language.FunctionPrice
 import Complexity.Computability.Ram.Compiler.Language.Realization.Launch
 import Complexity.Computability.Ram.Compiler.Language.Realization.ReachableTactic
+import Complexity.Computability.Ram.Compiler.Language.WorkDepth
 
 /-!
 # Uniform instruction and nesting bounds for a source function
@@ -52,6 +53,13 @@ namespace FunctionBudget
 
 variable {signatures : List Signature} {program : Complexity.Language.Program signatures}
   {fn : Fin signatures.length}
+
+/-- Use a uniform budget as a paired callee bound on all inputs.
+Work includes initialization and depth excludes the outer frame. -/
+theorem property (budget : FunctionBudget program fn) :
+    FunctionWorkDepth program fn (fun _ _ => True)
+      (fun _ _ => budget.price.val) (fun _ _ => budget.nesting.val) :=
+  ⟨budget.price.property, budget.nesting.property⟩
 
 /-- The full charge at the public entry, including the outer invocation and halt. -/
 def steps (budget : FunctionBudget program fn) : Nat :=
