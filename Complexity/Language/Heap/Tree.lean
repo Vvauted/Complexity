@@ -27,12 +27,16 @@ namespace Complexity.Language.BufferTree
   | .nil => 0
   | .node id _ _ => id
 
+/-- The link cells for a list of node identifiers, in both columns. -/
+def linksFor (left right : Buffer .nat) (ids : List Nat) : Set (Nat × Nat) :=
+  {location | ∃ id ∈ ids,
+    location = (left.object, left.offset + id) ∨
+      location = (right.object, right.offset + id)}
+
 /-- Child-field cells belonging to this tree. Keys and unrelated node slots are
 outside the permitted update footprint. -/
 def linkCells (left right : Buffer .nat) (tree : Tree Nat) : Set (Nat × Nat) :=
-  {location | ∃ id ∈ tree.inorder,
-    location = (left.object, left.offset + id) ∨
-      location = (right.object, right.offset + id)}
+  linksFor left right tree.inorder
 
 /-- A left child field belongs to the footprint of its represented node. -/
 theorem left_mem_linkCells {left right : Buffer .nat} {tree : Tree Nat}

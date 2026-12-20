@@ -590,6 +590,7 @@ import Complexity.Language.Heap
 import Complexity.Language.Heap.Allocation
 import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.Frame
+import Complexity.Language.Heap.Change
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Heap.ReadPredicate
 import Complexity.Language.Heap.CellObservation
@@ -608,6 +609,7 @@ import Complexity.Language.Tactic.Observations
 import Complexity.Language.Heap.Tactic
 import Complexity.Language.Heap.Tree
 import Complexity.Language.Heap.Tree.Update
+import Complexity.Language.Heap.Tree.Change
 import Complexity.Language.Linking.Basic
 import Complexity.Language.Linking.Eval
 import Complexity.Language.Linking.Extension

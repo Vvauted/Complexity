@@ -31,6 +31,7 @@ import ComplexityDocs.Verification.ReservedBases
 import ComplexityDocs.Verification.BudgetMeasurement
 import ComplexityDocs.Verification.ProgramBudget
 import ComplexityDocs.Verification.FrameAutomation
+import ComplexityDocs.Verification.HeapChange
 import ComplexityDocs.Verification.PointReads
 import ComplexityDocs.Verification.PathReady
 import ComplexityDocs.Verification.PathEvidence
@@ -149,6 +150,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Include bindings and a fallthrough return](ComplexityDocs/Verification/ArenaReturns.html)
 - [Check word width for scalar inputs](ComplexityDocs/Verification/ScalarFootprint.html)
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
+- [Compose mutations that preserve an observation](ComplexityDocs/Verification/HeapChange.html)
 - [Recover a single read from local effects](ComplexityDocs/Verification/PointReads.html)
 - [Check word ranges along a successful execution](ComplexityDocs/Verification/PathReady.html)
 - [Use observations along a path](ComplexityDocs/Verification/PathEvidence.html)

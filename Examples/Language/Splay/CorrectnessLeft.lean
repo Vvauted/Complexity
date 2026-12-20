@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.Splay.CorrectnessBasic
+import Complexity.Language.Heap.Tree.Change
 
 /-!
 # Left-going recursive cases of the actual splay program
@@ -37,37 +38,23 @@ theorem zig_zig_left (key : Nat → Nat) (keys left right : Buffer .nat)
   have childUnique := Tree.nodup_inorder_left unique
   obtain ⟨zNonzero, zKey, zLeft, _, oldChild, _⟩ := Rep.node_iff.mp represented
   obtain ⟨yNonzero, yKey, yLeft, _, _, _⟩ := Rep.node_iff.mp oldChild
-  obtain ⟨afterUpdate, update, newChild, childFrame⟩ :=
-    oldChild.replace_left_after childUnique keysLeft keysRight leftRight
-      nextRep recTrace.inorder_eq recFrame
-  have rebuilt := represented.rebuild_left unique keysLeft keysRight leftRight
-    newChild rfl childFrame
-  have sameInorder : (Tree.node z (.node y next c) d).inorder =
-      (Tree.node z (.node y inner c) d).inorder := by
-    simp only [Tree.inorder, recTrace.inorder_eq]
-  have newUnique : (Tree.node z (.node y next c) d).inorder.Nodup :=
-    sameInorder.symm ▸ unique
-  have updatedFrame :
-      Heap.PreservesOutside (linkCells left right (.node z (.node y inner c) d))
-        heap afterUpdate :=
-    childFrame.mono (linkCells_mono (fun _ member => List.mem_append_left _ member))
+  have descent : Change key keys left right heap inner afterRecursive next :=
+    ⟨nextRep, recTrace.inorder_eq, recFrame⟩
+  obtain ⟨afterUpdate, update, child⟩ :=
+    descent.replace_left oldChild childUnique keysLeft keysRight leftRight
+  have rebuilt := child.rebuild_left represented unique keysLeft keysRight leftRight rfl
   obtain ⟨afterFirst, firstRotation, firstRep, firstFrame⟩ :=
-    rotateRight_rep key keys left right y z next c d rebuilt newUnique
-      keysLeft keysRight leftRight
-  have firstFrame' :
-      Heap.PreservesOutside (linkCells left right (.node z (.node y inner c) d))
-        afterUpdate afterFirst := by
-    simpa only [linkCells_eq_of_inorder_eq sameInorder] using firstFrame
-  simp only [Tree.rotateRight_node] at firstRep
+    rotateRight_rep key keys left right y z next c d rebuilt.represented
+      (rebuilt.nodup unique) keysLeft keysRight leftRight
+  have first := rebuilt.trans ⟨firstRep, Tree.inorder_rotateRight _, firstFrame⟩
+  have readRemaining : afterFirst.read left y = .ok (root next) :=
+    (Rep.node_iff.mp firstRep).2.2.1
   cases next with
   | nil =>
     have empty : inner = .nil := recTrace.eq_nil_iff.mp rfl
     subst inner
-    have readRemaining : afterFirst.read left y = .ok 0 :=
-      (Rep.node_iff.mp firstRep).2.2.1
-    refine ⟨.node y .nil (.node z c d), afterFirst, ?_, firstRep, ?_,
-      updatedFrame.trans firstFrame'⟩
-    · simp only [root] at recEval update
+    refine ⟨.node y .nil (.node z c d), afterFirst, ?_, firstRep, ?_, first.frame⟩
+    · simp only [root] at recEval update readRemaining
       rw [Implementation.splay_eq]
       simp [source_eval, zNonzero, zKey, queryLtRoot, zLeft, yNonzero, yKey,
         queryLtChild, yLeft, recEval, update, firstRotation, readRemaining]
@@ -81,25 +68,13 @@ theorem zig_zig_left (key : Nat → Nat) (keys left right : Buffer .nat)
       intro empty
       have impossible := recTrace.eq_nil_iff.mpr empty
       cases impossible
-    have firstUnique : (Tree.node y (.node x a b) (.node z c d)).inorder.Nodup := by
-      exact (Tree.inorder_rotateRight (Tree.node z (.node y (.node x a b) c) d)).symm ▸
-        newUnique
-    have readRemaining : afterFirst.read left y = .ok x :=
-      (Rep.node_iff.mp firstRep).2.2.1
     have xNonzero : x ≠ 0 := nextRep.node_ne_zero (by simp)
     obtain ⟨finish, secondRotation, finalRep, finalFrame⟩ :=
-      rotateRight_rep key keys left right x y a b (.node z c d) firstRep firstUnique
-        keysLeft keysRight leftRight
-    have sameAfterFirst : (Tree.node y (.node x a b) (.node z c d)).inorder =
-        (Tree.node z (.node y inner c) d).inorder :=
-      (Tree.inorder_rotateRight (Tree.node z (.node y (.node x a b) c) d)).trans sameInorder
-    have finalFrame' :
-        Heap.PreservesOutside (linkCells left right (.node z (.node y inner c) d))
-          afterFirst finish := by
-      simpa only [linkCells_eq_of_inorder_eq sameAfterFirst] using finalFrame
-    refine ⟨.node x a (.node y b (.node z c d)), finish, ?_, finalRep, ?_,
-      (updatedFrame.trans firstFrame').trans finalFrame'⟩
-    · simp only [root] at recEval update
+      rotateRight_rep key keys left right x y a b (.node z c d) firstRep
+        (first.preserve List.Nodup unique) keysLeft keysRight leftRight
+    have result := first.trans ⟨finalRep, Tree.inorder_rotateRight _, finalFrame⟩
+    refine ⟨.node x a (.node y b (.node z c d)), finish, ?_, finalRep, ?_, result.frame⟩
+    · simp only [root] at recEval update readRemaining
       rw [Implementation.splay_eq]
       simp [source_eval, zNonzero, zKey, queryLtRoot, zLeft, yNonzero, yKey,
         queryLtChild, yLeft, recEval, update, firstRotation, readRemaining,
@@ -130,27 +105,20 @@ theorem zig_zag_left (key : Nat → Nat) (keys left right : Buffer .nat)
   have childUnique := Tree.nodup_inorder_left unique
   obtain ⟨zNonzero, zKey, zLeft, _, oldChild, _⟩ := Rep.node_iff.mp represented
   obtain ⟨yNonzero, yKey, _, yRight, _, _⟩ := Rep.node_iff.mp oldChild
-  obtain ⟨afterUpdate, update, newChild, childFrame⟩ :=
-    oldChild.replace_right_after childUnique keysLeft keysRight leftRight
-      nextRep recTrace.inorder_eq recFrame
-  have sameChild : (Tree.node y a next).inorder = (Tree.node y a inner).inorder := by
-    simp only [Tree.inorder, recTrace.inorder_eq]
-  have newChildUnique : (Tree.node y a next).inorder.Nodup := sameChild.symm ▸ childUnique
+  have descent : Change key keys left right heap inner afterRecursive next :=
+    ⟨nextRep, recTrace.inorder_eq, recFrame⟩
+  obtain ⟨afterUpdate, update, child⟩ :=
+    descent.replace_right oldChild childUnique keysLeft keysRight leftRight
   cases next with
   | nil =>
     have empty : inner = .nil := recTrace.eq_nil_iff.mp rfl
     subst inner
-    have rebuilt := represented.rebuild_left unique keysLeft keysRight leftRight
-      newChild rfl childFrame
-    have updatedFrame :
-        Heap.PreservesOutside (linkCells left right (.node z (.node y a .nil) d))
-          heap afterUpdate :=
-      childFrame.mono (linkCells_mono (fun _ member => List.mem_append_left _ member))
+    have rebuilt := child.rebuild_left represented unique keysLeft keysRight leftRight rfl
     obtain ⟨finish, rotated, finalRep, rotationFrame⟩ :=
-      rotateRight_rep key keys left right y z a .nil d rebuilt unique
+      rotateRight_rep key keys left right y z a .nil d rebuilt.represented unique
         keysLeft keysRight leftRight
     refine ⟨.node y a (.node z .nil d), finish, ?_, finalRep, ?_,
-      updatedFrame.trans rotationFrame⟩
+      rebuilt.frame.trans rotationFrame⟩
     · simp only [root] at recEval update
       rw [Implementation.splay_eq]
       simp [source_eval, zNonzero, zKey, queryLtRoot, zLeft, yNonzero, yKey,
@@ -167,32 +135,16 @@ theorem zig_zag_left (key : Nat → Nat) (keys left right : Buffer .nat)
       cases impossible
     have xNonzero : x ≠ 0 := nextRep.node_ne_zero (by simp)
     obtain ⟨afterChild, childRotation, rotatedChild, rotationFrame⟩ :=
-      rotateLeft_rep key keys left right y x a b c newChild newChildUnique
-        keysLeft keysRight leftRight
-    have rotationFrame' :
-        Heap.PreservesOutside (linkCells left right (.node y a inner))
-          afterUpdate afterChild := by
-      simpa only [linkCells_eq_of_inorder_eq sameChild] using rotationFrame
-    have rotatedSame : (Tree.node x (.node y a b) c).inorder =
-        (Tree.node y a inner).inorder :=
-      (Tree.inorder_rotateLeft (Tree.node y a (.node x b c))).trans sameChild
-    obtain ⟨afterRootUpdate, rootUpdate, rebuilt, rootFrame⟩ :=
-      represented.replace_left_after unique keysLeft keysRight leftRight
-        rotatedChild rotatedSame (childFrame.trans rotationFrame')
-    have sameWhole : (Tree.node z (.node x (.node y a b) c) d).inorder =
-        (Tree.node z (.node y a inner) d).inorder := by
-      exact congrArg (fun values => values ++ z :: d.inorder) rotatedSame
-    have rebuiltUnique : (Tree.node z (.node x (.node y a b) c) d).inorder.Nodup :=
-      sameWhole.symm ▸ unique
-    obtain ⟨finish, rootRotation, finalRep, rotationFrame⟩ :=
-      rotateRight_rep key keys left right x z (.node y a b) c d rebuilt rebuiltUnique
-        keysLeft keysRight leftRight
-    have rotationFrame' :
-        Heap.PreservesOutside (linkCells left right (.node z (.node y a inner) d))
-          afterRootUpdate finish := by
-      simpa only [linkCells_eq_of_inorder_eq sameWhole] using rotationFrame
-    refine ⟨.node x (.node y a b) (.node z c d), finish, ?_, finalRep, ?_,
-      rootFrame.trans rotationFrame'⟩
+      rotateLeft_rep key keys left right y x a b c child.represented
+        (child.nodup childUnique) keysLeft keysRight leftRight
+    have rotated := child.trans ⟨rotatedChild, Tree.inorder_rotateLeft _, rotationFrame⟩
+    obtain ⟨afterRootUpdate, rootUpdate, rebuilt⟩ :=
+      Change.replace_left rotated represented unique keysLeft keysRight leftRight
+    obtain ⟨finish, rootRotation, finalRep, finalFrame⟩ :=
+      rotateRight_rep key keys left right x z (.node y a b) c d rebuilt.represented
+        (rebuilt.nodup unique) keysLeft keysRight leftRight
+    have result := rebuilt.trans ⟨finalRep, Tree.inorder_rotateRight _, finalFrame⟩
+    refine ⟨.node x (.node y a b) (.node z c d), finish, ?_, finalRep, ?_, result.frame⟩
     · simp only [Tree.rotateLeft_node, root] at recEval update rootUpdate
       rw [Implementation.splay_eq]
       simp [source_eval, zNonzero, zKey, queryLtRoot, zLeft, yNonzero, yKey,

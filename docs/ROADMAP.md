@@ -52,8 +52,13 @@ work and every remaining obligation. The outstanding work is:
   relations: a mathematical array does not determine its handle or aliases.
   [Heap framing](ComplexityDocs/Verification/FrameAutomation.lean) transports
   buffer observations through supplied effects, including writes and fresh
-  allocations. Extracting those effects across general block completions and
-  transporting arbitrary representation predicates remain open.
+  allocations. [Heap changes](ComplexityDocs/Verification/HeapChange.lean)
+  compose represented results when a conserved observation determines
+  the permitted cells. The caller still supplies the representation
+  after mutation and the observation law. A changed child root requires
+  an actual store in the tree specialization. Extracting effects across
+  general block completions and transporting arbitrary representation
+  predicates remain open.
 - Compose function equations and state contracts through the same heap-indexed
   representation, including actual aliases and intermediate heaps.
 - Migrate the remaining existing consumers, retaining their original mathematical
