@@ -104,6 +104,16 @@ equal operand of another charge at the same callee. The
 different child sizes and an explicit recurrence for each of work and
 depth. Neither proof supplies launch readiness.
 
+After proving totality and a paired bound, use
+[`FunctionWorkDepth.execute_covered_within`](ComplexityDocs/Verification/PairedLaunch.lean)
+at a represented launch. Supply the two input proofs on the same
+arguments and heap. They may have different domains. A restricted
+range cover can suffice even if another function in the same table
+can overflow. The [tree access sequence](../Examples/Language/Splay/Sequence.lean)
+uses a whole-table cover and one common stack allowance. The returned
+value, final heap, instruction bound and stack evidence belong to
+one outcome. This boundary assumes a preloaded invocation.
+
 Use `budget.named work depth` when a client names both inferred
 charges. The names must agree with the certificate. To expose a
 fixed allowance once before induction, use

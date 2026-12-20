@@ -154,3 +154,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 76. Use total contracts and returned frames on source paths](R76.md)
 * [Round 77. Construct writes through current views and reached source effects](R77.md)
 * [Round 78. Match certified helper prices inside recursive work and depth comparisons](R78.md)
+* [Round 79. Launch from conditional paired bounds at the original stack allowance](R79.md)

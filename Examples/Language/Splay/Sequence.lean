@@ -7,6 +7,9 @@ import Examples.Language.Splay.Compiled
 import Examples.Language.Splay.Amortized
 import Examples.Language.SplayWorkDepth
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Space
+import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
+import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Language.Tactic.Observations
 
 /-!
 # Amortized bounds for consecutive actual RAM splay calls
@@ -110,12 +113,11 @@ theorem splay_execute_within {w heapLimit nodes : Nat} {placement : Nat → Ram.
     toFunctionCapacity := capacity
     arguments := splay_args_fits input.represented keysFit leftFit rightFit queryFit
     memory := memory }
-  have pair := splay_workDepth_at key query tree
   obtain ⟨outcome, property, bounded, within⟩ :=
-    launch.execute_le_within_of_rangePreserving (splay_total key query tree)
-      (program_rangePreserving w) pair.depth pair.cost ⟨rfl, rfl, input⟩
-      (nested := fun _ => ⟨rfl, rfl, input.represented⟩)
-      (capacity := fun _ _ => depthBound)
+    (splay_workDepth_at key query tree).execute_covered_within launch
+      (splay_total key query tree) ⟨rfl, rfl, input⟩
+      (by with_observations [input] => ram_call_input)
+      (.of_all (program_rangePreserving w)) depthBound
   exact ⟨outcome, property, bounded.trans (splayInvocationBound_le key query tree), within⟩
 
 namespace Complete

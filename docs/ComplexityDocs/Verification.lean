@@ -71,6 +71,7 @@ import ComplexityDocs.Verification.Ram.Automation
 import ComplexityDocs.Verification.Ram.Contracts
 import ComplexityDocs.Verification.Ram.Models
 import ComplexityDocs.Verification.RangeLaunch
+import ComplexityDocs.Verification.PairedLaunch
 import ComplexityDocs.Verification.RangeTactic
 import ComplexityDocs.Verification.RankedExit
 import ComplexityDocs.Verification.RankedLoop
@@ -186,6 +187,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Infer a sufficient word width for code literals](ComplexityDocs/Verification/StaticBudget.html)
 - [Check the program for range preservation](ComplexityDocs/Verification/RangeTactic.html)
 - [Launch with input-dependent bounds](ComplexityDocs/Verification/RangeLaunch.html)
+- [Use a paired bound on a restricted table](ComplexityDocs/Verification/PairedLaunch.html)
 - [Infer uniform call depth](ComplexityDocs/Verification/FunctionDepth.html)
 - [Share a case analysis across independent proofs](ComplexityDocs/Verification/BranchInduction.html)
 - [Use one induction for work and depth](ComplexityDocs/Verification/WorkDepth.html)

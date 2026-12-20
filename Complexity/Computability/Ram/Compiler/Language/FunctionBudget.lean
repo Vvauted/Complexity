@@ -20,11 +20,50 @@ the program, a represented launch and enough stack capacity. Use
 `execute_covered` to check only a call-closed part of the table.
 The corresponding `execute_within` and `execute_covered_within` retain
 the capacity and invocation for the same outcome at the launch depth.
+
+For a conditional or input-dependent pair, use
+`FunctionWorkDepth.execute_covered_within` with the source and resource
+inputs for the launched arguments and heap.
 -/
 
 namespace Ram.LanguageCompiler
 
 open Complexity.Language
+
+/-- Apply a paired bound to one preloaded invocation. The source contract
+supplies termination. The resource input and capacity comparison are needed
+only at this entry. The default resource input uses a matching local proof
+or discharges `True`. The work charge includes the outer call and halt,
+and the outcome retains the original launch allowance. -/
+theorem FunctionWorkDepth.execute_covered_within {signatures : List Signature}
+    {program : Complexity.Language.Program signatures} {fn : Fin signatures.length}
+    {resourcePre : Env signatures[fn].params → Heap → Prop}
+    {work levels : Env signatures[fn].params → Heap → Nat}
+    (pair : FunctionWorkDepth program fn resourcePre work levels)
+    {w depth heapLimit : Nat} {placement : Nat → Word w}
+    {args : Env signatures[fn].params} {initial : Heap} {entry : Source.State w}
+    {pre : Env signatures[fn].params → Heap → Prop}
+    {post : Env signatures[fn].params → Heap → Value signatures[fn].result → Heap → Prop}
+    (launch : FunctionLaunch program fn depth heapLimit placement args initial entry)
+    (specification : FunctionTotal program fn pre post)
+    (input : pre args initial)
+    (resourceInput : resourcePre args initial := by first | assumption | exact True.intro)
+    (cover : RangeClosedAt w program fn := by ram_source_ranges_at)
+    (capacity : levels args initial ≤ depth := by exact Nat.le_refl _) :
+    ∃ outcome : FunctionExecution program fn heapLimit placement args initial entry,
+      post args initial outcome.value outcome.heap ∧
+      outcome.result.steps ≤ LocalCompiler.Function.callSteps (programControl program)
+        (lowerFunc program fn) (work args initial) + 1 ∧
+      outcome.Within depth := by
+  have realizable : FunctionRealizable program w depth fn
+      (fun xs heap => pre xs heap ∧ resourcePre xs heap ∧ levels xs heap ≤ depth ∧
+        EnvFits w xs ∧ HeapFits w heap) := by
+    intro xs heap ⟨legal, priced, fits, locals, cells⟩
+    obtain ⟨finish, value, execution, _⟩ := specification xs heap legal
+    obtain ⟨_, realized, _⟩ := cover.realize launch.positive locals cells execution
+    exact ⟨finish, value, (pair.depth xs heap priced realized).mono_depth fits⟩
+  exact realizable.execute_le_within specification pair.cost launch
+    ⟨input, resourceInput, capacity, launch.arguments, launch.memory.heapFits⟩ input resourceInput
 
 /-- A fixed body price and maximum nesting, each proved independently. -/
 structure FunctionBudget {signatures : List Signature}
@@ -93,15 +132,8 @@ theorem execute_covered_within (budget : FunctionBudget program fn)
     (capacity : budget.nesting.val ≤ depth := by exact Nat.le_refl _) :
     ∃ outcome : FunctionExecution program fn heapLimit placement args initial entry,
       post args initial outcome.value outcome.heap ∧
-      outcome.result.steps ≤ budget.steps ∧ outcome.Within depth := by
-  have realizable : FunctionRealizable program w depth fn
-      (fun xs heap => pre xs heap ∧ EnvFits w xs ∧ HeapFits w heap) := by
-    intro xs heap ⟨legal, locals, cells⟩
-    obtain ⟨finish, value, execution, _⟩ := specification xs heap legal
-    obtain ⟨_, realized, _⟩ := cover.realize launch.positive locals cells execution
-    exact ⟨finish, value, (budget.nesting.property xs heap trivial realized).mono_depth capacity⟩
-  exact launch.execute_le_within specification realizable budget.price.property input
-    (fun legal fits => ⟨legal, fits, launch.memory.heapFits⟩)
+      outcome.result.steps ≤ budget.steps ∧ outcome.Within depth :=
+  budget.property.execute_covered_within launch specification input trivial cover capacity
 
 /-- Project the postcondition and fixed instruction bound from `execute_covered_within`. -/
 theorem execute_covered (budget : FunctionBudget program fn)
