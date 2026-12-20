@@ -99,4 +99,43 @@ invocation and initialization are separate.
 
 example : price.val = writeCodeSize + 2 + (readCodeSize + (2 * fieldCount .bool + 2)) := rfl
 
+/-!
+## Read through a shifted view
+
+Here the reader starts one cell later than the writer. Its index `j`
+selects the cell written at `j + 1`. When only the write is available,
+`+frame` tries the stored bit and proves the read on the returned heap.
+The reader's contents supply validity. The offset and range facts justify
+the actual location. Without the shift, even a successful old read leaves
+the effect of the write unknown.
+-/
+
+private theorem shifted {w limit cursor : Nat} {dst src : Buffer .bool}
+    {j : Nat} {bit : Bool} {h : Heap} {a b : Array Bool}
+    (destination : dst.Contents h a) (reader : src.Contents h b)
+    (inside : j + 1 < a.size) (valid : j < b.size) (obj : dst.object = src.object)
+    (shift : src.offset = dst.offset + 1)
+    (dstFits : dst.length < 2 ^ w) (srcFits : src.length < 2 ^ w)
+    (fits : ValueFits w (τ := .bool) bit) :
+    ArenaReturns Flags.program w limit 0 Flags.publishBody
+      ⟨Flags.publish_args dst (j + 1) bit src j, h⟩ cursor cursor price.val := by
+  obtain ⟨finish, written, _⟩ := destination.write_exists inside bit
+  fail_if_success solve | arena_return_step +access
+  fail_if_success solve
+    | clear shift
+      arena_return_step +access +frame using [reader.read valid]
+  fail_if_success solve
+    | clear obj
+      arena_return_step +access +frame
+  fail_if_success solve
+    | clear valid
+      arena_return_step +access +frame
+  fail_if_success solve
+    | clear srcFits
+      arena_return_step +access +frame
+  fail_if_success solve
+    | clear fits
+      arena_return_step +access +frame
+  arena_return_step +access +frame
+
 end ComplexityDocs.Verification.MeasuredStores

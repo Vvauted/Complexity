@@ -10,7 +10,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnWrite
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCallSeq
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Tactic
-import Complexity.Language.Heap.Frame
+import Complexity.Language.Heap.Automation
 import Complexity.Language.Tactic.Observations
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
 
@@ -165,6 +165,7 @@ private inductive AccessMode where
   | stop
   | reads
   | readWrite
+  | framed
   deriving BEq
 
 /-- Apply the rule first to recover the compiled statement's actual
@@ -213,6 +214,30 @@ private def observedAccess (writing : Bool) : TacticM Bool := withMainContext do
     if ← tryTactic (applyAccess writing decl.toExpr access kind value) then return true
   return false
 
+/-- Recover the requested coordinate from the actual continuation,
+including the heap returned by any preceding writes. Normalize only
+source coordinates. The checked frame proof is also useful to later
+reads and to the ordinary word-range pass. -/
+private def framedAccess (stmt : Lean.Expr) (rules : MkSimpContextResult) :
+    TacticM Unit := withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  let_expr Ram.LanguageCompiler.ArenaReturns _ _ width _ _ _ _ _ entry _ _ _ := target
+    | failure
+  let_expr Complexity.Language.Stmt.read _ _ _ kind buffer index _ := stmt | failure
+  if width.hasExprMVar || stmt.hasExprMVar || entry.hasExprMVar then failure
+  let locals ← mkAppM ``Complexity.Language.State.locals #[entry]
+  let heap ← mkAppM ``Complexity.Language.State.heap #[entry]
+  let view ← mkAppM ``Complexity.Language.Atom.eval #[buffer, locals]
+  let offset ← mkAppM ``Complexity.Language.Atom.eval #[index, locals]
+  let access ← mkAppM ``Complexity.Language.Heap.read #[heap, view, offset]
+  let (result, _) ← Meta.simp access rules.ctx rules.simprocs
+  let read := result.expr.consumeMData
+  unless ← sameRead access read do failure
+  let some (value, proof) ← Complexity.Language.FrameAutomation.framedRead? read | failure
+  let (id, next) ← (← getMainGoal).note (← mkFreshUserName `framed) proof
+  replaceMainGoal [next]
+  next.withContext do applyAccess false (mkFVar id) read kind value
+
 /-- Follow pure bindings and branch decisions. Optional access steps
 consume successful typed equations and stop at any missing effect. -/
 private partial def returnStep (stopAtEffect : Bool)
@@ -232,8 +257,12 @@ private partial def returnStep (stopAtEffect : Bool)
     else if stmt.isAppOf ``Complexity.Language.Stmt.ret then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.ret))
     else if mode != .stop && stmt.isAppOf ``Complexity.Language.Stmt.read then
-      unless ← observedAccess false do return
-    else if mode == .readWrite && stmt.isAppOf ``Complexity.Language.Stmt.seq then
+      unless ← observedAccess false do
+        unless mode == .framed do return
+        let some ctx := rules | return
+        unless ← tryTactic (framedAccess stmt ctx) do return
+    else if (mode == .readWrite || mode == .framed) &&
+        stmt.isAppOf ``Complexity.Language.Stmt.seq then
       let head ← whnf stmt.getAppArgs[3]!
       unless head.isAppOf ``Complexity.Language.Stmt.write do return
       unless ← observedAccess true do return
@@ -321,6 +350,11 @@ syntax "arena_return_step" " +reads" (" using " "[" term,+ "]")? : tactic
 payload and the next action is checked on the returned heap. -/
 syntax "arena_return_step" " +access" (" using " "[" term,+ "]")? : tactic
 
+/-- Also try a frame proof at an unobserved read. The value must come
+from a successful store or an earlier read of the same coordinate.
+A possible alias without a proof of the result leaves the read open. -/
+syntax "arena_return_step" " +access" " +frame" (" using " "[" term,+ "]")? : tactic
+
 private def advance (mode : AccessMode) (hints : Array (TSyntax `term)) : TacticM Unit :=
     withoutRecover <| focus do
   let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
@@ -334,5 +368,7 @@ elab_rules : tactic
     advance .reads (hints.map (·.getElems) |>.getD #[])
   | `(tactic| arena_return_step +access $[using [$hints,*]]?) =>
     advance .readWrite (hints.map (·.getElems) |>.getD #[])
+  | `(tactic| arena_return_step +access +frame $[using [$hints,*]]?) =>
+    advance .framed (hints.map (·.getElems) |>.getD #[])
 
 end Ram.LanguageCompiler.Tactic
