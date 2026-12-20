@@ -36,19 +36,11 @@ theorem Visit.measured (run : Visit t B ql qr cap p lo hi h s f n d)
     (fp : p < 2^w) (flo : lo < 2^w) (fhi : hi < 2^w)
     (fql : ql < 2^w) (fqr : qr < 2^w) (fc : cap < 2^w) :
     Run t w limit cursor (d+1) p lo hi ql qr cap h (toll * n) := by
-  induction run with
-  | skip =>
-    arena_measure +calls [(routePrice.property, route_eval)] using [fit]
-    case budget => ram_bound [toll]
-  | cut =>
+  induction run
+  all_goals
     arena_measure +calls [(routePrice.property, route_eval),
-      (lowerPrice.property, Lower.eval)] using [fit]
-    case budget => ram_bound [toll]
-  | split _ _ _ _ _ _ _ _ left right _ ihL ihR =>
-    unfold middle at left right ihL ihR
-    arena_measure +calls [(routePrice.property, route_eval),
-      (lowerPrice.property, Lower.eval), (pullPrice.property, Pull.eval),
-      (ihL, left.eval), (ihR, right.eval)] using [fit]
+      (lowerPrice.property, Lower.eval), (pullPrice.property, Pull.eval)]
+      recursive Visit.eval using [fit]
     case budget => ram_bound [toll]
 
 /-- Include initialization, entry, return and halt in every public charge. -/

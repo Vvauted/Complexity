@@ -179,3 +179,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 99. Reuse proved transitions at each recursive edge](R99.md)
 * [Round 100. Reuse one successful source execution in measured calls](R100.md)
 * [Round 101. Infer the local charge of a recursive source body](R101.md)
+* [Round 102. Find recursive measurements at reached child entries](R102.md)

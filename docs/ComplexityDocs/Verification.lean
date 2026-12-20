@@ -45,6 +45,7 @@ import ComplexityDocs.Verification.ObservedBranches
 import ComplexityDocs.Verification.BodyToll
 import ComplexityDocs.Verification.MeasuredCalls
 import ComplexityDocs.Verification.TraceMeasurement
+import ComplexityDocs.Verification.RecursiveCalls
 import ComplexityDocs.Verification.MeasuredStores
 import ComplexityDocs.Verification.LaunchInputs
 import ComplexityDocs.Verification.SelectedEvidence
@@ -188,6 +189,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
 - [Obtain the fixed part of a recursive body price](ComplexityDocs/Verification/BodyToll.html)
 - [Measure successive calls with changed heaps and cursors](ComplexityDocs/Verification/MeasuredCalls.html)
+- [Find the recursive proof at each child](ComplexityDocs/Verification/RecursiveCalls.html)
 - [Measure children extracted from one successful call](ComplexityDocs/Verification/TraceMeasurement.html)
 - [Price a selected branch or cover both alternatives](ComplexityDocs/Verification/ObservedBranches.html)
 - [Keep guard evidence at the next effect](ComplexityDocs/Verification/MeasuredGuards.html)

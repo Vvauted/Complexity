@@ -68,10 +68,10 @@ theorem measured {w limit cursor : Nat} {xs : Buffer .nat} {h : Heap}
     Run w limit cursor xs h lo n (work toll n) := by
   have size := obs.size_eq
   induction n using Nat.strong_induction_on generalizing lo with
-  | h n ih =>
+  | h n =>
     by_cases two : 2 ≤ n
     · have room := depth_half two
-      arena_measure +calls [(ih, peak_total a)]
+      arena_measure +calls recursive (peak_total a)
       case budget =>
         refine le_trans ?_ (work_half toll two)
         ram_bound [toll]
