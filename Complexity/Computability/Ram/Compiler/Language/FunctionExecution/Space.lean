@@ -59,6 +59,19 @@ theorem heapAccesses_below (evidence : outcome.Within depth) {address : Word w}
     (compile_eq_some program fn) (lowerProgram_lookup program fn)
     evidence.capacity.codeCapacity evidence.capacity.stackCapacity evidence.measured member
 
+/-- Transfer the depth cover to a recorded run at the same preloaded entry.
+The runner equation identifies the entire result, including the duration. -/
+theorem below_of_run (evidence : outcome.Within depth) {recorded : RunResult (Ram.State w)}
+    (run : LocalCompiler.Function.runUntil (programControl program) (lowerProgram program) fn.val
+      (contextSize signatures[fn].params) heapLimit (envWords placement args) entry = some recorded)
+    {address : Word w}
+    (member : address ∈ Ram.heapAccesses (lowerCode program fn) recorded.steps
+      (LocalCompiler.Function.start (programControl program) heapLimit
+        (envWords placement args) entry)) :
+    address.toNat < heapLimit + (depth + 1) * ABI.frameSize (programControl program) := by
+  rw [Option.some.inj (run.symm.trans outcome.run)] at member
+  exact evidence.heapAccesses_below member
+
 /-- Count each physical word once, including reused stack slots. -/
 theorem heapAccesses_card_le (evidence : outcome.Within depth) :
     outcome.heapAccesses.card ≤

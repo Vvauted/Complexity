@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Computability.Ram.Execution.AddressCover
 import Complexity.Computability.Ram.Compiler.Language.CallSeries
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution.Space
 
@@ -69,11 +70,7 @@ theorem heapAccesses_below (kept : ∀ i hi, (history.call i hi).Within depth)
 /-- The number of distinct words is bounded independently of the call count. -/
 theorem heapAccesses_card_le (kept : ∀ i hi, (history.call i hi).Within depth) :
     history.heapAccesses.card ≤ limit + (depth + 1) * ABI.frameSize (programControl program) := by
-  simpa only [Finset.card_range] using
-    (Finset.card_le_card_of_injOn (s := history.heapAccesses)
-      (t := Finset.range (limit + (depth + 1) * ABI.frameSize (programControl program)))
-      BitVec.toNat
-      (fun _ member => Finset.mem_range.mpr (history.heapAccesses_below kept member))
-      (fun _ _ _ _ same => BitVec.toNat_inj.mp same))
+  exact (Finset.card_le_card (Ram.subset_initialSegment_of_lt fun _ member =>
+    history.heapAccesses_below kept member)).trans (Ram.initialSegment_card_le _ _)
 
 end Ram.LanguageCompiler.CallSeries.History

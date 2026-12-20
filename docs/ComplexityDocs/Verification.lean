@@ -15,6 +15,7 @@ import ComplexityDocs.Verification.Automation
 import ComplexityDocs.Verification.BinarySplit
 import ComplexityDocs.Verification.BufferAccess
 import ComplexityDocs.Verification.CallSeries
+import ComplexityDocs.Verification.RecordedSpace
 import ComplexityDocs.Verification.ArenaSeries
 import ComplexityDocs.Verification.BatchAdmission
 import ComplexityDocs.Verification.CellUpdate
@@ -153,6 +154,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Price calls alongside direct accesses](ComplexityDocs/Verification/FragmentCalls.html)
 - [Exchange two cells through overlapping views](ComplexityDocs/Verification/ExchangeViews.html)
 - [Chain consecutive RAM invocations](ComplexityDocs/Verification/CallSeries.html)
+- [Bound addresses in a recorded history](ComplexityDocs/Verification/RecordedSpace.html)
 - [Compose preloaded calls with changing arena state](ComplexityDocs/Verification/ArenaSeries.html)
 - [Check retained growth and temporary capacity over a batch](ComplexityDocs/Verification/BatchAdmission.html)
 - [Preserve observations across multiple updates](ComplexityDocs/Verification/FrameSequence.html)

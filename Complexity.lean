@@ -786,6 +786,7 @@ import Complexity.Computability.Ram.Compiler.Local.Exact.Space
 import Complexity.Computability.Ram.Compiler.Local.Function.Space
 import Complexity.Computability.Ram.Compiler.Local.Measured.Space
 import Complexity.Computability.Ram.Execution.Space
+import Complexity.Computability.Ram.Execution.AddressCover
 import Complexity.Computability.Ram.Problem.Space
 import Complexity.Computability.Ram.Problem.SpaceAsymptotics
 import Complexity.Computability.Ram.Space.Basic

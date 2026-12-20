@@ -585,7 +585,11 @@ environment encodings or repeating source facts in a second resource proof.
    stack accesses, including persistent prepared sessions.
    [Address covers](ComplexityDocs/Verification/Footprint.lean) compose
    execution cuts and intervals once the caller supplies a common cover.
-   The scoped consumer
+   A [history of calls](ComplexityDocs/Verification/RecordedSpace.lean)
+   can retain depth evidence during construction. For an existing history
+   with only runner equations, first recover the depth guarantee at the
+   recorded entry. `FunctionExecution.Within.below_of_run` transfers the
+   address bound at precisely the recorded duration. The scoped consumer
    bounds repeated scratch reuse without multiplying by repetition count.
    Exact reachable-live storage still needs a distinct lifetime observation;
    it is not implied by footprint, final cursor or sufficient capacity. Keep

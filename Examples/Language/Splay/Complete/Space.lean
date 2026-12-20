@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.SplayWorkDepth
 import Examples.Language.Splay.Sequence
+import Complexity.Computability.Ram.Execution.AddressCover
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution.Space
 
 /-!
@@ -44,22 +45,16 @@ theorem accesses_below {address : Ram.Word w} (member : address ∈ accesses his
   have current : Input key keys left right (history.trees i) (history.heaps i) :=
     ⟨history.represented i lt.le, order.symm ▸ input.unique,
       input.keysLeft, input.keysRight, input.leftRight⟩
-  obtain ⟨outcome, _, _, within⟩ :=
+  obtain ⟨_, _, _, within⟩ :=
     splay_execute_within current size capacity keysFit leftFit rightFit
       (queriesFit i lt) (history.memory i lt.le)
-  have same : history.steps i = outcome.result.steps :=
-    congrArg Ram.RunResult.steps (Option.some.inj ((history.run i lt).symm.trans outcome.run_halted))
-  rw [same] at touched
-  exact within.heapAccesses_below touched
+  exact within.below_of_run (history.run i lt) touched
 
 /-- Distinct physical words across the entire history, independent of request count. -/
 theorem accesses_card_le :
     (accesses history).card ≤ splaySequenceCapacity heapLimit initial.numNodes := by
-  simpa only [Finset.card_range] using
-    (Finset.card_le_card_of_injOn (s := accesses history)
-      (t := Finset.range (splaySequenceCapacity heapLimit initial.numNodes)) BitVec.toNat
-      (fun _ member => Finset.mem_range.mpr
-        (accesses_below history input capacity keysFit leftFit rightFit queriesFit member))
-      (fun _ _ _ _ same => BitVec.toNat_inj.mp same))
+  exact (Finset.card_le_card (Ram.subset_initialSegment_of_lt fun _ member =>
+    accesses_below history input capacity keysFit leftFit rightFit queriesFit member)).trans
+      (Ram.initialSegment_card_le _ _)
 
 end Complexity.Language.Examples.Splay.Complete
