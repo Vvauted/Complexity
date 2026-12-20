@@ -59,6 +59,7 @@ import ComplexityDocs.Verification.StaticBudget
 import ComplexityDocs.Verification.FunctionContract
 import ComplexityDocs.Verification.FunctionDepth
 import ComplexityDocs.Verification.BranchInduction
+import ComplexityDocs.Verification.BranchSteps
 import ComplexityDocs.Verification.WorkDepth
 import ComplexityDocs.Verification.FromMeasurement
 import ComplexityDocs.Verification.CallInputs
@@ -206,6 +207,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Launch with input-dependent bounds](ComplexityDocs/Verification/RangeLaunch.html)
 - [Use a paired bound on a restricted table](ComplexityDocs/Verification/PairedLaunch.html)
 - [Infer uniform call depth](ComplexityDocs/Verification/FunctionDepth.html)
+- [Add the proved transition at each recursive call](ComplexityDocs/Verification/BranchSteps.html)
 - [Share a case analysis across independent proofs](ComplexityDocs/Verification/BranchInduction.html)
 - [Use one induction for work and depth](ComplexityDocs/Verification/WorkDepth.html)
 - [Use a measured execution at the same entry](ComplexityDocs/Verification/FromMeasurement.html)

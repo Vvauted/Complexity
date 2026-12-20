@@ -9,6 +9,7 @@ import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 import Complexity.Computability.Ram.Compiler.Language.CostEquation
 import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 import Complexity.Language.Tactic.ObservationRules
+import Complexity.Tactic.BranchSteps
 
 /-!
 # Work and internal depth of the same splay invocation
@@ -30,21 +31,16 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
       (splayCostPre key query tree)
       (fun _ _ => splayLayerBound * (searchDepth key query tree + 1) + 2) (fun _ _ => splayDepthBound tree) := by
   ram_cost_eq layer := splayLayerBound [rotationCallBound]
-  induction tree using splayInduction key query
+  induction tree using (branch_steps% (splayInduction key query) using
+    [search_left_left key query, search_left_right key query,
+     search_right_left key query, search_right_right key query]
+    deriving [SearchDescent.progress])
   case empty =>
     refine ⟨?_, splay_nil_depthBound key query⟩
     apply (splay_nil_costBound key query).mono_bound
     intro args heap input
     simp only [searchDepth_nil, Nat.zero_add, Nat.mul_one]
     omega
-  case' leftLeft root other outer child x y inner recursive =>
-    have progress := (search_left_left key query root child x y other outer inner).progress
-  case' leftRight root other outer child x y inner recursive =>
-    have progress := (search_left_right key query root child x y other outer inner).progress
-  case' rightLeft root other outer child x y inner recursive =>
-    have progress := (search_right_left key query root child other x y outer inner).progress
-  case' rightRight root other outer child x y inner recursive =>
-    have progress := (search_right_right key query root child other x y outer inner).progress
   all_goals
     ram_source_bounds_intro (keys left right currentRoot currentQuery)
     intro heap input
