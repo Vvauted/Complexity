@@ -631,6 +631,7 @@ import Complexity.Language.Heap.Node
 import Complexity.Language.Heap.Shape
 import Complexity.Language.Heap.Automation
 import Complexity.Language.Tactic.Access
+import Complexity.Language.Tactic.CallDomain
 import Complexity.Language.Tactic.CallSelection
 import Complexity.Language.Tactic.Effects
 import Complexity.Language.Tactic.Contract

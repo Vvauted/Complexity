@@ -10,7 +10,8 @@ import Complexity.Language.Tactic.CallSelection
 # Choose a paired resource theorem at the reached call
 
 `ram_source_bounds +local` considers determined local `FunctionWorkDepth`
-proofs and optional explicit helpers. It checks the current program and
+proofs and optional explicit helpers. A listed family can have data
+parameters determined by its input domain. The tactic checks the current program and
 function. If several different domains match, it tests the preconditions
 at the actual call before choosing. Use explicit `ram_source_bounds using`
 when more than one contract applies or a mathematical input needs guidance.
@@ -48,7 +49,7 @@ private def choose (candidates : Array Candidate) (program stmt entry : Lean.Exp
     Ram.LanguageCompiler.Tactic.onGoals (evalTactic (← `(tactic| ram_call_input)))
   let ordered := if chain then "ram_source_calls using" else "ram_source_bounds using"
   let kind := if total then ``Complexity.Language.FunctionTotal else ``FunctionWorkDepth
-  let pool := candidates.filter (·.type.isAppOf kind)
+  let pool := candidates.filter (·.type.getForallBody.isAppOf kind)
   let role := if total then "source" else "resource"
   Complexity.Language.CallSelection.select pool program stmt entry check role ordered
 

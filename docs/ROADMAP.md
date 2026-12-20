@@ -154,7 +154,13 @@ The [alternating traversal](../Examples/Language/AlternatingBudget.lean)
 uses the same helper three times. At the last call it needs a proof
 about the updated contents of the first buffer. The solver checks
 applicability at each entry and asks for a choice when different
-contracts apply. Each operation uses the current heap. The
+contracts apply. For a [parameterized helper](ComplexityDocs/Verification/CallFamilies.lean)
+list the theorem itself. The input can determine a model from an actual
+read or an array observation. An exact argument tuple can also determine
+multiple parameters, as in the
+[recursive range cut](../Examples/Language/SegmentBeats/Machine/CutBudget.lean).
+If a parameter occurs only in a bound or return condition, supply it
+explicitly. Each operation uses the current heap. The
 [store example](ComplexityDocs/Verification/IntermediateCalls.lean)
 uses the first return to select a cell, updates it and calls a reader
 there. An [alternative proof](ComplexityDocs/Verification/CurrentCalls.lean)

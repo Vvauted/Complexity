@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.Source
 import Complexity.Computability.Ram.Compiler.Language.CallBudget
+import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 
 /-!
 # Work and depth of a range cut
@@ -36,8 +37,7 @@ def cutBudget (mx : h.read t.mx p = .ok x) (snd : h.read t.snd p = .ok a)
       (fun args k => args = Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap ∧ k = h) := by
   exact function_budget% Beats.program Beats.chminId on
     (fun args k => args = Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap ∧ k = h)
-    using [(routeBudget.property, route_total lo hi ql qr cap x a h),
-      (lowerBudget.property, lower_total update)]
+    +local using [route_total, update.eval, lowerBudget.property, routeBudget.property]
 
 /-- The two calls reuse one internal frame. -/
 theorem cutBudget_depth (mx : h.read t.mx p = .ok x) (snd : h.read t.snd p = .ok a)
@@ -81,13 +81,12 @@ example (mx : h.read t.mx p = .ok x) (snd : h.read t.snd p = .ok a)
   fail_if_success ram_source_calls using
     [(routeBudget.property, heapOnly), (lowerBudget.property, lower)]
   fail_if_success (solve | ram_source_calls using
-    [(routeBudget.property, tagOnly), (lowerBudget.property, lower)] <;> exact Nat.le_refl _)
+    [(routeBudget.property, tagOnly), (lowerBudget.property, lower)])
   -- Neither omitting the update nor supplying the router again prices it.
   fail_if_success (solve | ram_source_calls using
     [(routeBudget.property, route)] <;> exact Nat.le_refl _)
   fail_if_success ram_source_calls using
     [(routeBudget.property, route), (routeBudget.property, route)]
   ram_source_calls using [(routeBudget.property, route), (lowerBudget.property, lower)]
-  all_goals exact Nat.le_refl _
 
 end Complexity.Language.Examples.SegmentBeats

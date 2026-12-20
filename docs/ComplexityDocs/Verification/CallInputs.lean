@@ -49,9 +49,8 @@ their call sites. Arithmetic may still require `ram_bound [definition]`.
 Import `Complexity.Program.Automation` or the focused module
 `Complexity.Computability.Ram.Compiler.Language.LocalCalls`.
 For a paired statement, try `ram_source_calls +local using [spec, bound]`.
-The optional list can contain any number of instantiated source and
-resource proofs in any order. The tactic also considers local contract
-hypotheses. Write `function_budget% p f on pre +local using [...]` to
+List source and resource proofs in any order. The tactic also
+considers fully specified local contracts. Write `function_budget% p f on pre +local using [...]` to
 infer both allowances on a given domain.
 
 * In the [maximum of a range](##Examples.Language.PeakBudget),
@@ -63,6 +62,22 @@ infer both allowances on a given domain.
   valid specification can now have an unsatisfied precondition.
   Append `via embedding` to transport the explicit list. Local proofs
   are already in the caller's table.
+
+## One theorem for several snapshots
+
+When a contract begins with data parameters, list the theorem once.
+For example, `source_path +local calls [lower_at]` can specialize
+the helper to the old value of a cell and then to its new value.
+An exact argument environment, a local predicate or an observed read
+can identify a parameter. The final check uses the actual heap even
+when an earlier observation suggested a possible array. A caller still
+needs evidence for any intervening frame.
+
+Supply the program, callee and any proof arguments in advance. Give a
+specific instance if the input leaves data undetermined or several
+specializations apply. The tactic does not search all local functions.
+
+## One equation for a specific invocation
 
 If you already have `run : P.eval f args h = Part.some (.ok v, h')`,
 list `run` as a source proof. An equation for the generated function

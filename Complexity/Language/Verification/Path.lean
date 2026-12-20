@@ -170,8 +170,9 @@ total contracts in call order. Use `+reads` for inferred reads or
 and any unproved helper inputs to the caller.
 
 With `+local`, choose total contracts by the reached input. The explicit
-list can also supply proven successful evaluations. Only local total
-contracts enter the search implicitly. Use the ordered mode for
+list can supply successful evaluations and contract families with
+parameters determined by the actual input. Only fully specified local
+total contracts enter the search implicitly. Use the ordered mode for
 ambiguous contracts or for inputs that still require guidance. -/
 syntax "source_path" (ppSpace sourcePathMode)? (" +local")? (&"calls" " [" term,+ "]" (" via " term:max)?)?
   (" using " "[" term,+ "]")? : tactic
