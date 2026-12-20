@@ -157,3 +157,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 79. Launch from conditional paired bounds at the original stack allowance](R79.md)
 * [R57–R79 findings in Chinese. 从一次读写到整段调用的证明复用](R57-R79-FINDINGS.md)
 * [Round 80. Derive intermediate reads and writes from the current call postcondition](R80.md)
+* [Round 81. Select reusable helper contracts by the reached arguments and heap](R81.md)

@@ -38,10 +38,38 @@ source proof can supply the current contents and frame after a
 write. See the [store and fetch](ComplexityDocs/Verification/CurrentCalls.html)
 proof starting with just the initial array and index bound. The
 structural pass prices the remaining continuation. Sequential calls
-add work and reuse stack capacity. A uniform continuation price can depend on the original
+add work and reuse stack capacity. A uniform continuation price can
+depend on the original
 mathematical inputs. Use an explicit combination rule when the price
 must instead vary with a fresh result. Unproved inputs remain goals at
 their call sites. Arithmetic may still require `ram_bound [definition]`.
+
+## Let the reached input choose the contracts
+
+Import `Complexity.Program.Automation` or the focused module
+`Complexity.Computability.Ram.Compiler.Language.LocalCalls`.
+For a paired statement, try `ram_source_calls +local using [spec, bound]`.
+The optional list can contain any number of instantiated source and
+resource proofs in any order. The tactic also considers local contract
+hypotheses. Write `function_budget% p f on pre +local using [...]` to
+infer both allowances on a given domain.
+
+* In the [maximum of a range](##Examples.Language.PeakBudget),
+  `ram_source_calls +local using [peak_total a]` reuses one specification
+  for both halves. The two induction hypotheses have the same function
+  index. Each applies only to its own range.
+* In [three alternating traversals](##Examples.Language.AlternatingBudget),
+  the last call returns to the first view after a write. A previously
+  valid specification can now have an unsatisfied precondition.
+  Append `via embedding` to transport the explicit list. Local proofs
+  are already in the caller's table.
+
+Selection checks the function in the actual program and the input at
+the reached heap. A proof can be used repeatedly. Repeating the same
+contract type does not require a choice. If two different source
+contracts apply, even at equal cost, give ordered pairs explicitly.
+Use the same ordered form to inspect a missing input or supply an
+additional mathematical fact. A hoped-for price never selects a proof.
 -/
 
 namespace ComplexityDocs.Verification.CallInputs

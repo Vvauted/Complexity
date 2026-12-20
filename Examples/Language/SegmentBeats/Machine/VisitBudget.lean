@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.CutBudget
 import Examples.Language.SegmentBeats.Execution
+import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 
 /-!
 # Work and depth of a range update
@@ -50,12 +51,9 @@ def splitBudget
     (ihR : visitBound t (p+p+1) (middle lo hi) hi ql qr cap h₃ wr (dr+1)) :
     FunctionBudgetOn Beats.program Beats.chminId (visitInput t p lo hi ql qr cap h) :=
   function_budget% Beats.program Beats.chminId on (visitInput t p lo hi ql qr cap h)
-    using [(routeBudget.property, route_total lo hi ql qr cap x a h),
-      (lowerBudget.property, lower_total pushL),
-      (lowerBudget.property, lower_total pushR),
-      (ihL, chmin_total left),
-      (ihR, chmin_total right),
-      (pullBudget.property, pull_total join)]
+    +local using [routeBudget.property, lowerBudget.property, pullBudget.property,
+      route_total lo hi ql qr cap x a h, lower_total pushL, lower_total pushR,
+      chmin_total left, chmin_total right, pull_total join]
 
 variable {s n d : Nat}
 
@@ -63,31 +61,28 @@ variable {s n d : Nat}
 calls share their stack space and the leaf helpers use one extra frame. -/
 theorem Visit.paired (run : Visit t B ql qr cap p lo hi h s f n d) :
     visitBound t p lo hi ql qr cap h (toll * n + 2) (d + 1) := by
+  have routing := routeBudget.property
+  have lowering := lowerBudget.property
+  have pulling := pullBudget.property
   induction run with
   | @skip p lo hi h x a _ mx snd _ _ act _ _ =>
-    let skip := function_budget% Beats.program Beats.chminId on (visitInput t p lo hi ql qr cap h)
-      using [(routeBudget.property, route_total lo hi ql qr cap x a h)]
-    apply skip.property.mono_bound
-    · intro _ _ _
-      ram_bound [skip, toll, layer]
-    · intro _ _ _
-      exact Nat.le_refl 1
-  | cut mx snd fx fa act update =>
-    apply (cutBudget mx snd fx fa act update).property.mono_bound
-    · intro _ _ _
-      ram_bound [cutBudget, toll, layer]
-    · intro _ _ _
-      exact Nat.le_refl 1
-  | split mx snd fx fa act indices pushL pushR left right join ihL ihR =>
-    apply (splitBudget mx snd fx fa act indices pushL pushR left right join ihL ihR).property.mono_bound
-    · intro _ _ _
-      ram_bound [splitBudget, toll, layer]
-    · intro _ _ _
-      ram_bound [splitBudget]
+    ram_source_calls_intro
+    ram_source_calls +local using [route_total lo hi ql qr cap x a h]
+    all_goals ram_bound [toll, layer]
+  | @cut p lo hi h x a s f mx snd fx fa act update =>
+    ram_source_calls_intro
+    ram_source_calls +local using [lower_total update, route_total lo hi ql qr cap x a h]
+    all_goals ram_bound [toll, layer]
+  | @split p lo hi h x a sl sr h₁ h₂ h₃ h₄ ls rs f nl nr dl dr mx snd fx fa act
+      indices pushL pushR left right join ihL ihR =>
+    ram_source_calls_intro
+    ram_source_calls +local using [route_total lo hi ql qr cap x a h,
+      lower_total pushL, lower_total pushR, chmin_total left, chmin_total right, pull_total join]
+    all_goals ram_bound [toll, layer]
 
 -- These checks concern weakening the inferred certificate and composing
 -- the actual calls. The inferred work need not be tight on every input.
-example (mx : h.read t.mx p = .ok x) (snd : h.read t.snd p = .ok a)
+variable (mx : h.read t.mx p = .ok x) (snd : h.read t.snd p = .ok a)
     (fx : x < B) (fa : a < B) (act : action lo hi ql qr cap x a = 2)
     (indices : p + p + 1 < B)
     (pushL : Lower t B (p+p) x h sl h₁)
@@ -96,7 +91,9 @@ example (mx : h.read t.mx p = .ok x) (snd : h.read t.snd p = .ok a)
     (right : Visit t B ql qr cap (p+p+1) (middle lo hi) hi h₃ rs h₄ nr dr)
     (join : Pull t B p (p+p) (p+p+1) ls rs h₄ f)
     (ihL : visitBound t (p+p) lo (middle lo hi) ql qr cap h₂ wl (dl+1))
-    (ihR : visitBound t (p+p+1) (middle lo hi) hi ql qr cap h₃ wr (dr+1)) :
+    (ihR : visitBound t (p+p+1) (middle lo hi) hi ql qr cap h₃ wr (dr+1))
+
+example :
     let step := splitBudget mx snd fx fa act indices pushL pushR left right join ihL ihR
     ¬ (step.work ≤ step.work - 1) ∧ ¬ (step.depth ≤ max dl dr + 1) ∧
       visitBound t p lo hi ql qr cap h step.work step.depth := by
@@ -131,5 +128,51 @@ example (mx : h.read t.mx p = .ok x) (snd : h.read t.snd p = .ok a)
     (routeBudget.property, route), (lowerBudget.property, first), (lowerBudget.property, second),
     (ihL, lhs), (ihR, rhs), (pullBudget.property, finish)]
   all_goals exact Nat.le_refl _
+
+-- Local selection checks each entry before consuming a contract.
+example :
+    let step := splitBudget mx snd fx fa act indices pushL pushR left right join ihL ihR
+    visitBound t p lo hi ql qr cap h step.work step.depth := by
+  dsimp only
+  ram_source_calls_intro
+  have routing := routeBudget.property
+  have lowering := lowerBudget.property
+  have pulling := pullBudget.property
+  have route := route_total lo hi ql qr cap x a h
+  have first := lower_total pushL
+  have rhs := chmin_total right
+  have finish := pull_total join
+  have lhs := chmin_total left
+  -- The first push cannot stand in for the second at its new entry.
+  fail_if_success ram_source_calls +local
+  have second := lower_total pushR
+  ram_source_calls +local
+  all_goals exact Nat.le_refl _
+
+example :
+    let step := splitBudget mx snd fx fa act indices pushL pushR left right join ihL ihR
+    visitBound t p lo hi ql qr cap h step.work step.depth := by
+  have resultOnly := (chmin_total left).consequence (post' := fun _ _ result _ => result = ls)
+    (fun _ _ pre => pre) (fun _ _ _ _ _ post => post.1)
+  -- The right child needs the heap returned by the left child.
+  fail_if_success
+    ram_source_calls_intro
+    ram_source_calls +local using [routeBudget.property, lowerBudget.property, pullBudget.property,
+      route_total lo hi ql qr cap x a h, lower_total pushL, lower_total pushR,
+      chmin_total right, pull_total join]
+  exact (splitBudget mx snd fx fa act indices pushL pushR left right join ihL ihR).property
+
+example :
+    let step := splitBudget mx snd fx fa act indices pushL pushR left right join ihL ihR
+    visitBound t p lo hi ql qr cap h step.work step.depth := by
+  have resultOnly := (chmin_total left).consequence (post' := fun _ _ result _ => result = ls)
+    (fun _ _ pre => pre) (fun _ _ _ _ _ post => post.1)
+  -- Both left contracts apply at the same entry.
+  fail_if_success
+    ram_source_calls_intro
+    ram_source_calls +local using [routeBudget.property, lowerBudget.property, pullBudget.property,
+      route_total lo hi ql qr cap x a h, lower_total pushL, lower_total pushR,
+      chmin_total left, chmin_total right, pull_total join]
+  exact (splitBudget mx snd fx fa act indices pushL pushR left right join ihL ihR).property
 
 end Complexity.Language.Examples.SegmentBeats

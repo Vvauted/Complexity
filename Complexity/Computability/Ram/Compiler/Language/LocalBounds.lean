@@ -26,26 +26,48 @@ private structure Candidate where
   fn : Lean.Expr
   pre : Lean.Expr
 
-private def candidate? (proof : Lean.Expr) : MetaM (Option Candidate) := do
+private def candidate? (proof : Lean.Expr) (both explicit : Bool) : MetaM (Option Candidate) := do
   let proof ← instantiateMVars proof
   if proof.hasExprMVar then return none
   let type := (← instantiateMVars (← inferType proof)).consumeMData.headBeta.consumeMData
-  if type.hasExprMVar then return none
-  let_expr FunctionWorkDepth _ program fn pre _ _ := type | return none
-  return some ⟨proof, type, program, fn, pre⟩
+  if type.hasExprMVar || !(← isProp type) then return none
+  let known := fun (e : Lean.Expr) =>
+    e.isAppOfArity ``FunctionWorkDepth 6 ||
+      (both && e.isAppOfArity ``Complexity.Language.FunctionTotal 5)
+  -- A named induction motive can hide the certificate. Stop reducing at
+  -- the contract itself. Do not expand unrelated local definitions.
+  let type ← if known type then pure type else do
+    let reduce := whnfHeadPred type fun e => return !(known e)
+    if explicit then reduce else withReducible reduce
+  unless known type do return none
+  let args := type.getAppArgs
+  return some ⟨proof, type, args[1]!, args[2]!, args[3]!⟩
 
 /-- Elaborate helpers before splitting. A misspelled helper is never
 silently skipped because a different candidate happens to work. -/
-private def collect (helpers : Array (TSyntax `term)) : TacticM (Array Candidate) :=
+private def collect (helpers : Array (TSyntax `term)) (both := false)
+    (viaTable : Option (TSyntax `term) := none) : TacticM (Array Candidate) :=
     withMainContext do
   let mut candidates := #[]
   for helper in helpers do
-    let some c ← candidate? (← elabTerm helper none)
-      | throwErrorAt helper "expected a determined FunctionWorkDepth proof"
-    candidates := candidates.push c
+    let some c ← candidate? (← elabTerm helper none) both true
+      | if both then
+          throwErrorAt helper "expected a determined FunctionWorkDepth or FunctionTotal proof"
+        else throwErrorAt helper "expected a determined FunctionWorkDepth proof"
+    if let some bridge := viaTable then
+      let proof ← Term.exprToSyntax c.proof
+      let linked ← if c.type.isAppOf ``FunctionWorkDepth then
+          `(ram_source_imported% (FunctionWorkDepth.renameCalls $bridge $proof))
+        else
+          `(ram_source_imported% (Complexity.Language.FunctionTotal.renameCalls $bridge $proof))
+      let some imported ← candidate? (← elabTerm linked none) true true
+        | throwErrorAt helper "the transported contract still has unknown parameters"
+      candidates := candidates.push imported
+    else
+      candidates := candidates.push c
   for decl in ← getLCtx do
     if decl.isImplementationDetail then continue
-    if let some c ← candidate? decl.toExpr then
+    if let some c ← candidate? decl.toExpr both false then
       candidates := candidates.push c
   return candidates
 
@@ -64,31 +86,49 @@ private def accepts (candidate : Candidate) (args entry : Lean.Expr) : TacticM B
     Ram.LanguageCompiler.Tactic.normalizeValues
     Ram.LanguageCompiler.Tactic.onGoals (evalTactic (← `(tactic| ram_call_input)))
 
-private def choose (candidates : Array Candidate) (program stmt entry : Lean.Expr) :
-    TacticM (TSyntax `term) := withMainContext do
+private def choose (candidates : Array Candidate) (program stmt entry : Lean.Expr)
+    (total := false) (chain := false) : TacticM (TSyntax `term) := withMainContext do
   let_expr Complexity.Language.Stmt.call _ _ _ fn args _ := stmt
     | throwError "expected a source call"
   let mut options := #[]
   for c in candidates do
+    if c.type.isAppOf ``Complexity.Language.FunctionTotal != total then continue
     unless ← withNewMCtxDepth (isDefEq c.program program <&&> isDefEq c.fn fn) do continue
     if options.any (fun (o : Candidate) => o.type == c.type) then continue
     options := options.push c
+  let role := if total then "source" else "resource"
   if options.isEmpty then
-    throwError "no paired resource proof for call to {fn} in {program}"
+    unless chain do throwError "no paired resource proof for call to {fn} in {program}"
+    throwError "no {role} contract for call to {fn} in {program}"
   if options.size > 1 then
     options ← options.filterM fun c => accepts c args entry
     if options.isEmpty then
-      throwError "no competing domain could be proved for {fn}, select one with ram_source_bounds using"
+      unless chain do
+        throwError "no competing domain could be proved for {fn}, select one with ram_source_bounds using"
+      throwError "no {role} domain could be proved for {fn}, select one with ram_source_calls using"
     if options.size > 1 then
-      throwError "multiple applicable resource proofs for {fn}, select one with ram_source_bounds using"
+      unless chain do
+        throwError "multiple applicable resource proofs for {fn}, select one with ram_source_bounds using"
+      throwError "multiple applicable {role} contracts for {fn}, select one with ram_source_calls using"
   let some picked := options[0]? | failure
   Term.exprToSyntax picked.proof
+
+/-- Select both contracts at the actual call. Transport explicitly
+supplied helpers once. Local hypotheses already belong to the caller.
+A single candidate still has to prove its domain in the real call rule. -/
+def pairSelector (helpers : Array (TSyntax `term)) (viaTable : Option (TSyntax `term)) :
+    TacticM (Lean.Expr → Lean.Expr → Lean.Expr → TacticM (TSyntax `term × TSyntax `term)) := do
+  let candidates ← collect helpers true viaTable
+  return fun program stmt entry => do
+    let bound ← choose candidates program stmt entry false true
+    let total ← choose candidates program stmt entry true true
+    return (bound, total)
 
 private def step (helpers hints : Array (TSyntax `term)) : TacticM Unit :=
     withoutRecover <| focus do
   let candidates ← collect helpers
   evalTactic (← `(tactic| apply StmtWorkDepth.mono))
-  WorkDepthTactic.inferBounds #[] (some (choose candidates))
+  WorkDepthTactic.inferBounds #[] (some fun p s e => choose candidates p s e)
   Ram.LanguageCompiler.Tactic.onGoals do
     unless ← tryTactic (BoundArithmetic.close hints) do
       discard <| tryTactic (evalTactic (← `(tactic| ram_call_input)))

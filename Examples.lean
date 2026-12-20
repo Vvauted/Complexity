@@ -66,6 +66,7 @@ import Examples.Language.Payload
 import Examples.Language.Peak
 import Examples.Language.PeakCompiled
 import Examples.Language.PeakBudget
+import Examples.Language.AlternatingBudget
 import Examples.Language.PeakProgram
 import Examples.Language.PeakResources
 import Examples.Language.PhysicalFrames

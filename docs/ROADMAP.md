@@ -127,13 +127,20 @@ A continuing round and a direct return both reuse the same capacity.
 For state-dependent loop bounds the interactive depth step still stops
 at the loop by default. Use `ram_source_depth_step +loops` to request
 the uniform rule. For [consecutive calls](ComplexityDocs/Verification/CallInputs.lean),
-give the contracts in execution order. A later precondition may need an
+one option is to give the contracts in execution order. A later precondition may need an
 observation from an earlier postcondition at its actual returned heap.
 For a straight-line chain on a specified domain, use
 `function_budget% program fn on pre using [(resources, total), …]`
 to infer both prices. Calls can be separated by primitive bindings,
 known tests, reads, assignments and stores. Supply one pair for each
-reached call. Each operation uses the current heap. The
+reached call. Alternatively, use `+local` with a collection of contracts.
+A [recursive descent](../Examples/Language/PeakBudget.lean) can use
+two induction hypotheses for the same function, one for each half.
+The [alternating traversal](../Examples/Language/AlternatingBudget.lean)
+uses the same helper three times. At the last call it needs a proof
+about the updated contents of the first buffer. The solver checks
+applicability at each entry and asks for a choice when different
+contracts apply. Each operation uses the current heap. The
 [store example](ComplexityDocs/Verification/IntermediateCalls.lean)
 uses the first return to select a cell, updates it and calls a reader
 there. An [alternative proof](ComplexityDocs/Verification/CurrentCalls.lean)

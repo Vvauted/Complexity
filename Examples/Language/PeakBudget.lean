@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.PeakCompiled
-import Complexity.Computability.Ram.Compiler.Language.CallInputs
-import Complexity.Computability.Ram.Compiler.Language.FunctionBudgetOn
+import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 
 /-!
 # Work and nesting for maximum by bisection
@@ -32,10 +31,10 @@ theorem peak_bounds {xs : Buffer .nat} {h : Heap} {lo n : Nat} {a : Array Nat}
     rintro args heap ⟨same, kept⟩
     subst args heap
     by_cases two : 2 ≤ n
-    · have left := ih _ (half_lt two) (lo := lo) (by omega)
-      have right := ih _ (sub_half_lt two) (lo := lo + n / 2) (by omega)
+    · have right := ih _ (sub_half_lt two) (lo := lo + n / 2) (by omega)
+      have left := ih _ (half_lt two) (lo := lo) (by omega)
       have room := depth_half two
-      ram_source_calls using [(left, peak_total a), (right, peak_total a)]
+      ram_source_calls +local using [peak_total a]
       refine le_trans ?_ (work_half toll two)
       ram_bound [toll, layer]
     · rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl <;>
