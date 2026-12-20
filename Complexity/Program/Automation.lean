@@ -41,6 +41,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.PathTrace
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
+import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.CallSeries
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized

@@ -60,6 +60,19 @@ work and every remaining obligation. The outstanding work is:
   statements and same-program RAM bounds, and check the library, Examples and
   manual together on 0v0.
 
+**Sharing work and internal call depth.** The
+[paired statement and function bounds](ComplexityDocs/Verification/WorkDepth.lean)
+let an author choose branches, unpack a representation and take recursive
+hypotheses once. The existing two structural passes still calculate their
+own bounds. The result applies to successful realizations. Establish
+termination and realizability separately, and account for other storage
+when deriving a space bound. A [measured continuation](ComplexityDocs/Verification/MeasuredGuards.lean)
+can retain source guard facts across calls. For a list of preloaded
+operations use [series](ComplexityDocs/Verification/ArenaSeries.lean)
+with [admission](ComplexityDocs/Verification/BatchAdmission.lean).
+A bound on additional reservations proves admission only. Deriving
+per-operation evidence from arbitrary representations remains open.
+
 **Checked local-return boundary:** nested scratch and `while` value blocks now
 use visible completion contracts. `Scope.make` exercises a reachable local
 return from its loop; the source contract and actual RAM workspace theorem have

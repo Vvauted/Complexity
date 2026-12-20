@@ -72,6 +72,7 @@ import Examples.Language.Remainder
 import Examples.Language.Scalar
 import Examples.Language.ScalarCompiled
 import Examples.Language.Scope
+import Examples.Language.WorkDepth
 import Examples.Language.ScopeCompiled
 import Examples.Language.ScopeCompiledWork
 import Examples.Language.SessionResources
@@ -82,6 +83,7 @@ import Examples.Language.SegmentBeats.Representation.Checks
 import Examples.Language.SegmentBeats.Sequence
 import Examples.Language.SuffixAutomaton.Sequence.Compiled
 import Examples.Language.Splay.Amortized
+import Examples.Language.SplayWorkDepth
 import Examples.Language.Splay.Compiled
 import Examples.Language.Splay.Correctness
 import Examples.Language.Splay.Cost

@@ -105,3 +105,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 35. Admit a schedule from pointwise evidence and aggregate headroom](R35.md)
 * [Round 36. Share explicitly selected proof fields with a tactic](R36.md)
 * [Round 37. Retain measured branch observations at effects](R37.md)
+* [Round 38. Reuse recursive proofs of work and internal call depth](R38.md)
