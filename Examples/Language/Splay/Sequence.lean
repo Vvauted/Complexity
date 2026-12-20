@@ -5,7 +5,8 @@ Authors: vvauted
 -/
 import Examples.Language.Splay.Compiled
 import Examples.Language.Splay.Amortized
-import Complexity.Computability.Ram.Compiler.Language.CallSeries
+import Examples.Language.SplayWorkDepth
+import Complexity.Computability.Ram.Compiler.Language.CallSeries.Space
 
 /-!
 # Amortized bounds for consecutive actual RAM splay calls
@@ -85,12 +86,60 @@ structure SplayRunHistory {w : Nat} (heapLimit : Nat) (placement : Nat → Ram.W
   instruction_bound : ∀ i, i < count →
     steps i ≤ splayInstructionFactor * (searchDepth key (queries i) (trees i) + 1)
 
-/-- Consecutive actual runner invocations admit the logarithmic amortized
-bound. Only initial representation and explicit word/code/stack capacities are
-assumed; every per-access instruction bound is proved by `splay_execute`.
-The initial potential is charged and final potential retained, including for
-empty trees and zero accesses. -/
-theorem splay_sequence_runUntil {w heapLimit : Nat} {placement : Nat → Ram.Word w}
+/-- Launch one access at the common capacity for trees of the given size.
+The charge and address evidence describe the same halted invocation. -/
+theorem splay_execute_within {w heapLimit nodes : Nat} {placement : Nat → Ram.Word w}
+    {key : Nat → Nat} {keys left right : Buffer .nat} {query : Nat} {tree : Tree Nat}
+    {heap : Heap} {entry : Ram.Source.State w}
+    (input : Input key keys left right tree heap) (size : tree.numNodes = nodes)
+    (capacity : FunctionCapacity Implementation.program Implementation.splayId w
+      (nodes / 2) heapLimit)
+    (keysFit : keys.length < 2 ^ w) (leftFit : left.length < 2 ^ w)
+    (rightFit : right.length < 2 ^ w) (queryFit : query < 2 ^ w)
+    (memory : HeapRep placement heapLimit heap entry) :
+    ∃ outcome : FunctionExecution Implementation.program Implementation.splayId heapLimit placement
+        (Implementation.splay_args keys left right (root tree) query) heap entry,
+      Post key keys left right query tree heap outcome.value outcome.heap ∧
+      outcome.result.steps ≤ splayInstructionFactor * (searchDepth key query tree + 1) ∧
+      outcome.Within (nodes / 2) := by
+  have depthBound : splayDepthBound tree ≤ nodes / 2 :=
+    (splayDepthBound_le_numNodes tree).trans_eq (congrArg (fun n => n / 2) size)
+  let launch : FunctionLaunch Implementation.program Implementation.splayId
+      (nodes / 2) heapLimit placement
+      (Implementation.splay_args keys left right (root tree) query) heap entry := {
+    toFunctionCapacity := capacity
+    arguments := splay_args_fits input.represented keysFit leftFit rightFit queryFit
+    memory := memory }
+  have pair := splay_workDepth_at key query tree
+  obtain ⟨outcome, property, bounded, within⟩ :=
+    launch.execute_le_within_of_rangePreserving (splay_total key query tree)
+      (program_rangePreserving w) pair.depth pair.cost ⟨rfl, rfl, input⟩
+      (nested := fun _ => ⟨rfl, rfl, input.represented⟩)
+      (capacity := fun _ _ => depthBound)
+  exact ⟨outcome, property, bounded.trans (splayInvocationBound_le key query tree), within⟩
+
+namespace Complete
+
+variable {w heapLimit : Nat} {placement : Nat → Ram.Word w} {key : Nat → Nat}
+  {keys left right : Buffer .nat} {queries : Nat → Nat} {count : Nat}
+  {initial : Tree Nat} {heap : Heap} {entry : Ram.Source.State w}
+  (history : SplayRunHistory heapLimit placement key keys left right queries count
+    initial heap entry)
+
+/-- Union of actual reads and writes, counting reused addresses only once. -/
+def accesses : Finset (Ram.Word w) :=
+  (Finset.range count).biUnion fun i =>
+    Ram.heapAccesses (lowerCode Implementation.program Implementation.splayId) (history.steps i)
+      (Ram.LocalCompiler.Function.start (programControl Implementation.program) heapLimit
+        (envWords placement
+          (Implementation.splay_args keys left right (root (history.trees i)) (queries i)))
+        (history.entries i))
+
+/-- Run the requests in order, carrying the actual halted state into each
+next launch. The uniform estimate charges the worst initial shape. The
+second estimate retains both potentials. The physical bound counts each
+address once across all calls, including reused stack words. -/
+theorem run_with_space {w heapLimit : Nat} {placement : Nat → Ram.Word w}
     (key : Nat → Nat) (keys left right : Buffer .nat)
     (queries : Nat → Nat) (count : Nat) (initialTree : Tree Nat) {initialHeap : Heap}
     (input : Input key keys left right initialTree initialHeap)
@@ -102,11 +151,17 @@ theorem splay_sequence_runUntil {w heapLimit : Nat} {placement : Nat → Ram.Wor
     (memory : HeapRep placement heapLimit initialHeap initialEntry) :
     ∃ history : SplayRunHistory heapLimit placement key keys left right queries count
         initialTree initialHeap initialEntry,
+      ((∑ i ∈ Finset.range count, history.steps i : Nat) : ℝ) ≤
+        (splayInstructionFactor : ℝ) * ((count : ℝ) *
+          (3 * Real.logb 2 ((initialTree.numNodes + 1 : Nat) : ℝ) + 2) +
+          (initialTree.numNodes : ℝ) *
+            Real.logb 2 ((initialTree.numNodes + 1 : Nat) : ℝ)) ∧
       ((∑ i ∈ Finset.range count, history.steps i : Nat) : ℝ) +
           (splayInstructionFactor : ℝ) * potential (history.trees count) ≤
         (splayInstructionFactor : ℝ) * ((count : ℝ) *
           (3 * Real.logb 2 ((initialTree.numNodes + 1 : Nat) : ℝ) + 2) +
-          potential initialTree) := by
+          potential initialTree) ∧
+      (accesses history).card ≤ splaySequenceCapacity heapLimit initialTree.numNodes := by
   let plan : CallSeries Implementation.program Implementation.splayId (Tree Nat) := {
     args := fun i tree => Implementation.splay_args keys left right (root tree) (queries i)
     valid := fun tree h => Input key keys left right tree h ∧
@@ -116,24 +171,17 @@ theorem splay_sequence_runUntil {w heapLimit : Nat} {placement : Nat → Ram.Wor
       SplayTrace (searchFocus key (queries i) tree) tree next (searchDepth key (queries i) tree) ∧
       Heap.PreservesOutside (linkCells left right tree) h finish ∧
       steps ≤ splayInstructionFactor * (searchDepth key (queries i) tree + 1) }
-  have advance : plan.Advances heapLimit placement count := by
+  have advance : plan.AdvancesWith heapLimit placement count
+      (fun _ _ _ _ result => result.Within (initialTree.numNodes / 2)) := by
     intro i hi tree h entry current represented
-    have depthBound : splayDepthBound tree ≤ initialTree.numNodes / 2 :=
-      (splayDepthBound_le_numNodes tree).trans_eq
-        (congrArg (fun nodes => nodes / 2) current.2.2)
-    let launch : FunctionLaunch Implementation.program Implementation.splayId
-        (splayDepthBound tree) heapLimit placement
-        (Implementation.splay_args keys left right (root tree) (queries i)) h entry := {
-      toFunctionCapacity := capacity.mono_depth depthBound
-      arguments := splay_args_fits current.1.represented keysFit leftFit rightFit (queriesFit i hi)
-      memory := represented }
-    obtain ⟨outcome, ⟨final, valueEq, finalRep, trace, frame⟩, _, bounded⟩ :=
-      splay_execute key keys left right (queries i) tree current.1 launch
-    refine ⟨outcome, final, ?_, valueEq, trace, frame, bounded⟩
+    obtain ⟨outcome, ⟨final, valueEq, finalRep, trace, frame⟩, bounded, within⟩ :=
+      splay_execute_within current.1 current.2.2 capacity keysFit leftFit rightFit
+        (queriesFit i hi) represented
+    refine ⟨outcome, final, ?_, ⟨valueEq, trace, frame, bounded⟩, within⟩
     exact ⟨⟨finalRep, trace.inorder_eq.symm ▸ current.1.unique,
         input.keysLeft, input.keysRight, input.leftRight⟩,
       trace.inorder_eq.trans current.2.1, trace.numNodes_eq.trans current.2.2⟩
-  obtain ⟨chain⟩ := plan.exists_history (initial := initialTree)
+  obtain ⟨chain, kept⟩ := plan.exists_history_with (initial := initialTree)
     ⟨input, rfl, rfl⟩ memory advance
   let history : SplayRunHistory heapLimit placement key keys left right queries count
       initialTree initialHeap initialEntry := {
@@ -158,14 +206,46 @@ theorem splay_sequence_runUntil {w heapLimit : Nat} {placement : Nat → Ram.Wor
       simpa only [(chain.post i hi).1] using chain.returned i hi
     resumed := chain.resumed
     instruction_bound := fun i hi => (chain.post i hi).2.2.2 }
-  refine ⟨history, ?_⟩
-  have bound := sum_steps_add_potential_le
-    (trees := history.trees)
-    (focus := fun i => searchFocus key (queries i) (history.trees i))
-    (rotations := fun i => searchDepth key (queries i) (history.trees i))
-    (steps := history.steps) (m := count) (K := splayInstructionFactor)
-    history.trace history.instruction_bound
-  simpa only [history.initial_tree] using bound
+  refine ⟨history, ?_, ?_, chain.heapAccesses_card_le kept⟩
+  · simpa only [history.initial_tree] using
+      sum_steps_le_log (trees := history.trees)
+        (focus := fun i => searchFocus key (queries i) (history.trees i))
+        (rotations := fun i => searchDepth key (queries i) (history.trees i))
+        history.trace history.instruction_bound
+  · simpa only [history.initial_tree] using
+      sum_steps_add_potential_le (trees := history.trees)
+        (focus := fun i => searchFocus key (queries i) (history.trees i))
+        (rotations := fun i => searchDepth key (queries i) (history.trees i))
+        history.trace history.instruction_bound
+
+end Complete
+
+/-- Consecutive actual runner invocations admit the logarithmic amortized
+bound. Only initial representation and explicit word/code/stack capacities are
+assumed. Each invocation uses `splay_execute_within`.
+The initial potential is charged and final potential retained, including for
+empty trees and zero accesses. -/
+theorem splay_sequence_runUntil {w heapLimit : Nat} {placement : Nat → Ram.Word w}
+    (key : Nat → Nat) (keys left right : Buffer .nat)
+    (queries : Nat → Nat) (count : Nat) (initialTree : Tree Nat) {initialHeap : Heap}
+    (input : Input key keys left right initialTree initialHeap)
+    (capacity : FunctionCapacity Implementation.program Implementation.splayId w
+      (initialTree.numNodes / 2) heapLimit)
+    (keysFit : keys.length < 2 ^ w) (leftFit : left.length < 2 ^ w)
+    (rightFit : right.length < 2 ^ w) (queriesFit : ∀ i, i < count → queries i < 2 ^ w)
+    (initialEntry : Ram.Source.State w)
+    (memory : HeapRep placement heapLimit initialHeap initialEntry) :
+    ∃ history : SplayRunHistory heapLimit placement key keys left right queries count
+        initialTree initialHeap initialEntry,
+      ((∑ i ∈ Finset.range count, history.steps i : Nat) : ℝ) +
+          (splayInstructionFactor : ℝ) * potential (history.trees count) ≤
+        (splayInstructionFactor : ℝ) * ((count : ℝ) *
+          (3 * Real.logb 2 ((initialTree.numNodes + 1 : Nat) : ℝ) + 2) +
+          potential initialTree) := by
+  obtain ⟨history, _, telescoping, _⟩ :=
+    Complete.run_with_space key keys left right queries count initialTree input capacity
+      keysFit leftFit rightFit queriesFit initialEntry memory
+  exact ⟨history, telescoping⟩
 
 /-- A shape-uniform total instruction bound for the constructed actual RAM
 history. The initial tree contributes its `n log₂ (n + 1)` credit; final credit
@@ -187,15 +267,9 @@ theorem splay_sequence_runUntil_log {w heapLimit : Nat} {placement : Nat → Ram
           (3 * Real.logb 2 ((initialTree.numNodes + 1 : Nat) : ℝ) + 2) +
           (initialTree.numNodes : ℝ) *
             Real.logb 2 ((initialTree.numNodes + 1 : Nat) : ℝ)) := by
-  obtain ⟨history, _⟩ := splay_sequence_runUntil key keys left right queries count initialTree
-    input capacity keysFit leftFit rightFit queriesFit initialEntry memory
-  refine ⟨history, ?_⟩
-  have bound := sum_steps_le_log
-    (trees := history.trees)
-    (focus := fun i => searchFocus key (queries i) (history.trees i))
-    (rotations := fun i => searchDepth key (queries i) (history.trees i))
-    (steps := history.steps) (m := count) (K := splayInstructionFactor)
-    history.trace history.instruction_bound
-  simpa only [history.initial_tree] using bound
+  obtain ⟨history, uniform, _, _⟩ :=
+    Complete.run_with_space key keys left right queries count initialTree input capacity
+      keysFit leftFit rightFit queriesFit initialEntry memory
+  exact ⟨history, uniform⟩
 
 end Complexity.Language.Examples.Splay

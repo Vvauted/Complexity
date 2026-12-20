@@ -25,15 +25,6 @@ variable {w heapLimit : Nat} {placement : Nat → Ram.Word w} {key : Nat → Nat
   (history : SplayRunHistory heapLimit placement key keys left right queries count
     initial heap entry)
 
-/-- Union of actual reads and writes, counting reused addresses only once. -/
-def accesses : Finset (Ram.Word w) :=
-  (Finset.range count).biUnion fun i =>
-    Ram.heapAccesses (lowerCode Implementation.program Implementation.splayId) (history.steps i)
-      (Ram.LocalCompiler.Function.start (programControl Implementation.program) heapLimit
-        (envWords placement
-          (Implementation.splay_args keys left right (root (history.trees i)) (queries i)))
-        (history.entries i))
-
 variable (input : Input key keys left right initial heap)
   (capacity : FunctionCapacity Implementation.program Implementation.splayId w
     (initial.numNodes / 2) heapLimit)
@@ -53,20 +44,9 @@ theorem accesses_below {address : Ram.Word w} (member : address ∈ accesses his
   have current : Input key keys left right (history.trees i) (history.heaps i) :=
     ⟨history.represented i lt.le, order.symm ▸ input.unique,
       input.keysLeft, input.keysRight, input.leftRight⟩
-  let launch : FunctionLaunch Implementation.program Implementation.splayId
-      (initial.numNodes / 2) heapLimit placement
-      (Implementation.splay_args keys left right (root (history.trees i)) (queries i))
-      (history.heaps i) (history.entries i) := {
-    toFunctionCapacity := capacity
-    arguments := splay_args_fits current.represented keysFit leftFit rightFit (queriesFit i lt)
-    memory := history.memory i lt.le }
-  have pair := splay_workDepth_at key (queries i) (history.trees i)
   obtain ⟨outcome, _, _, within⟩ :=
-    launch.execute_le_within_of_rangePreserving (splay_total key (queries i) (history.trees i))
-      (program_rangePreserving w) pair.depth pair.cost ⟨rfl, rfl, current⟩
-      (nested := fun _ => ⟨rfl, rfl, current.represented⟩)
-      (capacity := fun _ _ => (splayDepthBound_le_numNodes _).trans_eq
-        (congrArg (fun n => n / 2) size))
+    splay_execute_within current size capacity keysFit leftFit rightFit
+      (queriesFit i lt) (history.memory i lt.le)
   have same : history.steps i = outcome.result.steps :=
     congrArg Ram.RunResult.steps (Option.some.inj ((history.run i lt).symm.trans outcome.run_halted))
   rw [same] at touched
