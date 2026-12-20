@@ -14,7 +14,8 @@ import Complexity.Language.Heap.FrameRules
 
 `arena_path` composes fixed-cursor readiness rules. It introduces the
 actual branch tests and access equations, reuses checked stores
-and read bounds and normalizes word checks locally.
+and read bounds and normalizes word checks locally. At entry it also
+makes the size equality of each supplied buffer observation available.
 Remaining path certificates and mathematical inequalities are ordinary
 goals. A path certificate neither establishes success nor estimates time.
 Use `set_option trace.Complexity.arenaPath true` to see rule applications,
@@ -49,6 +50,26 @@ private def keep (hint : Name) (proof : Lean.Expr) : TacticM Unit := withMainCon
   let goal ← (← getMainGoal).assert name (← inferType proof) proof
   let (_, goal) ← goal.intro name
   replaceMainGoal [goal]
+
+/-- Derive one size equality for each observation at entry. Exposing a
+size does not transport the observation or recover contents after a store. -/
+private def entrySizes : TacticM Unit := liftMetaTactic fun initial => initial.withContext do
+  let context ← getLCtx
+  let mut known : ExprSet := {}
+  for decl in context do
+    if !decl.isImplementationDetail then known := known.insert decl.type.consumeMData
+  let mut goal := initial
+  for decl in context do
+    if decl.isImplementationDetail then continue
+    let type := (← instantiateMVars decl.type).consumeMData
+    unless type.isAppOf ``Complexity.Language.Buffer.Contents && !type.hasExprMVar do continue
+    let h ← mkAppM ``Complexity.Language.Buffer.Contents.size_eq #[decl.toExpr]
+    let size := (← inferType h).consumeMData
+    if known.contains size then continue
+    known := known.insert size
+    let (_, next) ← goal.note (← mkFreshUserName `viewSize) h
+    goal := next
+  return [goal]
 
 /-- Compile the fixed simplification set once per invocation. It contains
 only global declarations. Do not collect assumptions from a branch or
@@ -181,6 +202,7 @@ private def step (compact : Bool) (rules : MkSimpContextResult) : TacticM Bool :
 /-- Visit premises in source order. End each local elaboration context
 before starting the next one, including through long binding chains. -/
 private def walk (compact : Bool) (rules : MkSimpContextResult) : TacticM Unit := do
+  entrySizes
   let mut work ← getUnsolvedGoals
   let mut remaining := #[]
   while !work.isEmpty do

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 vvauted. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: vvauted
+-/
 import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Language.Tactic.Observations
 
@@ -113,5 +118,33 @@ The second successful read already bounds its index `j` in the continuation.
 The manual `early` proof closes the suffix with `arena_path` alone, at the
 price of applying both read rules and deriving both bounds by hand.
 -/
+
+/-!
+## Follow links after a store to another view
+
+For a dense table, every link points inside the mathematical array.
+The first load selects the index of the second. At entry `arena_path`
+takes `a.size = xs.length` from the visible `xs.Contents h a`. Supply
+`a.size < 2 ^ w` for the descriptor and a separate bound on the links.
+
+Here the path starts at `next`. The size still describes the same view,
+but the payload bounds depend on what the store could have changed.
+Separation lets the read proof follow both loads back to `h`, even
+when the two views share an object. Without separation the replacement
+itself could exceed the word range.
+-/
+
+/-- Check the existing two-load path on the heap reached by a disjoint write. -/
+private theorem afterStore {a : Array Nat} {other : Buffer .nat} {next : Heap} {j v : Nat}
+    (seen : xs.Contents h a) (room : a.size < 2 ^ w)
+    (links : ∀ k (hk : k < a.size), a[k] < a.size)
+    (write : h.write other j v = .ok next) (apart : other.Disjoint xs) :
+    PathReady p w limit depth splice (entry next xs i) cursor := by
+  unfold entry
+  fail_if_success (clear seen; arena_path; done)
+  fail_if_success (clear room; arena_path; done)
+  fail_if_success (clear links; arena_path; done)
+  fail_if_success (clear apart; arena_path; done)
+  arena_path
 
 end ComplexityDocs.Verification.PathEvidence
