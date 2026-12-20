@@ -72,6 +72,7 @@ import Examples.Language.MeasuredIteration
 import Examples.Language.OptionalBuffer
 import Examples.Language.OptionalBufferCompiled
 import Examples.Language.Program
+import Examples.Language.ReadGuards
 import Examples.Language.RegisteredCalls
 import Examples.Language.ProgramCompiled
 import Examples.Language.Remainder

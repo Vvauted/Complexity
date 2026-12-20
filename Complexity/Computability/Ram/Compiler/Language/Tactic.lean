@@ -327,16 +327,49 @@ private def applyCostRule (rule : TSyntax `term) (normalizeCallBound := false) :
       let type ← whnf (← pending.getType)
       return !type.isConstOf ``Nat) rule.raw
 
+/-- Compare the inputs of reads, without reducing the read operation itself.
+Equal results alone say nothing about the heap, view or selected index. -/
+private def sameRead (a b : Lean.Expr) : MetaM Bool := withNewMCtxDepth do
+  for x in a.getAppArgs, y in b.getAppArgs do
+    unless ← isDefEq x y do return false
+  return true
+
+/-- Use one expression for definitionally identical reads within the guard
+proof. A syntactic simplifier can otherwise miss the equality between a
+supplied observation and the value introduced by a source read. -/
+private def alignReads : TacticM Unit := liftMetaTactic fun initial => do
+  let mut goal := initial
+  let mut reads : Array Lean.Expr := #[]
+  for decl in ← initial.withContext getLCtx do
+    let type := (← instantiateMVars decl.type).consumeMData
+    let some (_, lhs, rhs) := type.eq? | continue
+    let lhs := lhs.consumeMData
+    unless lhs.isAppOfArity ``Complexity.Language.Heap.read 4 &&
+        rhs.isAppOf ``Except.ok && !type.hasExprMVar do continue
+    let some prior ← goal.withContext (reads.findM? (sameRead lhs)) | do
+      reads := reads.push lhs
+      continue
+    unless prior == lhs do
+      let aligned ← goal.withContext (mkEq prior rhs)
+      goal ← goal.replaceLocalDeclDefEq decl.fvarId aligned
+  return [goal]
+
+/-- Common guard proof for the work and depth passes. Its local changes
+are confined to that proof. The calling rule restores the previous state
+if this cannot justify taking the selected branch. -/
+def closeBranchGuard : TacticM Unit := do
+  normalizeValues
+  onGoals alignReads
+  evalTactic (← `(tactic| all_goals simp_all only [Except.ok.injEq, Option.some.injEq]))
+  evalTactic (← `(tactic| all_goals first | assumption | (norm_num; done) | omega))
+
 /-- Select a known branch only after its guard proof is complete. An unresolved
 condition leaves the original uniform rule available, with no speculative
 branch choice or proof obligation retained from the failed attempt. -/
 private def costBranch (optionMatch := false) : TacticM Unit := do
   let known (rule : Name) : TacticM Unit := do
     applyCostRule ⟨(mkIdent rule).raw⟩
-    focusAndDone do
-      normalizeValues
-      evalTactic (← `(tactic| all_goals simp_all only [Except.ok.injEq, Option.some.injEq]))
-      evalTactic (← `(tactic| all_goals first | assumption | (norm_num; done) | omega))
+    focusAndDone closeBranchGuard
   let first := if optionMatch then ``Ram.LanguageCompiler.StmtCostBound.match_none
     else ``Ram.LanguageCompiler.StmtCostBound.ite_true
   let second := if optionMatch then ``Ram.LanguageCompiler.StmtCostBound.match_some

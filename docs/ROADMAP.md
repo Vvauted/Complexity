@@ -65,6 +65,15 @@ work and every remaining obligation. The outstanding work is:
   statements and same-program RAM bounds, and check the library, Examples and
   manual together on 0v0.
 
+**Reusing control flow.** Prefer Lean's generated `.induct_unfolding`
+when it exposes the cases and result used by the program. For a
+different descent pattern, [branch induction](ComplexityDocs/Verification/BranchInduction.lean)
+packages the chosen splits and verified recursive hypotheses in one
+elimination principle. Instantiate it separately for source evaluation
+and for resources. Select a motive which admits any fresh arguments and
+heaps needed by the caller. A shared guard does not transport reads
+through a write or imply a price.
+
 **Sharing work and internal call depth.** The
 [paired statement and function bounds](ComplexityDocs/Verification/WorkDepth.lean)
 let an author choose branches, unpack a representation and take recursive

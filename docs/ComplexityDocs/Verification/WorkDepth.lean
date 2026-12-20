@@ -35,6 +35,19 @@ input, the first call still requires `n < 100`.
 To close one natural number inequality (`≤`), use `ram_bound` or `ram_bound [twoDigits]`.
 If the comparison remains open, this tactic fails.
 
+### Branches determined by reads
+
+A successful read at the current heap can justify a cheaper branch.
+Both passes recognize definitionally equal presentations of the same
+heap, cell type, buffer and index. For example, the read at `i`
+may be used for the last cell of a prefix of length `i.succ`. Give
+the pass a local read equation, obtained for example from `seen.read hi`.
+When only propositional equality is known, transport the equation first.
+After a write or a call at a different heap, prove the observation again
+or use a frame. Without guard evidence both branches can still require
+bounds. See [a skipped call](##Examples.Language.ReadGuards) and
+[recursion on a buffer](##Examples.Language.WorkDepth).
+
 These bounds concern successful realized executions. They do not establish
 termination, a sufficient word width or a bound on heap storage.
 -/

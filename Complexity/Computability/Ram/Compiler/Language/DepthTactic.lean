@@ -46,10 +46,7 @@ restores the original goal before trying the other branch or a uniform bound. -/
 private def depthBranch (optionMatch := false) : TacticM Unit := do
   let known (rule : Name) : TacticM Unit := do
     applyDepthRule ⟨(mkIdent rule).raw⟩
-    focusAndDone do
-      normalizeValues
-      evalTactic (← `(tactic| all_goals simp_all only [Except.ok.injEq, Option.some.injEq]))
-      evalTactic (← `(tactic| all_goals first | assumption | (norm_num; done) | omega))
+    focusAndDone closeBranchGuard
   let first := if optionMatch then ``Ram.LanguageCompiler.StmtDepthBound.match_none
     else ``Ram.LanguageCompiler.StmtDepthBound.ite_true
   let second := if optionMatch then ``Ram.LanguageCompiler.StmtDepthBound.match_some

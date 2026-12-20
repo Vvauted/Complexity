@@ -121,3 +121,5 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 44. Compose physical frames and diagnose missing premises](R44.md)
 * [Round 45. Carry representations and physical frames across mutations](R45.md)
 * [Round 46. Discharge compiler arithmetic on paired call paths](R46.md)
+* [Round 47. Reuse a checked case split in separate inductions](R47.md)
+* [Round 48. Prove guards from reads at equal coordinates](R48.md)

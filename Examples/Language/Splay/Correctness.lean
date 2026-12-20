@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.Splay.CorrectnessLeft
 import Examples.Language.Splay.CorrectnessRight
+import Examples.Language.Splay.Descent
 import Examples.Language.Splay.Specification
 
 /-!
@@ -35,56 +36,35 @@ theorem splay_eval (key : Nat → Nat) (keys left right : Buffer .nat) (query : 
     (keysLeft : keys.Disjoint left) (keysRight : keys.Disjoint right)
     (leftRight : left.Disjoint right) :
     AccessResult key keys left right query tree heap := by
-  induction tree using (measure (fun tree : Tree Nat => tree.numNodes)).wf.induction
-      generalizing heap with
-  | h tree ih =>
-    cases tree with
-    | nil => exact .nil
-    | node z a b =>
-      obtain ⟨_, _, _, _, aRep, bRep⟩ := Rep.node_iff.mp represented
-      have aUnique := Tree.nodup_inorder_left unique
-      have bUnique := Tree.nodup_inorder_right unique
-      by_cases goLeft : query < key z
-      · cases a with
-        | nil => exact .left_nil represented goLeft
-        | node y inner c =>
-          obtain ⟨_, _, _, _, innerRep, cRep⟩ := Rep.node_iff.mp aRep
-          by_cases childLeft : query < key y
-          · apply AccessResult.zig_zig_left key keys left right z y inner c b
-              represented unique keysLeft keysRight leftRight goLeft childLeft
-            apply ih inner ?_ innerRep (Tree.nodup_inorder_left aUnique)
-            change inner.numNodes < (Tree.node z (.node y inner c) b).numNodes
-            simp only [Tree.numNodes]
-            omega
-          · by_cases childRight : key y < query
-            · apply AccessResult.zig_zag_left key keys left right z y inner c b
-                represented unique keysLeft keysRight leftRight goLeft childRight
-              apply ih c ?_ cRep (Tree.nodup_inorder_right aUnique)
-              change c.numNodes < (Tree.node z (.node y inner c) b).numNodes
-              simp only [Tree.numNodes]
-              omega
-            · exact .left_eq represented unique keysLeft keysRight leftRight goLeft (by omega)
-      · by_cases goRight : key z < query
-        · cases b with
-          | nil => exact .right_nil represented goRight
-          | node y c inner =>
-            obtain ⟨_, _, _, _, cRep, innerRep⟩ := Rep.node_iff.mp bRep
-            by_cases childRight : key y < query
-            · apply AccessResult.zig_zig_right key keys left right z y a c inner
-                represented unique keysLeft keysRight leftRight goRight childRight
-              apply ih inner ?_ innerRep (Tree.nodup_inorder_right bUnique)
-              change inner.numNodes < (Tree.node z a (.node y c inner)).numNodes
-              simp only [Tree.numNodes]
-              omega
-            · by_cases childLeft : query < key y
-              · apply AccessResult.zig_zag_right key keys left right z y a c inner
-                  represented unique keysLeft keysRight leftRight goRight childLeft
-                apply ih c ?_ cRep (Tree.nodup_inorder_left bUnique)
-                change c.numNodes < (Tree.node z a (.node y c inner)).numNodes
-                simp only [Tree.numNodes]
-                omega
-              · exact .right_eq represented unique keysLeft keysRight leftRight goRight (by omega)
-        · exact .of_eq represented (by omega)
+  induction tree using splayInduction key query generalizing heap
+  case empty => exact .nil
+  case hit z a b e => exact .of_eq represented e.symm
+  case leftEnd z b g => exact .left_nil represented g
+  case rightEnd z a g => exact .right_nil represented g
+  case leftHit z b g y x c e =>
+    exact .left_eq represented unique keysLeft keysRight leftRight g e.symm
+  case rightHit z a g y c x e =>
+    exact .right_eq represented unique keysLeft keysRight leftRight g e.symm
+  all_goals intro heap represented unique
+  case' leftLeft z b g y x c f ih =>
+    refine AccessResult.zig_zig_left key keys left right z y x c b
+      represented unique keysLeft keysRight leftRight g f
+      (ih ?_ (Tree.nodup_inorder_left (Tree.nodup_inorder_left unique)))
+  case' leftRight z b g y x c f ih =>
+    refine AccessResult.zig_zag_left key keys left right z y x c b
+      represented unique keysLeft keysRight leftRight g f
+      (ih ?_ (Tree.nodup_inorder_right (Tree.nodup_inorder_left unique)))
+  case' rightLeft z a g y c x f ih =>
+    refine AccessResult.zig_zag_right key keys left right z y a c x
+      represented unique keysLeft keysRight leftRight g f
+      (ih ?_ (Tree.nodup_inorder_left (Tree.nodup_inorder_right unique)))
+  case' rightRight z a g y c x f ih =>
+    refine AccessResult.zig_zig_right key keys left right z y a c x
+      represented unique keysLeft keysRight leftRight g f
+      (ih ?_ (Tree.nodup_inorder_right (Tree.nodup_inorder_right unique)))
+  all_goals
+    simp only [Rep.node_iff] at represented
+    grind only
 
 /-- The ordinary source contract: a legal represented input terminates without
 fault and satisfies the shared mathematical and storage postcondition.

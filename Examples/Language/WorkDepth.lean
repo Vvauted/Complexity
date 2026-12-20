@@ -11,6 +11,8 @@ import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 
 A buffer read decides whether a recursive call actually occurs. The length
 of the matching suffix of the given prefix controls both resource bounds.
+Both proofs use the cases of `run`. Only a matching cell provides a
+recursive hypothesis.
 -/
 
 namespace WorkDepth
@@ -52,30 +54,33 @@ variable (values : Array Nat) (key len : Nat)
 theorem count_eval (xs : Buffer .nat) (heap : Heap) (seen : xs.Contents heap values)
     (fits : len ≤ values.size) :
     count xs key len heap = Part.some (.ok (run values key len), heap) := by
-  induction len with
-  | zero => rw [count_eq]; rfl
-  | succ i ih =>
+  induction len using run.induct_unfolding values key
+  case case1 => rw [count_eq]; rfl
+  case' case2 i guard ih | case3 i guard =>
     have hi : i < values.size := fits
-    rw [count_eq, run, Array.getElem?_eq_getElem hi]
-    by_cases hit : values[i] = key <;>
-      simp [source_eval, Nat.sub_eq, seen.read hi, hit, ih (Nat.le_of_lt hi)]
+    simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
+    rw [count_eq]
+    simp [source_eval, Nat.sub_eq, seen.read hi, guard]
+  case case2 => simp [source_eval, ih (Nat.le_of_lt hi)]
 
 /-- Work includes the function wrapper. Depth only counts internal calls. -/
 theorem bounds :
     FunctionWorkDepth program countId (input values key len)
       (fun _ _ => core (run values key len) + 2) (fun _ _ => run values key len) := by
-  induction len <;> ram_source_bounds_intro (xs target n) <;>
+  induction len using run.induct_unfolding values key <;>
+    ram_source_bounds_intro (xs target n) <;>
     rintro heap ⟨hk, hn, seen, fits⟩ <;>
     simp only [Env.tail_cons, Env.head_cons] at hk hn seen fits <;>
     subst target n
-  case zero => ram_source_bounds simp [run, core]
-  case succ i ih =>
+  case case1 => ram_source_bounds simp [core]
+  case' case2 i guard ih | case3 i guard =>
     have hi : i < values.size := fits
-    have read : heap.read xs (i + 1 - 1) = .ok values[i] := seen.read hi
-    rw [run, Array.getElem?_eq_getElem hi]
-    rcases eq_or_ne values[i] key with hit | hit
-    · ram_source_bounds using [ih] simp [hit, core, Nat.add_mul]
-      exact ⟨rfl, seen, Nat.le_of_lt hi⟩
-    · ram_source_bounds simp [hit, core]
+    simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
+    have read := seen.read hi
+  case case2 =>
+    ram_source_bounds using [ih] simp [guard, core, Nat.add_mul]
+    exact ⟨rfl, seen, Nat.le_of_lt hi⟩
+  case case3 =>
+    ram_source_bounds simp [guard, core]
 
 end WorkDepth
