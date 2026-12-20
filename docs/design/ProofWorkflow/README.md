@@ -152,3 +152,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 74. Instantiate observations at the reached read address](R74.md)
 * [Round 75. Carry helper contracts across local work and branch decisions](R75.md)
 * [Round 76. Use total contracts and returned frames on source paths](R76.md)
+* [Round 77. Construct writes through current views and reached source effects](R77.md)

@@ -17,6 +17,15 @@ equations and the comparison that selects the branch. The tactic follows
 the statements and leaves the mathematical postcondition to you. Machine
 capacity, running time and space bounds require separate proofs.
 
+## Constructing the store
+
+If you start with contents and an index bound, use `source_path +access`.
+It follows the read rules of `+reads` and also obtains the heap returned
+by a store. An explicit successful write takes precedence, even if the
+proof only observes one cell. When a second view overlaps the cell,
+the next read may see the new value. The [view examples](ComplexityDocs/Verification/Store.html)
+also show how to name each heap and equation with `heap_write` outside a WP.
+
 ## Using a helper
 
 For a call, supply its `FunctionTotal` contract in execution order.

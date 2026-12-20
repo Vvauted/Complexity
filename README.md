@@ -73,6 +73,7 @@ the required imports and how to handle remaining goals.
 | Check literal step and word budgets | `TimeSpaceBoundParsed.of_body` | [Fixed-width proof](Examples/Language/ExpandRun.lean) |
 | Reuse operation costs and return values | `program_wrapper_cost`, `program_wrapper_measured` | [Chained calls](Examples/Language/RegisteredCalls.lean) |
 | Compare mathematical growth rates | `growth_bound` | [Products and sums](Examples/Language/Growth.lean) |
+| Construct a write from a view and an index bound | `heap_write h.write xs i v as next written updated`, `source_path +access` | [Rotation](Examples/Language/Splay/Rotation.lean) · [Disjoint and overlapping views](docs/ComplexityDocs/Verification/Store.lean) |
 | Preserve observations across writes | `heap_frame`, `heap_frame_steps` | [Aliasing and slices](Examples/Language/FrameAutomation.lean) |
 | Follow a single read through writes and caller frames | `heap_frame`, `heap_frame using [facts]` | [Queue](Examples/Language/PointFrame.lean) · [Guide](docs/ComplexityDocs/Verification/PointReads.lean) |
 | Share selected proof fields with a tactic | `with_observations [record, facts] => ...` | [Stores and load](Examples/Language/SelectedEvidence.lean) · [Guide](docs/ComplexityDocs/Verification/SelectedEvidence.lean) |

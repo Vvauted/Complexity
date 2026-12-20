@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity.Language.Tactic.Access
 import Complexity.Language.Tactic.Observations
 import Complexity.Language.Verification.PathCalls
+import Complexity.Language.Verification.PathEffects
 import Complexity.Language.Verification.PathRules
 import Lean.Meta.Tactic.Apply
 
@@ -27,6 +28,10 @@ With `+reads`, try explicitly selected indexed read rules and then
 current buffer contents if an equation is missing. Infer each index
 from the reached statement. A rule must establish its preconditions,
 including the bound for that index.
+
+`+access` also constructs stores from current contents and a proved
+index bound. It retains the successful operation at every intermediate
+heap and can recover a previously updated view through later writes.
 
 Use `source_path calls [first, second]` to cross helper boundaries. Give
 one total contract per reached call. Append `via embedding` for helpers
@@ -65,7 +70,7 @@ private def advance (ctx : MkSimpContextResult) (indexed : Option (Array Lean.Ex
 
 private def follow (hints : Array (TSyntax `term)) (reads := false)
     (contracts : Array (TSyntax `term) := #[])
-    (embedding : Option (TSyntax `term) := none) : TacticM Unit :=
+    (embedding : Option (TSyntax `term) := none) (access := false) : TacticM Unit :=
     withoutRecover <| focus do
   let tag ← (← getMainGoal).getTag
   let mut selected := #[]
@@ -105,7 +110,10 @@ private def follow (hints : Array (TSyntax `term)) (reads := false)
       cursor := cursor + 1
       continue
     let didStep ← Tactic.tryCatchRestore (do
-      let next ← g.withContext (advance ctx indexed g stmt entry)
+      let next ← if access && (stmt.isAppOf ``Stmt.write || stmt.isAppOf ``Stmt.read) then
+          accessStep ctx selected (stmt.isAppOf ``Stmt.write)
+        else
+          g.withContext (advance ctx indexed g stmt entry)
       replaceMainGoal [next]
       return true) fun err => do
         trace[Complexity.sourcePath] "stopped at {stmt.getAppFn}: {err.toMessageData}"
@@ -122,25 +130,28 @@ private def follow (hints : Array (TSyntax `term)) (reads := false)
   if !blocked && cursor < contracts.size then
     throwErrorAt contracts[cursor]! "no remaining call for this contract on the completed path"
   -- The caller continues in the original case, even after many nested WP rules.
-  if cursor > 0 && !blocked then exposeGoal ctx
+  if (cursor > 0 || access) && !blocked then exposeGoal ctx
   (← getMainGoal).setTag tag
   setGoals (inputs.toList ++ (← getUnsolvedGoals))
 
-/-- Follow source statements, optionally using total contracts in call
-order and known observations. Leave the algorithm's postcondition and
-any unproved helper inputs to the caller. -/
-syntax "source_path" (&"calls" " [" term,+ "]" (" via " term:max)?)? (" using " "[" term,+ "]")? : tactic
+declare_syntax_cat sourcePathMode
+syntax (name := pathReads) "+reads" : sourcePathMode
+syntax (name := pathAccess) "+access" : sourcePathMode
 
-/-- Also use the current contents and selected indexed read rules. -/
-syntax "source_path" " +reads" (&"calls" " [" term,+ "]" (" via " term:max)?)?
+/-- Follow source statements using known observations and optional
+total contracts in call order. Use `+reads` for inferred reads or
+`+access` to derive stores as well. Leave the algorithm's postcondition
+and any unproved helper inputs to the caller. -/
+syntax "source_path" (ppSpace sourcePathMode)? (&"calls" " [" term,+ "]" (" via " term:max)?)?
   (" using " "[" term,+ "]")? : tactic
 
 elab_rules : tactic
-  | `(tactic| source_path +reads $[calls [$pairs,*] $[via $embedding]?]? $[using [$hints,*]]?) =>
-    follow (hints.map (·.getElems) |>.getD #[]) true (pairs.map (·.getElems) |>.getD #[])
-      embedding.join
-  | `(tactic| source_path $[calls [$pairs,*] $[via $embedding]?]? $[using [$hints,*]]?) =>
-    follow (hints.map (·.getElems) |>.getD #[]) false (pairs.map (·.getElems) |>.getD #[])
-      embedding.join
+  | `(tactic| source_path $[$mode:sourcePathMode]? $[calls [$pairs,*] $[via $embedding]?]?
+      $[using [$hints,*]]?) => do
+    let access := match mode with
+      | some m => m.raw.isOfKind ``pathAccess
+      | none => false
+    follow (hints.map (·.getElems) |>.getD #[]) mode.isSome (pairs.map (·.getElems) |>.getD #[])
+      embedding.join access
 
 end Complexity.Language.SourcePath

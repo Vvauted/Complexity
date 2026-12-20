@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Eval.Replay
+import Complexity.Language.Heap.Automation
+import Complexity.Language.Tactic.Store
 import Examples.Language.Splay.Program
 import Complexity.Language.Eval.Verification
 
@@ -67,18 +69,11 @@ theorem rotateRight_eval (left right : Buffer .nat) (root child : Nat)
       between.write right child root = .ok finish ∧
       left.Contents finish (leftValues.set root rightValues[child] rootBound) ∧
       right.Contents finish (rightValues.set child root childBound) := by
-  obtain ⟨between, writeLeft, updatedLeft⟩ :=
-    observedLeft.write_exists rootBound rightValues[child]
-  have retainedRight := observedRight.write_of_disjoint writeLeft separated
-  obtain ⟨finish, writeRight, updatedRight⟩ :=
-    retainedRight.write_exists childBound root
-  have retainedLeft := updatedLeft.write_of_disjoint writeRight separated.symm
-  refine ⟨between, finish, ?_, writeLeft, writeRight, retainedLeft, updatedRight⟩
-  apply rotateRight_eval_of_accesses left right root child rightValues[child]
-  · simpa only [childValue] using observedLeft.read rootBound
-  · exact observedRight.read childBound
-  · exact writeLeft
-  · exact writeRight
+  heap_write initial.write left root rightValues[child] as between writeLeft updatedLeft
+  heap_write between.write right child root as finish writeRight updatedRight
+  refine ⟨between, finish, ?_, writeLeft, writeRight, by heap_frame, updatedRight⟩
+  source_replay Implementation.rotateRight_eq using
+    [observedLeft.read rootBound, observedRight.read childBound] simp [childValue]
 
 /-- Valid ordinary array contents give the symmetric left-rotation contract,
 including both real writes and the current contents of both field arrays. -/
@@ -111,8 +106,7 @@ theorem contents_of_rotation_writes {first second : Buffer .nat}
     {kind : CellTy} {other : Buffer kind} {contents : Array (CellValue kind)}
     (observed : other.Contents initial contents)
     (outsideFirst : first.Disjoint other) (outsideSecond : second.Disjoint other) :
-    other.Contents finish contents :=
-  (observed.write_of_disjoint writeFirst outsideFirst).write_of_disjoint
-    writeSecond outsideSecond
+    other.Contents finish contents := by
+  heap_frame
 
 end Complexity.Language.Examples.Splay

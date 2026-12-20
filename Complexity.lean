@@ -629,6 +629,7 @@ import Complexity.Language.Tactic.ObservationRules
 import Complexity.Language.Tactic.Observations
 import Complexity.Language.Tactic.Input
 import Complexity.Language.Tactic.ReadEvidence
+import Complexity.Language.Tactic.Store
 import Complexity.Language.Heap.Tactic
 import Complexity.Language.Heap.Tree
 import Complexity.Language.Heap.Tree.Update
@@ -720,6 +721,7 @@ import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
 import Complexity.Language.Verification.Path
 import Complexity.Language.Verification.PathCalls
+import Complexity.Language.Verification.PathEffects
 import Complexity.Language.Verification.PathRules
 import Complexity.Language.Verification.RankedLoop
 import Complexity.Language.Verification.Recursion

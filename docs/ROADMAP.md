@@ -328,8 +328,23 @@ For several reads from one table, try `source_path +reads` with a
 `Buffer.Contents` fact or `source_path +reads using [seen.read]` with
 an indexed theorem. A known equation takes precedence. The operation
 supplies its own address. The rule must establish the range and any
-other premises there. A store needs its actual resulting heap. The
-[suffix automaton](../Examples/Language/SuffixAutomaton/Machine/Round.lean)
+other premises there.
+
+For a write, `heap_write h.write xs i v as next written updated`
+constructs the actual successor heap, equation and writer contents.
+The [rotation](../Examples/Language/Splay/Rotation.lean) uses the
+first successor as the second input and proves the frame at the end.
+For a WP proof use `source_path +access` to infer the operands from
+the reached statement. This mode includes indexed reads and prefers
+a known write. It needs current contents and a justified index to
+construct a new one. A changed cell can be visible through
+[another view](ComplexityDocs/Verification/Store.lean). In that case
+the new observation uses `Buffer.afterStore`. Keeping the old contents
+requires evidence that the cell was unaffected. See the
+[move after a call](ComplexityDocs/Verification/PathEffects.lean) for
+an update at a returned heap and a final read through the next write.
+
+The [suffix automaton](../Examples/Language/SuffixAutomaton/Machine/Round.lean)
 still needs the table transition and rank decrease. Machine ranges
 and the bounds on a round are checked separately.
 The [selection pass](ComplexityDocs/Verification/SelectedEvidence.lean)

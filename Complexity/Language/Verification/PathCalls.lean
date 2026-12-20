@@ -23,7 +23,7 @@ open Lean Meta Elab Tactic
 /-- Use the public argument projections when a call refers back to the
 caller's environment. This makes a postcondition and a separation
 hypothesis use the same view names in subsequent frame search. -/
-private def projections (p : Lean.Expr) : MetaM Lean.Expr := do
+def projectArguments (p : Lean.Expr) : MetaM Lean.Expr := do
   Meta.transform p (post := fun e => do
     unless e.isAppOfArity ``Env.get 4 && !e.hasLooseBVars do return .done e
     let mut env := e.appFn!.appArg!
@@ -47,8 +47,13 @@ private def coordinates (ctx : MkSimpContextResult) (p : Lean.Expr) : MetaM Lean
     let head ← whnfHeadPred p fun e => return !(known e)
     let t := if known head then head else p
     let (simple, _) ← Meta.simp t ctx.ctx ctx.simprocs
-    let named := (← observing? (projections simple.expr)).getD simple.expr
-    return if ← isDefEq p named then named else t
+    let named := (← observing? (projectArguments simple.expr)).getD simple.expr
+    if ← isDefEq p named then return named
+    -- For example, a postcondition can also contain a reflexive equation.
+    -- Propositional simplification of it must not block heap projections.
+    let (reduced, _) ← Meta.dsimp t ctx.ctx ctx.simprocs
+    let direct := (← observing? (projectArguments reduced)).getD reduced
+    return if ← isDefEq p direct then direct else t
 
 /-- A generated domain predicate can hide the entire input. Project
 only a predicate applied to this entry's argument environment and heap.
