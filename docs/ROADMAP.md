@@ -102,7 +102,15 @@ and the join. `ram_bound` matches a projected price to a definitionally
 equal operand of another charge at the same callee. The
 [bisection](../Examples/Language/PeakBudget.lean) instead uses two
 different child sizes and an explicit recurrence for each of work and
-depth. Neither proof supplies launch readiness.
+depth. Neither conditional proof supplies launch readiness.
+
+If the same body already has a measured return, keep its recursive
+argument in one place. In the two examples above
+[`ArenaReturns.workDepth`](ComplexityDocs/Verification/WorkDepth.lean)
+projects the conditional work and depth at the same entry. Source
+determinism aligns the reached states. A realization at another width
+retains its own word evidence. The witness used for this projection
+cannot supply a physical launch or select a uniform width policy.
 
 After proving totality and a paired bound, use
 [`FunctionWorkDepth.execute_covered_within`](ComplexityDocs/Verification/PairedLaunch.lean)
@@ -135,7 +143,7 @@ to infer both prices. Calls can be separated by primitive bindings,
 known tests, reads, assignments and stores. Supply one pair for each
 reached call. Alternatively, use `+local` with a collection of contracts.
 A [recursive descent](../Examples/Language/PeakBudget.lean) can use
-two induction hypotheses for the same function, one for each half.
+two child contracts for the same function, one for each half.
 The [alternating traversal](../Examples/Language/AlternatingBudget.lean)
 uses the same helper three times. At the last call it needs a proof
 about the updated contents of the first buffer. The solver checks

@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.PeakCompiled
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.ArrayFunction.Input
 import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 
 /-!
@@ -18,6 +20,7 @@ namespace Complexity.Language.Examples.Peak
 
 open Ram.LanguageCompiler Complexity.BinarySplit
 
+open Ram.LanguageCompiler.ArrayFunction in
 /-- Bound a call at a legal interval, including return-flag initialization.
 The internal depth excludes the frame for this invocation. -/
 theorem peak_bounds {xs : Buffer .nat} {h : Heap} {lo n : Nat} {a : Array Nat}
@@ -25,20 +28,28 @@ theorem peak_bounds {xs : Buffer .nat} {h : Heap} {lo n : Nat} {a : Array Nat}
     FunctionWorkDepth Divide.program Divide.peakId
       (fun args heap => args = Divide.peak_args xs lo n ∧ heap = h)
       (fun _ _ => work toll n + 2) (fun _ _ => depth n) := by
-  induction n using Nat.strong_induction_on generalizing lo with
-  | h n ih =>
-    apply FunctionWorkDepth.of_stmt
-    rintro args heap ⟨same, kept⟩
-    subst args heap
-    by_cases two : 2 ≤ n
-    · have right := ih _ (sub_half_lt two) (lo := lo + n / 2) (by omega)
-      have left := ih _ (half_lt two) (lo := lo) (by omega)
-      have room := depth_half two
-      ram_source_calls +local using [peak_total a]
-      refine le_trans ?_ (work_half toll two)
-      ram_bound [toll, layer]
-    · rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl <;>
-        ram_source_bounds simp [work_zero, work_one, toll, layer]
+  apply FunctionWorkDepth.of_stmt
+  rintro args heap ⟨same, kept⟩
+  subst args heap
+  -- The body allocates nothing. Its conditional bounds need only one
+  -- measurement at a width that fits the entire borrowed view.
+  have width : 2 ≤ 1 + inputWordWidth a := Nat.add_le_add_left (inputWordWidth_pos a) 1
+  have fits := size_lt_word (xs := a) le_rfl
+  rw [obs.size_eq] at fits
+  have run := measured (limit := 0) (cursor := 0) (width.trans_lt Nat.lt_two_pow_self)
+    obs bound fits (cell_lt_word le_rfl)
+  exact ArenaReturns.workDepth run
+
+/-- A conditional bound does not supply the word fit for a real launch.
+The sole cell here is one larger than the largest word at width `w`. -/
+theorem no_launch_oversized_singleton {w : Nat} {xs : Buffer .nat} {h : Heap} (obs : xs.Contents h #[2 ^ w])
+    {limit cursor : Nat} {place : Nat → Ram.Word w} {entry : Ram.Source.State w} :
+    ¬ FunctionArenaLaunch Divide.program Divide.peakId (depth 1) limit place
+        (Divide.peak_args xs 0 1) h cursor entry := by
+  intro launch
+  have bad : 2 ^ w < 2 ^ w :=
+    (launch.arena.heapRep.read (obs.read (index := 0) Nat.zero_lt_one)).2.2
+  exact (Nat.lt_irrefl _) bad
 
 -- Local budget projections retain the work and nesting of each child.
 private theorem packaged {xs : Buffer .nat} {h : Heap} {lo n : Nat} {a : Array Nat}
@@ -53,7 +64,9 @@ private theorem packaged {xs : Buffer .nat} {h : Heap} {lo n : Nat} {a : Array N
     have short : first.work ≤ work toll (n / 2) + 1 := by ram_bound [toll, layer]
   fail_if_success
     have shallow : max first.depth second.depth + 1 ≤ depth n - 1 := by ram_bound
-  ram_source_calls using [(first.property, peak_total a), (second.property, peak_total a)]
+  have right := second.property
+  have left := first.property
+  ram_source_calls +local using [peak_total a]
   refine le_trans ?_ (work_half toll two)
   ram_bound [toll, layer]
 

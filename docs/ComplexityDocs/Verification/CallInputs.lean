@@ -56,7 +56,7 @@ infer both allowances on a given domain.
 
 * In the [maximum of a range](##Examples.Language.PeakBudget),
   `ram_source_calls +local using [peak_total a]` reuses one specification
-  for both halves. The two induction hypotheses have the same function
+  for both halves. The two child certificates have the same function
   index. Each applies only to its own range.
 * In [three alternating traversals](##Examples.Language.AlternatingBudget),
   the last call returns to the first view after a write. A previously

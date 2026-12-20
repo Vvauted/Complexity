@@ -37,6 +37,27 @@ input, the first call still requires `n < 100`.
 To close one natural number inequality (`≤`), use `ram_bound` or `ram_bound [twoDigits]`.
 If the comparison remains open, this tactic fails.
 
+### When the body is already measured
+
+A measured return at this statement and entry gives `measured.workDepth`.
+Import `Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth`.
+Use `FunctionWorkDepth.of_stmt` to account for the two initialization
+instructions. Its body premise must hold for every allowed input.
+
+In the [range update](##Examples.Language.SegmentBeats.Machine.VisitBudget)
+the measured execution already follows the actual pushes and the two
+child visits. The same evidence provides the caller's bounds without
+another induction. The [bisection example](##Examples.Language.PeakBudget)
+also uses this route. For a different realization of the same entry,
+the compiler gives the same count, and source determinism identifies
+the calls reached before each return. The new realization keeps its
+own word and heap evidence.
+
+One sufficient width for the measurement therefore suffices for this
+conditional result. An actual launch at a given width still needs
+its own evidence. For example, a cell containing `2 ^ w` cannot be
+encoded at width `w`.
+
 ### Reuse the price of an inferred helper
 
 A paired certificate can expose a helper price as `budget.price.val`

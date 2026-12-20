@@ -5,15 +5,16 @@ Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.CutBudget
 import Examples.Language.SegmentBeats.Execution
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 
 /-!
 # Work and depth of a range update
 
-`Visit.paired` uses the same visits and the same per-visit allowance as
-`Visit.measured`. It supplies a conditional callee bound at the exact
-entry for use with `chmin_total`. The measured proof supplies the separate
-word, arena and readiness guarantees for execution.
+`Visit.paired` derives both conditional bounds from `Visit.measured` at
+one sufficient width. An actual launch still needs its own word and arena
+evidence. The independent `splitBudget` illustrates how the six calls
+compose when the two child bounds are given separately.
 -/
 
 namespace Complexity.Language.Examples.SegmentBeats
@@ -61,24 +62,18 @@ variable {s n d : Nat}
 calls share their stack space and the leaf helpers use one extra frame. -/
 theorem Visit.paired (run : Visit t B ql qr cap p lo hi h s f n d) :
     visitBound t p lo hi ql qr cap h (toll * n + 2) (d + 1) := by
-  have routing := routeBudget.property
-  have lowering := lowerBudget.property
-  have pulling := pullBudget.property
-  induction run with
-  | @skip p lo hi h x a _ mx snd _ _ act _ _ =>
-    ram_source_calls_intro
-    ram_source_calls +local using [route_total lo hi ql qr cap x a h]
-    all_goals ram_bound [toll, layer]
-  | @cut p lo hi h x a s f mx snd fx fa act update =>
-    ram_source_calls_intro
-    ram_source_calls +local using [lower_total update, route_total lo hi ql qr cap x a h]
-    all_goals ram_bound [toll, layer]
-  | @split p lo hi h x a sl sr h₁ h₂ h₃ h₄ ls rs f nl nr dl dr mx snd fx fa act
-      indices pushL pushR left right join ihL ihR =>
-    ram_source_calls_intro
-    ram_source_calls +local using [route_total lo hi ql qr cap x a h,
-      lower_total pushL, lower_total pushR, chmin_total left, chmin_total right, pull_total join]
-    all_goals ram_bound [toll, layer]
+  apply FunctionWorkDepth.of_stmt
+  rintro args heap ⟨argsEq, heapEq⟩
+  subst args heap
+  -- A width witness for this source entry suffices for the conditional bounds.
+  let w := t.mx.length + t.snd.length + t.cnt.length + t.sm.length +
+    2 + B + p + lo + hi + ql + qr + cap
+  have wide : w < 2^w := Nat.lt_two_pow_self
+  -- The measured update preserves the cursor for every limit and cursor.
+  refine ArenaReturns.workDepth (w := w) (limit := 2^w - 1) (cursor := 1) (last := 1) ?_
+  apply run.measured
+  · constructor <;> omega
+  all_goals omega
 
 -- These checks concern weakening the inferred certificate and composing
 -- the actual calls. The inferred work need not be tight on every input.

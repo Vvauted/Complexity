@@ -139,6 +139,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BudgetExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
@@ -172,6 +173,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.ProgramExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.FixedHeap
 import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.ReadOnly
+import Complexity.Computability.Ram.Compiler.Language.Arena.Realization.TransferDepth
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadyStep
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadRange
 import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
