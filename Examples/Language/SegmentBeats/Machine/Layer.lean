@@ -49,23 +49,12 @@ def layer (lhs rhs : Nat) : { price : Nat // ∀ {t : Views}
     fql fqr fc mx snd fx fa skip cut descend
   have xf := fx.trans_le width
   have af := fa.trans_le width
-  have fm := fit.mx
-  have fs := fit.snd
-  have fnc := fit.cnt
-  have ft := fit.sm
   unfold Run
-  apply ArenaReturns.read (kind := .nat) (value := x)
-  · exact mx
-  · exact fm
-  · exact xf
-  apply ArenaReturns.read (kind := .nat) (value := a)
-  · exact snd
-  · exact fs
-  · exact af
+  arena_return_step +reads using [fit]
   arena_call +guards using (routePrice.property two flo fhi fql fqr fc xf af),
     (route_total lo hi ql qr cap x a h)
   · obtain ⟨s, read, small⟩ := skip (by assumption)
-    exact ArenaReturns.read read ft (small.trans_le width) (ArenaReturns.ret (small.trans_le width))
+    arena_return_step +reads
   · obtain ⟨s, f, update⟩ := cut (by assumption)
     arena_call using (lowerPrice.property fit width fp fc update), (lower_total update)
   all_goals have children := descend (by assumption) (by assumption)

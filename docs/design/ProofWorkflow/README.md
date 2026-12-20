@@ -136,3 +136,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 58. Check successful paths from table observations](R58.md)
 * [Round 59. Compose measured calls across branch-dependent updates](R59.md)
 * [Round 60. Project facts through known representations](R60.md)
+* [Round 61. Measure reads from checked observations](R61.md)

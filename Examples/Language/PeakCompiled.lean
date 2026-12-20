@@ -38,9 +38,9 @@ def layer (x y : Nat) : { bound : Nat // ∀ {w limit cursor : Nat}
   intro w limit cursor xs h a lo n width obs bound fits small children
   have size := obs.size_eq
   unfold Run
-  arena_return_step
+  arena_return_step +reads
   · have hi : lo < a.size := by omega
-    exact ArenaReturns.read (obs.read hi) fits (small _ hi) (ArenaReturns.ret (small _ hi))
+    arena_return_step +reads using [obs.read hi]
   · have two : 2 ≤ n := by omega
     obtain ⟨first, second⟩ := children two
     have room := depth_half two

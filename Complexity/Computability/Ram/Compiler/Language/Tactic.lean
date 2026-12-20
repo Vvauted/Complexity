@@ -329,7 +329,9 @@ private def applyCostRule (rule : TSyntax `term) (normalizeCallBound := false) :
 
 /-- Compare the inputs of reads, without reducing the read operation itself.
 Equal results alone say nothing about the heap, view or selected index. -/
-private def sameRead (a b : Lean.Expr) : MetaM Bool := withNewMCtxDepth do
+def sameRead (a b : Lean.Expr) : MetaM Bool := withNewMCtxDepth do
+  unless a.isAppOfArity ``Complexity.Language.Heap.read 4 &&
+      b.isAppOfArity ``Complexity.Language.Heap.read 4 do return false
   for x in a.getAppArgs, y in b.getAppArgs do
     unless ← isDefEq x y do return false
   return true
