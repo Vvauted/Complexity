@@ -241,19 +241,22 @@ private def framedAccess (stmt : Lean.Expr) (rules : MkSimpContextResult) :
 /-- Follow pure bindings and branch decisions. Optional access steps
 consume successful typed equations and stop at any missing effect. -/
 private partial def returnStep (stopAtEffect : Bool)
-    (rules : Option MkSimpContextResult) (mode := AccessMode.stop) : TacticM Unit :=
+    (rules : Option MkSimpContextResult) (mode := AccessMode.stop)
+    (decideBranch : Option (TacticM Unit) := none) : TacticM Unit :=
     withMainContext do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   if target.isForall then
     evalTactic (← `(tactic| intro))
-    returnStep stopAtEffect rules mode
+    returnStep stopAtEffect rules mode decideBranch
   else if target.isAppOf ``Ram.LanguageCompiler.ArenaReturns then
     let stmt ← exposeStatement 7
     if stmt.isAppOf ``Complexity.Language.Stmt.letPrim then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.letPrim))
     else if stmt.isAppOf ``Complexity.Language.Stmt.ite then
-      priceRule (← `(Ram.LanguageCompiler.ArenaReturns.branch))
-      if let some ctx := rules then onGoals (observeGuard ctx)
+      if let some decide := decideBranch then decide
+      else
+        priceRule (← `(Ram.LanguageCompiler.ArenaReturns.branch))
+        if let some ctx := rules then onGoals (observeGuard ctx)
     else if stmt.isAppOf ``Complexity.Language.Stmt.ret then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.ret))
     else if mode != .stop && stmt.isAppOf ``Complexity.Language.Stmt.read then
@@ -272,10 +275,22 @@ private partial def returnStep (stopAtEffect : Bool)
       evalTactic (← `(tactic| all_goals
         simp (config := { failIfUnchanged := false }) only [decide_eq_false_iff_not] at *))
       return
-    onGoals (returnStep stopAtEffect rules mode)
+    onGoals (returnStep stopAtEffect rules mode decideBranch)
   else if ← isProp target then
     normalizeValues
     evalTactic (← `(tactic| all_goals try omega))
+
+/-- Advance to a call or unmatched effect, following observed decisions
+when proved. Supply the two selected-branch lemmas explicitly so the
+ordinary return API remains independent of these extra rules. -/
+def observedReturn (yes no : Name) (frame : Bool) : TacticM Unit := do
+  let rules ← guardRules
+  let source ← Complexity.Language.SourceGuard.rules
+  let applyRule := fun name => do
+    priceRule ⟨(mkCIdent name).raw⟩
+    if name == ``ArenaReturns.branch then onGoals (observeGuard rules)
+  let select := selectBranchAt 7 applyRule yes no ``ArenaReturns.branch (some source)
+  returnStep true (some rules) (if frame then .framed else .readWrite) (some select)
 
 /-- Compose pure return steps without unfolding an effect's
 `ArenaReturns` judgment into its measured postcondition. This keeps

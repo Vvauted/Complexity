@@ -174,3 +174,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 94. Propagate proved upper bounds across dependent calls](R94.md)
 * [Round 95. Launch a measured return at its actual machine entry](R95.md)
 * [Round 96. Transfer measured step bounds to amortized charges](R96.md)
+* [Round 97. Infer measured path costs from observed branch decisions](R97.md)

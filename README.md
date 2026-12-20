@@ -117,6 +117,7 @@ the required imports and how to handle remaining goals.
 | Bound the set of physical addresses accessed | `ram_footprint` | [Repeated loads](Examples/Language/Footprint.lean) |
 | Bound an allocating loop | `ArenaMeasured` and a loop invariant | [Range allocation](Examples/Language/MeasuredIteration.lean) |
 | Measure sequential or recursive calls | `arena_return_step`, `arena_invoke`, `BinarySplit` | [Interval maximum](Examples/Language/PeakCompiled.lean) · [Walkthrough](docs/ComplexityDocs/Verification/ReturnStep.lean) |
+| Price the execution path justified by observed tests | `arena_measure`, `arena_measure +frame using [facts]` | [Cache hit, miss and unknown test](docs/ComplexityDocs/Verification/ObservedBranches.lean) |
 | Follow known reads on a measured path | `arena_return_step +reads using [facts]` | [Update dispatch](Examples/Language/SegmentBeats/Machine/Layer.lean) · [Returned views](docs/ComplexityDocs/Verification/MeasuredGuards.lean) |
 | Chain measured reads and writes, including through aliases | `arena_return_step +access using [facts]`, `+access +frame` | [Updating several buffers](Examples/Language/SegmentBeats/Machine/Helpers.lean) · [Store and read](docs/ComplexityDocs/Verification/MeasuredStores.lean) |
 | Return a view after an imported in-place call | `arena_invoke_fixed`, `arrayPrefix_succ_lt` | [Wrapper](Examples/Language/MapProgram.lean) · [Time and space](Examples/Language/MapResources.lean) · [Recursive caller](docs/ComplexityDocs/Verification/ImportedBudget.lean) |

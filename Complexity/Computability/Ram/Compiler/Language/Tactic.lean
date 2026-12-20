@@ -354,16 +354,17 @@ initialize registerTraceClass `Complexity.sourceGuard
 /-- For ordinary Boolean tests try one local decision before the more
 general guard solver. The structural rule still requires exactly the
 selected equality. On failure restore all price holes and sibling goals.
-Option patterns use the general solver directly. -/
-def selectBranch (applyRule : Name → TacticM Unit) (first second fallback : Name)
+Option patterns use the general solver directly. Statement judgments
+place the entry immediately after the statement. -/
+def selectBranchAt (position : Nat) (applyRule : Name → TacticM Unit) (first second fallback : Name)
     (ctx? : Option MkSimpContextResult) : TacticM Unit := do
   if let some ctx := ctx? then
     let chosen ← Tactic.tryCatchRestore (withoutRecover <| withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
       let args := target.getAppArgs
-      let_expr Complexity.Language.Stmt.ite _ _ _ atom _ _ := args[4]! | failure
+      let_expr Complexity.Language.Stmt.ite _ _ _ atom _ _ := args[position]! | failure
       let (positive, h) ← Complexity.Language.SourceGuard.select ctx (← getMainGoal)
-        atom args[5]! (contents := true)
+        atom args[position + 1]! (contents := true)
       applyRule (if positive then first else second)
       focusAndDone <| liftMetaTactic fun g => g.withContext do
         unless ← isDefEq (← g.getType) (← inferType h) do failure
@@ -379,6 +380,11 @@ def selectBranch (applyRule : Name → TacticM Unit) (first second fallback : Na
     focusAndDone closeBranchGuard
   Tactic.tryCatchRestore (known first) fun _ => do
     Tactic.tryCatchRestore (known second) fun _ => applyRule fallback
+
+/-- Work and depth judgments use the original statement and entry positions. -/
+def selectBranch (applyRule : Name → TacticM Unit) (first second fallback : Name)
+    (ctx? : Option MkSimpContextResult) : TacticM Unit :=
+  selectBranchAt 4 applyRule first second fallback ctx?
 
 /-- Reuse only the global coordinate reductions below a Boolean decision. -/
 def guardContext (ctx? : Option MkSimpContextResult) : TacticM MkSimpContextResult := do

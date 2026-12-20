@@ -41,6 +41,7 @@ import ComplexityDocs.Verification.ReadPredicate
 import ComplexityDocs.Verification.CallObservations
 import ComplexityDocs.Verification.FramedCalls
 import ComplexityDocs.Verification.MeasuredGuards
+import ComplexityDocs.Verification.ObservedBranches
 import ComplexityDocs.Verification.MeasuredStores
 import ComplexityDocs.Verification.LaunchInputs
 import ComplexityDocs.Verification.SelectedEvidence
@@ -180,6 +181,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Carry value bounds through possibly overlapping writes](ComplexityDocs/Verification/ReadPredicate.html)
 - [Resume a measured call using its observations](ComplexityDocs/Verification/CallObservations.html)
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
+- [Price a selected branch or cover both alternatives](ComplexityDocs/Verification/ObservedBranches.html)
 - [Keep guard evidence at the next effect](ComplexityDocs/Verification/MeasuredGuards.html)
 - [Use actual write results to price a continuation](ComplexityDocs/Verification/MeasuredStores.html)
 - [Check the arguments of a preloaded invocation](ComplexityDocs/Verification/LaunchInputs.html)
