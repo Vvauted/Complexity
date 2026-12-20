@@ -136,8 +136,17 @@ known tests, reads, assignments and stores. Supply one pair for each
 reached call. Each operation uses the current heap. The
 [store example](ComplexityDocs/Verification/IntermediateCalls.lean)
 uses the first return to select a cell, updates it and calls a reader
-there. The work includes dispatch and both calls. Sequential helper
-frames share capacity. A bound may depend on the mathematical inputs of
+there. An [alternative proof](ComplexityDocs/Verification/CurrentCalls.lean)
+starts with the original contents and index range. It obtains the
+intermediate heaps from the first helper and the next write. In the
+[two traversals](../Examples/Language/TraversalSteps.lean), a branch
+selects a cell to clear between two calls. Its proof needs the frame
+of the first call and actual separation, even at two different
+view names. The WP and paired prefix share the operation prover.
+The work includes dispatch, the reached local instructions and
+both calls. Sequential helper frames share capacity.
+
+A bound may depend on the mathematical inputs of
 the enclosing declaration. [Two recursive scans](../Examples/Language/DependentCalls.lean)
 use the first postcondition to choose the second prefix. In the
 [table-driven case](../Examples/Language/SelectedCalls.lean), a

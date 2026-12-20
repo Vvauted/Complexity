@@ -32,9 +32,13 @@ by the first call, even when the two calls name the same function.
   the length equality unproved. Add `via embedding` after the closing
   bracket to import all the contracts from one function table.
 
-On a paired statement start with consecutive calls. The structural pass
-then prices the final continuation. Work adds, and the two calls reuse
-stack capacity. A uniform continuation price can depend on the original
+On a paired statement, calls can be separated by a determined read,
+assignment, store or branch. The same helper contract used in a
+source proof can supply the current contents and frame after a
+write. See the [store and fetch](ComplexityDocs/Verification/CurrentCalls.html)
+proof starting with just the initial array and index bound. The
+structural pass prices the remaining continuation. Sequential calls
+add work and reuse stack capacity. A uniform continuation price can depend on the original
 mathematical inputs. Use an explicit combination rule when the price
 must instead vary with a fresh result. Unproved inputs remain goals at
 their call sites. Arithmetic may still require `ram_bound [definition]`.

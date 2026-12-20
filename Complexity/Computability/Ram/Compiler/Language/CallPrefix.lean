@@ -5,13 +5,14 @@ Authors: vvauted
 -/
 import Complexity.Computability.Ram.Compiler.Language.Tactic
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthSteps
-import Complexity.Language.Tactic.Access
+import Complexity.Language.Tactic.Effects
 
 /-!
 # Local work before a paired call
 
 Follow only a determined prefix. The proof passed to each rule includes
-the actual access or test at its entry. The rules infer the outer work
+the actual access or test at its entry. A write can come from a
+known equation or from current contents and a proved index bound. The rules infer the outer work
 and depth expressions from a single continuation. The next call still
 needs its own functional and resource contracts.
 -/
@@ -61,13 +62,13 @@ def reach : TacticM Lean.Expr := do
       if first.isAppOf ``Complexity.Language.Stmt.assign then
         replaceMainGoal [← one g ``StmtWorkDepth.seq_assign]
       else if first.isAppOf ``Complexity.Language.Stmt.write then
-        replaceMainGoal [← SourceAccess.step g ``StmtWorkDepth.seq_write ctx none]
+        replaceMainGoal [← SourcePath.advanceAccess ctx ``StmtWorkDepth.seq_write true]
       else
         throwError "unsupported sequence before the next call{indentExpr first}"
     else if stmt.isAppOf ``Complexity.Language.Stmt.letPrim then
       replaceMainGoal [← one g ``StmtWorkDepth.letPrim]
     else if stmt.isAppOf ``Complexity.Language.Stmt.read then
-      replaceMainGoal [← SourceAccess.step g ``StmtWorkDepth.read ctx (some #[])]
+      replaceMainGoal [← SourcePath.advanceAccess ctx ``StmtWorkDepth.read false]
     else if stmt.isAppOf ``Complexity.Language.Stmt.ite then
       withMainContext <| branch ctx stmt.getAppArgs[3]! entry
     else

@@ -156,3 +156,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 78. Match certified helper prices inside recursive work and depth comparisons](R78.md)
 * [Round 79. Launch from conditional paired bounds at the original stack allowance](R79.md)
 * [R57–R79 findings in Chinese. 从一次读写到整段调用的证明复用](R57-R79-FINDINGS.md)
+* [Round 80. Derive intermediate reads and writes from the current call postcondition](R80.md)

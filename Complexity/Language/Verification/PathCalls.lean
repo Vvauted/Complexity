@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Linking.Verification
+import Complexity.Language.Tactic.Effects
 import Complexity.Language.Tactic.Guard
 import Complexity.Language.Tactic.Input
 import Lean.Elab.Tactic.ElabTerm
@@ -20,40 +21,8 @@ namespace Complexity.Language.SourcePath
 
 open Lean Meta Elab Tactic
 
-/-- Use the public argument projections when a call refers back to the
-caller's environment. This makes a postcondition and a separation
-hypothesis use the same view names in subsequent frame search. -/
-def projectArguments (p : Lean.Expr) : MetaM Lean.Expr := do
-  Meta.transform p (post := fun e => do
-    unless e.isAppOfArity ``Env.get 4 && !e.hasLooseBVars do return .done e
-    let mut env := e.appFn!.appArg!
-    unless env.isFVar || env.isAppOf ``Env.tail do return .done e
-    let mut v := e.appArg!.consumeMData
-    while v.isAppOf ``Var.there do
-      env ← mkAppM ``Env.tail #[env]
-      v := v.appArg!.consumeMData
-    if v.isAppOf ``Var.here then return .done (← mkAppM ``Env.head #[env])
-    return .done e)
-
-/-- Recover the head of a generated argument predicate before exposing
-its source projections. Keep contents and frames in their public form.
-Only changes justified by conversion can be used as coordinates. -/
-private def coordinates (ctx : MkSimpContextResult) (p : Lean.Expr) : MetaM Lean.Expr := do
-  if p.hasMVar || p.isAppOf ``TotalWP then return p
-  withNewMCtxDepth do
-    let known := fun (e : Lean.Expr) =>
-      e.isAppOf ``And || e.isAppOf ``Eq || e.isAppOf ``Buffer.Contents ||
-      e.isAppOf ``Buffer.PreservesOutside || e.isAppOf ``Buffer.Disjoint
-    let head ← whnfHeadPred p fun e => return !(known e)
-    let t := if known head then head else p
-    let (simple, _) ← Meta.simp t ctx.ctx ctx.simprocs
-    let named := (← observing? (projectArguments simple.expr)).getD simple.expr
-    if ← isDefEq p named then return named
-    -- For example, a postcondition can also contain a reflexive equation.
-    -- Propositional simplification of it must not block heap projections.
-    let (reduced, _) ← Meta.dsimp t ctx.ctx ctx.simprocs
-    let direct := (← observing? (projectArguments reduced)).getD reduced
-    return if ← isDefEq p direct then direct else t
+private def coordinates (ctx : MkSimpContextResult) (p : Lean.Expr) : MetaM Lean.Expr :=
+  if p.isAppOf ``TotalWP then pure p else prepareFact ctx p
 
 /-- A generated domain predicate can hide the entire input. Project
 only a predicate applied to this entry's argument environment and heap.

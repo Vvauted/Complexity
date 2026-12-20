@@ -22,28 +22,53 @@ namespace Complexity.Language.SourceStore
 
 open Lean Meta Elab Tactic
 
+/-- Every observation of this exact view has the handle's length,
+including one made before a helper changed the contents. Keep only
+these size equations in the temporary arithmetic goal. -/
+private def sizes (seen : Lean.Expr) : TacticM Unit := withMainContext do
+  let type ← instantiateMVars (← inferType seen)
+  let_expr Buffer.Contents _ xs _ _ := type.consumeMData | failure
+  let here ← mkAppM ``Buffer.Contents.size_eq #[seen]
+  let (_, current) ← (← getMainGoal).note (← mkFreshUserName `viewSize) here
+  replaceMainGoal [current]
+  for decl in ← getLCtx do
+    if decl.toExpr == seen || decl.isImplementationDetail then continue
+    let t := (← instantiateMVars decl.type).consumeMData
+    let_expr Buffer.Contents _ ys _ _ := t | continue
+    if t.hasMVar || !(← isDefEq xs ys) then continue
+    let fact ← mkAppM ``Buffer.Contents.size_eq #[decl.toExpr]
+    let (_, g) ← (← getMainGoal).note (← mkFreshUserName `viewSize) fact
+    replaceMainGoal [g]
+
 /-- The size of a stored array is unchanged. An author may instead
 provide a bound in terms of the length of the actual observed view. -/
 def indexBound (seen index array : Lean.Expr) : TacticM Lean.Expr := do
-  let bound ← mkLT index (← mkAppM ``Array.size #[array])
+  -- An index projected from an abstract environment can have type
+  -- `Value .nat`. State the comparison at Nat, as in a caller's
+  -- range facts, even when the index is not a local variable.
+  let size ← mkAppM ``Array.size #[array]
+  let bound ← mkAppOptM ``LT.lt #[some (mkConst ``Nat), none, some index, some size]
   let goals ← getGoals
   try
     withNewMCtxDepth do
       let proof ← mkFreshExprSyntheticOpaqueMVar bound
       let view ← Term.exprToSyntax seen
       setGoals [proof.mvarId!]
-      focusAndDone <| evalTactic (← `(tactic|
+      let direct ← `(tactic|
         first
         | assumption
         | (rw [Buffer.Contents.size_eq $view]; assumption)
         | ((repeat' first | rw [Array.size_set] | rw [Buffer.size_afterStore]);
            first | assumption | omega)
-        | (rw [Buffer.Contents.size_eq $view]; omega)))
+        | (rw [Buffer.Contents.size_eq $view]; omega))
+      unless ← tryTactic (focusAndDone (evalTactic direct)) do
+        sizes seen
+        focusAndDone <| evalTactic (← `(tactic| omega))
       let h ← instantiateMVars proof
       if h.hasMVar then failure
       return h
-  catch _ =>
-    throwError "missing index bound for the current write{indentExpr bound}"
+  catch err =>
+    throwError "missing index bound for the current access{indentExpr bound}\n{err.toMessageData}"
   finally
     setGoals goals
 
