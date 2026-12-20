@@ -6,6 +6,7 @@ Authors: vvauted
 import Examples.Language.Splay.Descent
 import Examples.Language.Splay.ResourceBasics
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
+import Complexity.Computability.Ram.Compiler.Language.CallInputs
 
 /-!
 # Work and internal depth of the same splay invocation
@@ -91,7 +92,6 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     simp only [BufferTree.root] at readLeft
     ram_source_bounds simp [splayDepthBound, Tree.height]
   case rightEnd z a r =>
-    have notLeft := Nat.not_lt_of_gt r
     have allowance := initialAllowance (.node z a .nil)
     simp only [BufferTree.root] at readRight
     ram_source_bounds simp [splayDepthBound, Tree.height]
@@ -107,7 +107,6 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     have allowance := initialAllowance (.node z (.node y x c) b)
     ram_source_bounds using [rightPair] simp [splayDepthBound, Tree.height]
   case rightHit z a r y c x e =>
-    have notLeft := Nat.not_lt_of_gt r
     have allowance := initialAllowance (.node z a (.node y c x))
     ram_source_bounds using [leftPair] simp [splayDepthBound, Tree.height]
   case' leftLeft root other outer child x y inner recursive =>
@@ -117,31 +116,24 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     have budget := recursiveRoom progress
     ram_source_bounds using [recursive, rightPair] simp [splayDepthBound, Tree.height]
   case' leftRight root other outer child x y inner recursive =>
-    have notChildLeft := Nat.not_lt_of_gt inner
     have progress : searchDepth key query y + 1 ≤
         searchDepth key query (.node root (.node child x y) other) := by
-      cases y <;> simp [searchDepth, outer, inner, notChildLeft]
+      cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt inner]
     have budget := recursiveRoom progress
     ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
   case' rightLeft root other outer child x y inner recursive =>
-    have notChildRight := Nat.not_lt_of_gt inner
-    have notLeft := Nat.not_lt_of_gt outer
     have progress : searchDepth key query x + 1 ≤
         searchDepth key query (.node root other (.node child x y)) := by
-      cases x <;> simp [searchDepth, outer, inner, notLeft]
+      cases x <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer]
     have budget := recursiveRoom progress
     ram_source_bounds using [recursive, rightPair, leftPair] simp [splayDepthBound, Tree.height]
   case' rightRight root other outer child x y inner recursive =>
-    have notChildLeft := Nat.not_lt_of_gt inner
-    have notLeft := Nat.not_lt_of_gt outer
     have progress : searchDepth key query y + 1 ≤
         searchDepth key query (.node root other (.node child x y)) := by
-      cases y <;> simp [searchDepth, outer, inner, notLeft, notChildLeft]
+      cases y <;> simp [searchDepth, outer, inner, Nat.not_lt_of_gt outer, Nat.not_lt_of_gt inner]
     have budget := recursiveRoom progress
     ram_source_bounds using [recursive, leftPair] simp [splayDepthBound, Tree.height]
-  all_goals
-    simp_all only [splayCostPre, Implementation.splay_onArgs,
-      Env.head_cons, Env.tail_cons, Except.ok.injEq, and_self]
+  all_goals ram_call_input
 
 /-- Recover the instruction work bound from the shared descent. -/
 theorem splay_costBound_of_workDepth (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :

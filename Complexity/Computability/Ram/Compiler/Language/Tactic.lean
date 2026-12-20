@@ -360,7 +360,9 @@ if this cannot justify taking the selected branch. -/
 def closeBranchGuard : TacticM Unit := do
   normalizeValues
   onGoals alignReads
-  evalTactic (← `(tactic| all_goals simp_all only [Except.ok.injEq, Option.some.injEq]))
+  evalTactic (← `(tactic| all_goals
+    simp_all (config := { failIfUnchanged := false }) only
+      [Except.ok.injEq, Option.some.injEq, decide_eq_true_eq, decide_eq_false_iff_not]))
   evalTactic (← `(tactic| all_goals first | assumption | (norm_num; done) | omega))
 
 /-- Select a known branch only after its guard proof is complete. An unresolved

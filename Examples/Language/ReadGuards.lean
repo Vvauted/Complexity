@@ -53,3 +53,45 @@ theorem lookup_empty_bounds :
   ram_source_bounds
 
 end ReadGuards
+
+namespace ReadGuards
+
+open Complexity.Language Ram.LanguageCompiler
+
+/-! ## Rejecting a request above a threshold -/
+
+source_program Requests where
+  def approve (amount : Nat) : Nat := do
+    return amount + 1
+
+  def submit (xs : Buffer Nat) (i : Nat) (limit : Nat) : Nat := do
+    let amount ← xs.get i
+    if amount < limit then
+      let receipt ← approve amount
+      return receipt
+    else
+      return 0
+
+open Requests
+
+/-- An over-limit request returns zero and leaves the heap intact. -/
+theorem submit_rejected (xs : Buffer .nat) (i limit n : Nat) (heap : Heap)
+    (read : heap.read xs i = .ok n) (over : limit < n) :
+    submit xs i limit heap = Part.some (.ok 0, heap) := by
+  rw [submit_eq]
+  simp [source_eval, read, Nat.not_lt_of_ge over.le]
+
+/-- The reverse comparison rules out approval without a bound for the helper. -/
+theorem submit_rejected_bounds (n : Nat) :
+    FunctionWorkDepth program submitId
+      (submit_onArgs fun xs i limit heap => heap.read xs i = .ok n ∧ limit < n)
+      (fun _ _ => 20 + 2) (fun _ _ => 0) := by
+  ram_source_bounds_intro (xs i limit)
+  rintro heap ⟨read, over⟩
+  fail_if_success (clear over; solve | ram_source_bounds)
+  fail_if_success (clear read; solve | ram_source_bounds)
+  fail_if_success (generalize i = j; solve | ram_source_bounds)
+  fail_if_success (generalize heap = old; solve | ram_source_bounds)
+  ram_source_bounds
+
+end ReadGuards

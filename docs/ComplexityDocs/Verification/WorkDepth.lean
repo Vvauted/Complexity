@@ -42,11 +42,15 @@ Both passes recognize definitionally equal presentations of the same
 heap, cell type, buffer and index. For example, the read at `i`
 may be used for the last cell of a prefix of length `i.succ`. Give
 the pass a local read equation, obtained for example from `seen.read hi`.
-When only propositional equality is known, transport the equation first.
-After a write or a call at a different heap, prove the observation again
-or use a frame. Without guard evidence both branches can still require
-bounds. See [a skipped call](##Examples.Language.ReadGuards) and
-[recursion on a buffer](##Examples.Language.WorkDepth).
+Knowing `limit < amount` also rules out the opposite test `amount < limit`.
+The guard prover turns a Boolean decision into a proposition before using
+arithmetic. When only propositional equality of the read locations is known,
+transport the equation first. After a write or a call at a different heap,
+prove the observation again or use a frame. Without enough evidence
+both branches can still require bounds. See [a skipped call](##Examples.Language.ReadGuards)
+and [recursion on a buffer](##Examples.Language.WorkDepth). To discharge
+a recursive input from the same facts, use
+[`ram_call_input`](ComplexityDocs/Verification/CallInputs.html).
 
 These bounds concern successful realized executions. They do not establish
 termination, a sufficient word width or a bound on heap storage.

@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Complexity.Language.Syntax
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
+import Complexity.Computability.Ram.Compiler.Language.CallInputs
 
 /-!
 # Work and call depth of a trailing run
@@ -79,7 +80,7 @@ theorem bounds :
     have read := seen.read hi
   case case2 =>
     ram_source_bounds using [ih] simp [guard, core, Nat.add_mul]
-    exact ⟨rfl, seen, Nat.le_of_lt hi⟩
+    ram_call_input
   case case3 =>
     ram_source_bounds simp [guard, core]
 
