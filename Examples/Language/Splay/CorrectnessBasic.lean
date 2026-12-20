@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Language.Eval.Simp
+import Complexity.Language.Eval.Replay
 import Examples.Language.Splay.RotationTree
 import Examples.Language.Splay.Search
 import Examples.Language.Splay.Trace
@@ -54,8 +54,7 @@ theorem of_unchanged (represented : Rep key keys left right heap tree)
 /-- The empty input terminates without reading any buffer. -/
 theorem nil : AccessResult key keys left right query .nil heap := by
   apply of_unchanged .nil (focus := rfl) (depth := rfl)
-  rw [Implementation.splay_eq]
-  simp [source_eval]
+  source_replay Implementation.splay_eq
 
 /-- A matching root needs no rotation. -/
 theorem of_eq {id : Nat} {a b : Tree Nat}
@@ -64,8 +63,7 @@ theorem of_eq {id : Nat} {a b : Tree Nat}
     AccessResult key keys left right query (.node id a b) heap := by
   obtain ⟨nonzero, readKey, _, _, _, _⟩ := Rep.node_iff.mp represented
   apply of_unchanged represented
-  · rw [Implementation.splay_eq]
-    simp [source_eval, nonzero, readKey, same]
+  · source_replay Implementation.splay_eq
   · exact searchFocus_of_eq key query id a b same
   · exact searchDepth_of_eq key query id a b same
 
@@ -78,8 +76,7 @@ theorem left_nil {id : Nat} {b : Tree Nat}
   apply of_unchanged represented
     (focus := searchFocus_left_nil key query id b direction)
     (depth := searchDepth_left_nil key query id b direction)
-  rw [Implementation.splay_eq]
-  simp [source_eval, nonzero, readKey, direction, readLeft]
+  source_replay Implementation.splay_eq
 
 /-- The symmetric missing-child branch also retains the current root. -/
 theorem right_nil {id : Nat} {a : Tree Nat}
@@ -90,8 +87,7 @@ theorem right_nil {id : Nat} {a : Tree Nat}
   apply of_unchanged represented
     (focus := searchFocus_right_nil key query id a direction)
     (depth := searchDepth_right_nil key query id a direction)
-  rw [Implementation.splay_eq]
-  simp [source_eval, nonzero, readKey, direction, Nat.not_lt_of_ge direction.le, readRight]
+  source_replay Implementation.splay_eq
 
 /-- A matching left child becomes the root through the actual right rotation. -/
 theorem left_eq {x y : Nat} {a b c : Tree Nat}
@@ -107,9 +103,7 @@ theorem left_eq {x y : Nat} {a b c : Tree Nat}
     rotateRight_rep key keys left right x y a b c represented unique
       keysLeft keysRight leftRight
   refine ⟨.node x a (.node y b c), finish, ?_, finalRep, ?_, preserved⟩
-  · rw [Implementation.splay_eq]
-    simp [source_eval, nonzero, readKey, direction, readChild, childNonzero,
-      readChildKey, same, rotated]
+  · source_replay Implementation.splay_eq
   · rw [searchFocus_left key query y (.node x a b) c direction (by simp),
       searchFocus_of_eq key query x a b same,
       searchDepth_left key query y (.node x a b) c direction (by simp),
@@ -130,9 +124,7 @@ theorem right_eq {x y : Nat} {a b c : Tree Nat}
     rotateLeft_rep key keys left right x y a b c represented unique
       keysLeft keysRight leftRight
   refine ⟨.node y (.node x a b) c, finish, ?_, finalRep, ?_, preserved⟩
-  · rw [Implementation.splay_eq]
-    simp [source_eval, nonzero, readKey, direction, Nat.not_lt_of_ge direction.le,
-      readChild, childNonzero, readChildKey, same, rotated]
+  · source_replay Implementation.splay_eq
   · rw [searchFocus_right key query x a (.node y b c) direction (by simp),
       searchFocus_of_eq key query y b c same,
       searchDepth_right key query x a (.node y b c) direction (by simp),

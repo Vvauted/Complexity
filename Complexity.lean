@@ -591,6 +591,7 @@ import Complexity.Language.Eval.Locals.Verification
 import Complexity.Language.Eval.Loop
 import Complexity.Language.Eval.Node.Basic
 import Complexity.Language.Eval.Node.Verification
+import Complexity.Language.Eval.Replay
 import Complexity.Language.Eval.Simp
 import Complexity.Language.Eval.Verification
 import Complexity.Language.Eval.CellSpec

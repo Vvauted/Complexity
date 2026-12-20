@@ -132,3 +132,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 54. Reuse read evidence, access witnesses and word ranges](R54.md)
 * [Round 55. Infer both call-chain prices on a specified input domain](R55.md)
 * [Round 56. Scale verified progress by a common symbolic cost](R56.md)
+* [Round 57. Replay a source equation from observed effects](R57.md)

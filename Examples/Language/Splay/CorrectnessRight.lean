@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Language.Eval.Replay
 import Complexity.Language.Heap.Tree.Change
 import Examples.Language.Splay.CorrectnessBasic
 import Examples.Language.Splay.RotationTree
@@ -58,11 +59,7 @@ theorem zig_zig_right (key : Nat → Nat) (keys left right : Buffer .nat)
       | node _ _ _ readRight _ _ => exact readRight
     refine ⟨.node y (.node z a b) .nil, afterFirst, ?_, firstRep, ?_,
       first.frame⟩
-    · simp only [root] at recEval update
-      rw [Implementation.splay_eq]
-      simp [source_eval, zNonzero, zKey, rootLt, Nat.not_lt_of_ge rootLt.le,
-        zRight, yNonzero, yKey, childLt, yRight, recEval, update,
-        firstRotation, readRemaining]
+    · source_replay Implementation.splay_eq
     · simpa only [searchFocus, searchDepth, if_pos rootLt, if_pos childLt,
         if_neg (Nat.not_lt_of_ge rootLt.le), if_neg (Nat.not_lt_of_ge childLt.le),
         Nat.zero_add] using SplayTrace.zigRight y z a b (.nil : Tree Nat)
@@ -81,11 +78,7 @@ theorem zig_zig_right (key : Nat → Nat) (keys left right : Buffer .nat)
     have result := first.trans ⟨finalRep, Tree.inorder_rotateLeft _, finalFrame⟩
     refine ⟨.node x (.node y (.node z a b) c) d, finish, ?_, finalRep, ?_,
       result.frame⟩
-    · simp only [root] at recEval update
-      rw [Implementation.splay_eq]
-      simp [source_eval, zNonzero, zKey, rootLt, Nat.not_lt_of_ge rootLt.le,
-        zRight, yNonzero, yKey, childLt, yRight, recEval, update,
-        firstRotation, readRemaining, xNonzero, secondRotation]
+    · source_replay Implementation.splay_eq
     · have focused : searchFocus key query (.node z a (.node y b inner)) =
           searchFocus key query inner := by
         rw [searchFocus_right key query z a (.node y b inner) rootLt (by simp),
@@ -126,11 +119,7 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
         keysLeft keysRight leftRight
     refine ⟨.node y (.node z a .nil) d, finish, ?_, finalRep, ?_,
       rebuilt.frame.trans rotationFrame⟩
-    · simp only [root] at recEval update
-      rw [Implementation.splay_eq]
-      simp [source_eval, zNonzero, zKey, rootLt, Nat.not_lt_of_ge rootLt.le,
-        zRight, yNonzero, yKey, queryLtChild, Nat.not_lt_of_ge queryLtChild.le,
-        yLeft, recEval, update, rotated]
+    · source_replay Implementation.splay_eq
     · simpa only [searchFocus, searchDepth, if_pos rootLt, if_pos queryLtChild,
         if_neg (Nat.not_lt_of_ge rootLt.le), Nat.zero_add] using
         SplayTrace.zigRight y z a (.nil : Tree Nat) d
@@ -152,11 +141,7 @@ theorem zig_zag_right (key : Nat → Nat) (keys left right : Buffer .nat)
     have result := rebuilt.trans ⟨finalRep, Tree.inorder_rotateLeft _, rotationFrame⟩
     refine ⟨.node x (.node z a b) (.node y c d), finish, ?_, finalRep, ?_,
       result.frame⟩
-    · simp only [Tree.rotateRight_node, root] at recEval update rootUpdate
-      rw [Implementation.splay_eq]
-      simp [source_eval, zNonzero, zKey, rootLt, Nat.not_lt_of_ge rootLt.le,
-        zRight, yNonzero, yKey, queryLtChild, Nat.not_lt_of_ge queryLtChild.le,
-        yLeft, recEval, update, xNonzero, childRotation, rootUpdate, rootRotation]
+    · source_replay Implementation.splay_eq
     · have focused : searchFocus key query (.node z a (.node y inner d)) =
           searchFocus key query inner := by
         rw [searchFocus_right key query z a (.node y inner d) rootLt (by simp),

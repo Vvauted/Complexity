@@ -98,6 +98,7 @@ import ComplexityDocs.Verification.ScalarFootprint
 import ComplexityDocs.Verification.SeriesPotential
 import ComplexityDocs.Verification.Sessions
 import ComplexityDocs.Verification.Source
+import ComplexityDocs.Verification.SourceReplay
 import ComplexityDocs.Verification.ComputedArguments
 import ComplexityDocs.Verification.ViewProofs
 import ComplexityDocs.Verification.ViewHistory
@@ -206,6 +207,7 @@ Lean equations; mutation uses contracts about mathematical contents and the actu
 Both views describe the same declared implementation.
 
 - [Source semantics and proof views](ComplexityDocs/Verification/Source.html)
+- [Replay an update from checked read and call equations](ComplexityDocs/Verification/SourceReplay.html)
 - [Pass computed arguments to helpers](ComplexityDocs/Verification/ComputedArguments.html)
 - [Follow reads and writes at the current heap](ComplexityDocs/Verification/ViewProofs.html)
 - [Recover overlapping views across stores](ComplexityDocs/Verification/ViewHistory.html)

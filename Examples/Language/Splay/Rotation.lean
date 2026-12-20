@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Language.Eval.Replay
 import Examples.Language.Splay.Program
 import Complexity.Language.Eval.Verification
 
@@ -31,11 +32,7 @@ theorem rotateRight_eval_of_accesses (left right : Buffer .nat)
     (writeLeft : initial.write left root middle = .ok between)
     (writeRight : between.write right child root = .ok finish) :
     Implementation.rotateRight left right root initial = Part.some (.ok child, finish) := by
-  rw [Implementation.rotateRight_eq]
-  simp only [ExceptT.bind, ExceptT.bindCont, ExceptT.pure, ExceptT.mk,
-    Bind.bind, Pure.pure, StateT.bind, StateT.pure,
-    Buffer.readM, Buffer.writeM, readChild, readMiddle, writeLeft, writeRight,
-    Part.bind_some]
+  source_replay Implementation.rotateRight_eq
 
 /-- Swapping the two field arrays exchanges the source behaviors of the two
 rotations. This equation is not used to assign either implementation's cost. -/
@@ -52,9 +49,7 @@ theorem rotateLeft_eval_of_accesses (left right : Buffer .nat)
     (writeRight : initial.write right root middle = .ok between)
     (writeLeft : between.write left child root = .ok finish) :
     Implementation.rotateLeft left right root initial = Part.some (.ok child, finish) := by
-  rw [rotateLeft_eq_rotateRight]
-  exact rotateRight_eval_of_accesses right left root child middle
-    readChild readMiddle writeRight writeLeft
+  source_replay Implementation.rotateLeft_eq
 
 /-- Valid ordinary array contents suffice for a right rotation. Its complete
 postcondition retains both precise array updates and the two heap-write facts,

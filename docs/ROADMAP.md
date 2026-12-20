@@ -282,7 +282,11 @@ uniform budgets. Their successful consumers establish the stated supported
 fragments, not missing container, lifetime or dynamic-algorithm interfaces.
 
 The complete splay path already uses shared mathematical input/output contracts,
-named cost selection and a typed runner result. Its tree descent, representation
+named cost selection and a typed runner result. The source proof can
+[replay a single equation](ComplexityDocs/Verification/SourceReplay.lean)
+from successful reads, stores, helper results and branch comparisons.
+The author still supplies those equations at their actual heaps.
+Its tree descent, representation
 and logarithmic potential arguments remain genuine mathematical work. The next
 improvement should make another author reuse these interfaces without learning
 environment encodings or repeating source facts in a second resource proof.
