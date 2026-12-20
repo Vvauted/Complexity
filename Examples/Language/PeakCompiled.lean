@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.Peak
 import Complexity.Computability.Recurrence.BinarySplit
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 
@@ -97,10 +98,6 @@ theorem execute {w limit cursor lo n : Nat} {xs : Buffer .nat}
         (Divide.peak_args xs lo n) h entry,
       (outcome.heap = h ∧ IsPeak a lo n outcome.value) ∧ outcome.cursor = cursor ∧
       outcome.result.steps ≤ price n := by
-  have fits : xs.length < 2 ^ w := launch.arguments .here
-  have small : ∀ i (hi : i < a.size), a[i] < 2 ^ w :=
-    fun _ hi => (launch.arena.heapRep.read (obs.read hi)).2.2
-  exact ArenaReturns.execute (measured launch.two_lt_wordBound obs bound fits small) (peak_total a)
-    launch ⟨obs, bound⟩
+  ram_execute launch using (measured (a := a)), peak_total a
 
 end Complexity.Language.Examples.Peak

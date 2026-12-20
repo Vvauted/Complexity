@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.Layer
-import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 
 /-! # Compiled range chmin, charged by recursive visits
 
@@ -99,13 +99,7 @@ theorem Visit.executeAt (run : Visit t B ql qr cap p lo hi h s f n d)
         (Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap) h entry,
       (out.value = s ∧ out.heap = f) ∧ out.cursor = cursor ∧ out.result.steps ≤ price n ∧
       ∀ address ∈ out.heapAccesses, address.toNat < storage limit height := by
-  ram_arguments using launch.arguments
-  have fit : Fits t w := by constructor <;> assumption
-  have body := run.measured (limit := limit) (cursor := cursor) fit launch.two_lt_wordBound
-    width (by assumption) (by assumption) (by assumption) (by assumption)
-    (by assumption) (by assumption)
-  obtain ⟨out, post, same, paid⟩ := ArenaReturns.execute
-    (body.mono_depth (Nat.succ_le_succ depth)) (chmin_total run) launch ⟨rfl, rfl⟩
+  ram_execute launch using run.measured, chmin_total run as out post same paid
   exact ⟨out, post, same, paid, fun _ member => out.heapAccesses_below member⟩
 
 /-- Publish the very execution whose sum and heap are specified by the trace. -/

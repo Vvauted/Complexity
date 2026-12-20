@@ -97,6 +97,29 @@ private partial def splitRanges (h : TSyntax `ident) : TacticM Unit := withMainC
   splitRanges left
   splitRanges right
 
+/-- Introduce the scalar ranges justified by a supplied environment.
+Keep the original goal open for a subsequent proof at those ranges. -/
+def exposeRanges (evidence : TSyntax `term) : TacticM Unit := do
+  let name ← mkFreshUserName `argumentRanges
+  withMainContext do
+    -- Keep the implicit type of the first variable lookup unapplied.
+    let expected ← Term.elabTerm (← `(EnvFits _ _)) none
+    let proof ← Term.elabTermEnsuringType evidence expected
+    let expected ← instantiateMVars expected
+    let (type, proof) ← match ← exposeArguments? expected with
+      | some type => pure (type, proof)
+      | none =>
+        let_expr EnvFits params _ _ := expected |
+          throwError "expected an EnvFits proof"
+        let ranges ← projectRanges params proof
+        pure (← inferType ranges, ranges)
+    let goal ← (← getMainGoal).assert name type proof
+    let (_, goal) ← goal.intro name
+    replaceMainGoal [goal]
+  let h := mkIdent name
+  decompose (some (← `(Lean.Parser.Tactic.location| at $h:ident)))
+  splitRanges h
+
 /-- Prove `EnvFits w (Family.f_args ...)` or use an existing `EnvFits` proof
 such as `launch.arguments`. Split conjunctions and try assumptions and linear
 arithmetic, leaving each missing range as a separate proof obligation. -/
@@ -105,25 +128,7 @@ syntax (name := ramArguments) "ram_arguments" (" using " term)? : tactic
 elab_rules : tactic
   | `(tactic| ram_arguments $[using $evidence]?) => focus do
     if let some evidence := evidence then
-      let name ← mkFreshUserName `argumentRanges
-      withMainContext do
-        -- Keep the implicit type of the first variable lookup unapplied.
-        let expected ← Term.elabTerm (← `(EnvFits _ _)) none
-        let proof ← Term.elabTermEnsuringType evidence expected
-        let expected ← instantiateMVars expected
-        let (type, proof) ← match ← exposeArguments? expected with
-          | some type => pure (type, proof)
-          | none =>
-            let_expr EnvFits params _ _ := expected |
-              throwError "expected an EnvFits proof"
-            let ranges ← projectRanges params proof
-            pure (← inferType ranges, ranges)
-        let goal ← (← getMainGoal).assert name type proof
-        let (_, goal) ← goal.intro name
-        replaceMainGoal [goal]
-      let h := mkIdent name
-      decompose (some (← `(Lean.Parser.Tactic.location| at $h:ident)))
-      splitRanges h
+      exposeRanges evidence
     else
       liftMetaTactic1 fun goal => do
         let target ← instantiateMVars (← goal.getType)

@@ -7,6 +7,7 @@ import Examples.Language.FreshFactoryMeasured
 import Complexity.Computability.Ram.Compiler.Language.Program.Reservation
 import Complexity.Computability.Ram.Compiler.Language.Program.Budget
 import Complexity.Computability.Ram.Compiler.Language.Arena.CallBound
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Language.Heap.CellObservation
 import Complexity.Program.IndexedTotal
@@ -56,6 +57,21 @@ private abbrev sampleCharge (n : Nat) : {bound : Nat //
 
 /-- Inferred body bound for the call, decision and selected path. -/
 def sampleSteps (n : Nat) : Nat := (sampleCharge n).val
+
+/-- The reader returns the sampled value and advances the arena cursor by `n`.
+Calling the constructor needs one internal frame and room for all `n` cells.
+The invocation bound includes initialization and the final halt. -/
+theorem sample_execute {w limit cursor n v d : Nat} {heap : Heap}
+    {placement : Nat → Ram.Word w} {entry : Ram.Source.State w}
+    (launch : FunctionArenaLaunch Reader.program Reader.sampleId d limit placement
+      (Reader.sample_args n v) heap cursor entry)
+    (depth : 1 ≤ d) (room : cursor + n ≤ limit) :
+    ∃ outcome : FunctionArenaExecution Reader.program Reader.sampleId d limit placement
+        (Reader.sample_args n v) heap entry,
+      outcome.value = (if n = 0 then 0 else v) ∧ outcome.cursor = cursor + n ∧
+      outcome.result.steps ≤ Ram.LocalCompiler.Function.callSteps (programControl Reader.program)
+        (lowerFunc Reader.program Reader.sampleId) (sampleSteps n + 2) + 1 := by
+  ram_execute launch using (sampleCharge n).property, sample_total
 
 /-- The computed suffix bound is independent of values, including at size zero. -/
 theorem sampleSteps_affine (n : Nat) :

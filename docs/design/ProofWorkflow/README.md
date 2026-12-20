@@ -172,3 +172,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 93. Combine frame proofs and conditional cell updates on one heap history](R93.md)
 * [R80–R93 findings in Chinese. 调用结束以后，哪些事实可以直接用](R80-R93-FINDINGS.md)
 * [Round 94. Propagate proved upper bounds across dependent calls](R94.md)
+* [Round 95. Launch a measured return at its actual machine entry](R95.md)
