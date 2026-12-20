@@ -18,10 +18,28 @@ namespace Ram.LanguageCompiler.ReadBound
 
 open Lean Meta Elab Tactic
 
+/-- Keep declarations used by a completed proof. In particular, arithmetic
+solvers may return references to fresh auxiliary theorems. Rolling back
+the whole environment on success would leave dangling constants in the
+term. Isolate metavariable assignments and the temporary goal list on
+both paths. A miss or exception also restores the original environment. -/
+private def isolateProof (search : TacticM (Option Lean.Expr)) :
+    TacticM (Option Lean.Expr) := do
+  let saved ← Lean.Elab.Tactic.saveState
+  let goals ← getGoals
+  try
+    let some result ← withNewMCtxDepth search
+      | saved.restore; return none
+    setGoals goals
+    return some result
+  catch ex =>
+    saved.restore
+    throw ex
+
 /-- Run a local side proof in isolation. A failed search must not
 assign a caller's metavariables or introduce an unresolved side goal. -/
 private def prove? (target : Lean.Expr) (action : TacticM Unit) :
-    TacticM (Option Lean.Expr) := withoutModifyingState <| withNewMCtxDepth do
+    TacticM (Option Lean.Expr) := isolateProof do
   let proof ← mkFreshExprSyntheticOpaqueMVar target
   setGoals [proof.mvarId!]
   unless ← tryTactic action do return none
@@ -112,7 +130,7 @@ private partial def follow (writes : Array Edge) (seen : List Lean.Expr)
 /-- Prove a strict natural bound for the payload of an actual read.
 Only evidence from the same view at connected heap endpoints is used. -/
 def derive? (loaded target : Lean.Expr) : TacticM (Option Lean.Expr) :=
-    withoutModifyingState <| withNewMCtxDepth do
+    isolateProof do
   let target := (← instantiateMVars target).consumeMData
   unless target.isAppOfArity ``LT.lt 4 || target.isAppOfArity ``Nat.lt 2 do return none
   let read := (← instantiateMVars (← inferType loaded)).consumeMData

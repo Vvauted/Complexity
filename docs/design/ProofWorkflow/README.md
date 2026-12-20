@@ -66,6 +66,13 @@ recurrences, temporary storage for peak usage, and a sequence of mutations
 for representation invariants and amortized costs. Revisit the choice after
 each round. Avoid expanding the example inventory without a reusable gain.
 
+## Findings from checked applications
+
+* [Two amortized algorithms and the original proof workload](R25-FINDINGS.md)
+* [Read transport, ranges and continuations](R26-R30-FINDINGS.md)
+* [Calls, capacity and selected evidence](R31-R36-FINDINGS.md)
+* [Shared recursive proofs and reliable range checks](R37-R40-FINDINGS.md)
+
 ## Iterations
 
 * [Round 1. Counted loops and variable inner work](R01.md)
@@ -107,3 +114,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 37. Retain measured branch observations at effects](R37.md)
 * [Round 38. Reuse recursive proofs of work and internal call depth](R38.md)
 * [Round 39. Use existing invariants when checking path ranges](R39.md)
+* [Round 40. Retain checked arithmetic declarations in read-bound proofs](R40.md)
