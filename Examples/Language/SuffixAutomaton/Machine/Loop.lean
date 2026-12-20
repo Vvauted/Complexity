@@ -47,7 +47,7 @@ def certificate (xs : Buffer .nat) (ext : Extension a last f b out next i r) :
       exact ⟨k, .inl rest, smaller⟩
     · have old := ext.old
       obtain ⟨_, w, hs⟩ := seen.store (4*f) _ (by omega) ext.growth
-      source_path using [seen.read (4*last) (by omega)]
+      source_path +reads using [seen.read]
       exact ⟨i+r+1, .inl ⟨_, _, last, 0, i, r, rfl, hs, ext.walk, rfl⟩, Nat.lt_succ_self _⟩
 
 theorem initial {xs : Buffer .nat} {h : Heap} (ext : Extension a last f b out next i r)

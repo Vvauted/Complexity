@@ -57,8 +57,12 @@ and heap. If several apply, choose one with the explicit form without
 A successful read at the current heap can justify a cheaper branch.
 Both passes recognize definitionally equal presentations of the same
 heap, cell type, buffer and index. For example, the read at `i`
-may be used for the last cell of a prefix of length `i.succ`. Give
-the pass a local read equation, obtained for example from `seen.read hi`.
+may be used for the last cell of a prefix of length `i.succ`. Both
+passes first look for a matching local read equation. Otherwise,
+`seen : xs.Contents heap values` and `hi : i < values.size` suffice
+to identify the loaded value. Supply the index bound explicitly if
+it needs arithmetic. Prefer a read equation when the proof already
+names the loaded value.
 Knowing `limit < amount` also rules out the opposite test `amount < limit`.
 The guard prover turns a Boolean decision into a proposition before using
 arithmetic. When only propositional equality of the read locations is known,
@@ -374,7 +378,6 @@ private theorem scan (values : Array Nat) (key len : Nat) :
   case' case2 i guard ih | case3 i guard =>
     have hi : i < values.size := fits
     simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
-    have read := seen.read hi
     ram_source_bounds +local
 
 end

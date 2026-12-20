@@ -362,7 +362,8 @@ def selectBranch (applyRule : Name → TacticM Unit) (first second fallback : Na
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
       let args := target.getAppArgs
       let_expr Complexity.Language.Stmt.ite _ _ _ atom _ _ := args[4]! | failure
-      let (positive, h) ← Complexity.Language.SourceGuard.select ctx (← getMainGoal) atom args[5]!
+      let (positive, h) ← Complexity.Language.SourceGuard.select ctx (← getMainGoal)
+        atom args[5]! (contents := true)
       applyRule (if positive then first else second)
       focusAndDone <| liftMetaTactic fun g => g.withContext do
         unless ← isDefEq (← g.getType) (← inferType h) do failure

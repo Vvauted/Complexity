@@ -305,7 +305,14 @@ successful operations. It propagates local assignments and each returned
 heap. An early return skips the rest of the sequence. If the path stops,
 supply the missing observation or split on a mathematical comparison
 and resume. Use `set_option trace.Complexity.sourcePath true in`
-to locate the blocked step. The [suffix automaton](../Examples/Language/SuffixAutomaton/Machine/Round.lean)
+to locate the blocked step.
+
+For several reads from one table, try `source_path +reads` with a
+`Buffer.Contents` fact or `source_path +reads using [seen.read]` with
+an indexed theorem. A known equation takes precedence. The operation
+supplies its own address. The rule must establish the range and any
+other premises there. A store needs its actual resulting heap. The
+[suffix automaton](../Examples/Language/SuffixAutomaton/Machine/Round.lean)
 still needs the table transition and rank decrease. Machine ranges
 and the bounds on a round are checked separately.
 The [selection pass](ComplexityDocs/Verification/SelectedEvidence.lean)

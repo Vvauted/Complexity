@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Complexity.Language.Tactic.Guard
 import Complexity.Language.Tactic.Observations
+import Complexity.Language.Tactic.ReadEvidence
 import Complexity.Language.Verification.PathRules
 import Lean.Meta.Tactic.Apply
 
@@ -21,6 +22,11 @@ The hint list is optional. A successful access in the context can be
 used regardless of its position. The entire typed operation, including
 the input heap and a store's payload, must match. Stopping leaves the
 last proved prefix in place and no guessed witness in the remaining goal.
+
+With `+reads`, try explicitly selected indexed read rules and then
+current buffer contents if an equation is missing. Infer each index
+from the reached statement. A rule must establish its preconditions,
+including the bound for that index.
 -/
 
 namespace Complexity.Language.SourcePath
@@ -32,7 +38,8 @@ initialize registerTraceClass `Complexity.sourcePath
 /-- An access rule first introduces its own unknown result. Only match
 the determined inputs, then allow this result to be assigned by the
 successful equation at the reached heap. -/
-private def access (g : MVarId) (rule : Name) : MetaM MVarId := do
+private def access (g : MVarId) (rule : Name) (ctx : MkSimpContextResult)
+    (indexed : Option (Array Lean.Expr)) : MetaM MVarId := do
   let [witness, effect, next] ← g.apply (mkConst rule) { newGoals := .all } | failure
   let type ← instantiateMVars (← effect.getType)
   let some (_, lhs, rhs) := type.eq? | failure
@@ -47,12 +54,20 @@ private def access (g : MVarId) (rule : Name) : MetaM MVarId := do
     unless (← isDefEq type seen) && (← witness.isAssigned) do failure
     effect.assign decl.toExpr
     return next
+  if let some rules := indexed then
+    let (simple, _) ← Meta.simp lhs ctx.ctx ctx.simprocs
+    let read ← SourceGuard.readAddress simple.expr
+    unless ← SourceGuard.sameRead lhs read do failure
+    if let some h ← ReadEvidence.lookup? read rules (arith := true) then
+      unless (← isDefEq type (← inferType h)) && (← witness.isAssigned) do failure
+      effect.assign h
+      return next
   throwError "missing successful observation for {lhs}"
 
-private def advance (ctx : MkSimpContextResult) (g : MVarId) (stmt entry : Lean.Expr) :
-    MetaM MVarId := do
-  if stmt.isAppOf ``Stmt.read then return ← access g ``TotalWP.read
-  if stmt.isAppOf ``Stmt.write then return ← access g ``TotalWP.write
+private def advance (ctx : MkSimpContextResult) (indexed : Option (Array Lean.Expr))
+    (g : MVarId) (stmt entry : Lean.Expr) : MetaM MVarId := do
+  if stmt.isAppOf ``Stmt.read then return ← access g ``TotalWP.read ctx indexed
+  if stmt.isAppOf ``Stmt.write then return ← access g ``TotalWP.write ctx none
   if stmt.isAppOfArity ``Stmt.ite 6 then
     let atom := stmt.getAppArgs[3]!
     let (yes, h) ← SourceGuard.select ctx g atom entry
@@ -71,10 +86,20 @@ private def advance (ctx : MkSimpContextResult) (g : MVarId) (stmt entry : Lean.
   let [next] ← g.apply (mkConst name) | failure
   return next
 
-private def follow (hints : Array (TSyntax `term)) : TacticM Unit :=
+private def follow (hints : Array (TSyntax `term)) (reads := false) : TacticM Unit :=
     withoutRecover <| focus do
   let tag ← (← getMainGoal).getTag
-  for hint in hints do Observations.exposeFacts hint
+  let mut selected := #[]
+  for hint in hints do
+    let facts ← Observations.selectFacts hint
+    for h in facts do
+      let t ← withMainContext do instantiateMVars (← inferType h)
+      if reads && t.isForall then
+        selected := selected.push h
+      else
+        let (_, g) ← (← getMainGoal).note (← mkFreshUserName `observation) h (some t)
+        replaceMainGoal [g]
+  let indexed := if reads then some selected else none
   let ctx ← withMainContext SourceGuard.rules
   let mut started := false
   repeat
@@ -86,7 +111,7 @@ private def follow (hints : Array (TSyntax `term)) : TacticM Unit :=
       break
     let stmt ← g.withContext (whnf body)
     let didStep ← Tactic.tryCatchRestore (do
-      let next ← g.withContext (advance ctx g stmt entry)
+      let next ← g.withContext (advance ctx indexed g stmt entry)
       replaceMainGoal [next]
       return true) fun err => do
         trace[Complexity.sourcePath] "stopped at {stmt.getAppFn}: {err.toMessageData}"
@@ -106,7 +131,12 @@ private def follow (hints : Array (TSyntax `term)) : TacticM Unit :=
 algorithm's own normal or return postcondition to the caller. -/
 syntax "source_path" (" using " "[" term,+ "]")? : tactic
 
+/-- Also use the current contents and selected indexed read rules. -/
+syntax "source_path" " +reads" (" using " "[" term,+ "]")? : tactic
+
 elab_rules : tactic
+  | `(tactic| source_path +reads $[using [$hints,*]]?) =>
+    follow (hints.map (·.getElems) |>.getD #[]) true
   | `(tactic| source_path $[using [$hints,*]]?) =>
     follow (hints.map (·.getElems) |>.getD #[])
 

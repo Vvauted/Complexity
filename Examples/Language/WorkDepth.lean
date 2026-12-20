@@ -74,7 +74,6 @@ theorem bounds :
   case case2 i guard ih | case3 i guard =>
     have hi : i < values.size := fits
     simp only [Array.getElem?_eq_getElem hi, Option.some.injEq] at guard
-    have read := seen.read hi
     ram_source_bounds +local simp [core]
 
 end WorkDepth

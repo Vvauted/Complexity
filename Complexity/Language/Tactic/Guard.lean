@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.State
+import Complexity.Language.Tactic.ReadEvidence
 import Lean.Elab.Tactic.Simp
 import Lean.Meta.Tactic.Rewrite
+import Lean.Meta.Transform
 
 /-!
 # Local evidence for a reached source test
@@ -57,6 +59,18 @@ def sameRead (a b : Lean.Expr) : MetaM Bool := do
   if !a.isAppOf ``Complexity.Language.Heap.read then return false
   sameAccess a b
 
+/-- A named entry can still hide a projection after simplifying the local
+operations. Expose a variable or literal for index arithmetic without
+unfolding the user's array, heap or mathematical model. -/
+def readAddress (op : Lean.Expr) : MetaM Lean.Expr := do
+  unless op.isAppOfArity ``Heap.read 4 do return op
+  let i ← Meta.transform op.appArg! (post := fun e => do
+    unless e.isAppOfArity ``Env.get 4 || e.isAppOfArity ``Env.head 3 do return .done e
+    let v ← whnf e
+    if v.isFVar || v.isRawNatLit then return .done v
+    return .done e)
+  return mkApp op.appFn! i
+
 /-- Prepare source projections only. The rules contain no local evidence. -/
 def rules : TacticM MkSimpContextResult := do
   let names ← sourceCoordinateRules.mapM fun rule =>
@@ -68,7 +82,8 @@ def rules : TacticM MkSimpContextResult := do
 /-- Rewrite a fresh successful load only if the test uses its value
 and there is a matching observation. The observation can use a
 definitionally equal expression for the address. -/
-private def identifyLoads (g : MVarId) (initial : Simp.Result) : MetaM Simp.Result := do
+private def identifyLoads (g : MVarId) (initial : Simp.Result) (contents : Bool) :
+    MetaM Simp.Result := do
   let mut result := initial
   let mut seen : Array (Lean.Expr × Lean.Expr) := #[]
   for decl in ← getLCtx do
@@ -80,7 +95,11 @@ private def identifyLoads (g : MVarId) (initial : Simp.Result) : MetaM Simp.Resu
         !type.hasMVar do continue
     let payload := ok.appArg!.consumeMData
     if payload.isFVar && result.expr.containsFVar payload.fvarId! then
-      if let some (_, h) ← seen.findM? (fun (other, _) => sameRead read other) then
+      let observation ← match ← seen.findM? (fun (other, _) => sameRead read other) with
+        | some (_, h) => pure (some h)
+        | none =>
+          if contents then ReadEvidence.lookup? read else pure none
+      if let some h := observation then
         let eq ← mkAppM ``Except.ok.inj #[← mkEqTrans (← mkEqSymm decl.toExpr) h]
         let rw ← g.rewrite result.expr eq
         unless rw.mvarIds.isEmpty do failure
@@ -130,15 +149,15 @@ private def compareTest (p : Lean.Expr) : MetaM Lean.Expr := do
 
 /-- Return the selected direction and a proof of the exact source
 test. The proof must not constrain any pending terms in the caller. -/
-def select (ctx : MkSimpContextResult) (g : MVarId) (atom entry : Lean.Expr) :
-    MetaM (Bool × Lean.Expr) := g.withContext do
+def select (ctx : MkSimpContextResult) (g : MVarId) (atom entry : Lean.Expr)
+    (contents := false) : MetaM (Bool × Lean.Expr) := g.withContext do
   withNewMCtxDepth do
     if atom.hasMVar || entry.hasMVar then failure
     let locals ← mkAppM ``State.locals #[entry]
     let value ← mkAppM ``Atom.eval #[atom, locals]
     let test ← mkEq value (mkConst ``Bool.true)
     let (simple, _) ← Meta.simp test ctx.ctx ctx.simprocs
-    let clean ← identifyLoads g simple
+    let clean ← identifyLoads g simple contents
     let verdict ← compareTest clean.expr
     let decided ← mkEqTrans (← clean.getProof) verdict
     let positive := (← inferType verdict).appArg!.isConstOf ``True

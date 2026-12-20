@@ -149,3 +149,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 71. Share the mathematical search step across independent proofs](R71.md)
 * [Round 72. Decide known guards from the test and its actual read observations](R72.md)
 * [Round 73. Follow an observed path in source total correctness](R73.md)
+* [Round 74. Instantiate observations at the reached read address](R74.md)

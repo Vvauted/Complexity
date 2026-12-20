@@ -106,10 +106,10 @@ def scan (xs : Buffer .nat) (h : Heap) (a : Array Nat) (obs : xs.Contents h a) :
     have front : lo < a.size := by omega
     have back : hi - 1 < a.size := by omega
     by_cases left : a[lo] = 0
-    · source_path using [obs.read front]
+    · source_path +reads
       exact ⟨(lo + 1, hi), ⟨rfl, lt, top, strip_left covered front left⟩,
         show hi - (lo + 1) < hi - lo by omega⟩
-    · source_path using [obs.read front, obs.read back]
+    · source_path +reads
       by_cases right : a[hi - 1] = 0 <;> source_path
       · exact ⟨(lo, hi - 1), ⟨rfl, show lo ≤ hi - 1 by omega, show hi - 1 ≤ a.size by omega,
           strip_right covered back right⟩, show hi - 1 - lo < hi - lo by omega⟩

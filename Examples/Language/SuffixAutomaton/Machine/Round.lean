@@ -42,33 +42,31 @@ theorem round {xs : Buffer .nat} {last f b next : Nat} {out : Table} {n : Nat}
     exact ⟨rfl, done.contents⟩
   | @install a p i r positive _ missing tail =>
     obtain ⟨_, w, kept⟩ := seen.store (4*p+2+b) f (by omega) (by omega)
-    source_path using [seen.read (4*p+2+b) (by omega), seen.read (4*p+1) (by omega)]
+    source_path +reads using [seen.read]
     exact ⟨i+r+1, ⟨_, _, link a p, 0, i, r, rfl, kept, tail, rfl⟩, by simp⟩
   | @direct a p q positive _ found qpos qlt tight result value =>
     obtain ⟨_, w, done⟩ := seen.store (4*f+1) q (by omega) (by omega)
     subst out next
     have loaded : h.read xs (4*p+2+b) = .ok q := by
       rw [← found]; exact seen.read (4*p+2+b) (by omega)
-    source_path using [seen.read (4*p) (by omega), seen.read (4*q) (by omega)]
+    source_path +reads using [seen.read]
     exact ⟨rfl, done.contents⟩
   | @split a p q r positive _ found qpos qlt gap grow tail =>
     obtain ⟨_, w₁, _, w₂, _, w₃, _, w₄, _, w₅, _, w₆, kept⟩ := seen.copy qlt grow
     have loaded : h.read xs (4*p+2+b) = .ok q := by
       rw [← found]; exact seen.read (4*p+2+b) (by omega)
-    source_path using [seen.read (4*p) (by omega), seen.read (4*q) (by omega),
-      seen.read (4*q+1) (by omega), seen.read (4*q+2) (by omega),
-      seen.read (4*q+3) (by omega)]
+    source_path +reads using [seen.read]
     exact ⟨r, ⟨_, _, p, q, 0, r, rfl, kept, tail, by simp [qpos.ne']⟩, by simp⟩
   | @redirect a p q r positive _ qpos _ found tail =>
     obtain ⟨_, w, kept⟩ := seen.store (4*p+2+b) (f+1) (by omega) (by omega)
-    source_path using [seen.read (4*p+2+b) (by omega), seen.read (4*p+1) (by omega)]
+    source_path +reads using [seen.read]
     exact ⟨r, ⟨_, _, link a p, target, 0, r, rfl, kept, tail, by simp [qpos.ne']⟩, by simp [qpos.ne']⟩
   | @done a p q _ qpos _ stop result value =>
     subst out next
     by_cases zero : p = 0
     · source_path
       exact ⟨rfl, seen.contents⟩
-    · source_path using [seen.read (4*p+2+b) (by omega), stop.resolve_left zero]
+    · source_path +reads using [seen.read, stop.resolve_left zero]
       exact ⟨rfl, seen.contents⟩
 
 end Complexity.Language.Examples.SuffixAutomaton
