@@ -3,7 +3,8 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Examples.Language.TraversalCompiled
+import Examples.Language.TraversalCompositionCompiled
+import Complexity.Computability.Ram.Compiler.Language.CallBudget
 import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
 import Complexity.Computability.Ram.Compiler.Language.UniformDepth
 
@@ -43,5 +44,15 @@ theorem boundedMap_workDepth (contents : Array Nat) :
       (fun args heap => args.head.Contents heap contents)
       (fun _ _ => boundedMapBodyBound contents.size) (fun _ _ => 1) :=
   FunctionWorkDepth.of_uniform_depth (boundedMap_costBound contents) boundedMapDepth.property
+
+-- Check both prices against the independently compiled pair and its uniform depth.
+example (left right : Array Nat) :
+    let budget := function_budget% Implementation.program Implementation.boundedMapPairId
+      on (Implementation.boundedMapPair_onArgs fun xs ys _ heap =>
+        xs.Contents heap left ∧ ys.Contents heap right ∧ xs.Disjoint ys)
+      using [(boundedMap_workDepth left, boundedMap_total_frame left),
+        (boundedMap_workDepth right, boundedMap_total right)]
+    (budget.work, budget.depth) = (boundedMapPairBodyBound left.size right.size,
+      boundedMapPairDepth.val) := rfl
 
 end Complexity.Language.Examples.Traversal

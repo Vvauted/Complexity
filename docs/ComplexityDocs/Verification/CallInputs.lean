@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax
-import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Computability.Ram.Compiler.Language.CallBudget
+import Complexity.Computability.Ram.Compiler.Language.Linking.Budget
+import Examples.Language.ClipProgram
 
 /-!
 # Checking a callee's input
@@ -99,5 +101,94 @@ example (seen : src.Contents before xs) (write : before.write dst i x = .ok afte
     clear apart
     ram_call_input
   ram_call_input
+
+/-!
+## Infer a budget on a domain
+
+Import `Complexity.Computability.Ram.Compiler.Language.CallBudget` for
+`function_budget% program fn on pre using [(jointBounds, sourceTotal), ...]`.
+Give one pair per call in execution order. Append `via embedding` only
+when the pairs come from a common imported table.
+
+[Clipping](##Examples.Language.ClipProgram) calls the same selector twice.
+For an ordered interval, raising the input to its lower endpoint `lo`
+and then capping it at the upper endpoint preserves the lower bound.
+We reuse the selector's uniform resource proofs and specialize its
+source contract to each role.
+-/
+
+open Complexity.Language.Examples.Choice
+
+private theorem selector : FunctionWorkDepth Ops.program Ops.chooseId
+    (fun _ _ => True) (fun _ _ => choiceBudget.price.val)
+    (fun _ _ => choiceBudget.nesting.val) :=
+  ⟨choiceBudget.price.property, choiceBudget.nesting.property⟩
+
+private theorem raiseLower : Ops.choose_contract (fun high _ _ _ => high = true)
+    (fun _ x _ _ v _ => x ≤ v) := by
+  apply Ops.choose_total.consequence (fun _ _ _ => trivial)
+  intro args heap v finish high result
+  rw [result.1, choose_eq, if_pos high]
+  exact le_max_left _ _
+
+private theorem cap (lo : Nat) : Ops.choose_contract
+    (fun high x y _ => high = false ∧ lo ≤ x ∧ lo ≤ y)
+    (fun _ _ _ _ v _ => lo ≤ v) := by
+  apply Ops.choose_total.consequence (fun _ _ _ => trivial)
+  rintro args heap v finish ⟨high, hx, hy⟩ result
+  rw [result.1, choose_eq, if_neg (by simp [high])]
+  exact le_min hx hy
+
+/-!
+The first call establishes `lo ≤ raised`. The caller supplies `lo ≤ high`.
+These are the two inequalities needed by `cap lo` at the second call.
+
+The term returns a `FunctionBudgetOn program fn pre`. Its `.work` includes
+body initialization and its `.depth` excludes the outer frame. Both numbers
+may depend on fixed parameters such as `lo`. They must be chosen before
+opening the arguments and heap, independently of fresh results and width.
+`.property` proves both bounds for realized returns on this domain.
+The caller still needs separate proofs of totality and realizability.
+-/
+
+private def clip (lo : Nat) :=
+  function_budget% Bounds.program Bounds.clipId on
+    (Bounds.clip_onArgs (fun low _ high _ => low = lo ∧ lo ≤ high))
+    using [(selector, raiseLower), (selector, cap lo)] via Bounds.imports.Ops.embedding
+
+example (lo : Nat) : FunctionWorkDepth Bounds.program Bounds.clipId
+    (Bounds.clip_onArgs (fun low _ high _ => low = lo ∧ lo ≤ high))
+    (fun _ _ => (clip lo).work) (fun _ _ => (clip lo).depth) :=
+  (clip lo).property
+
+/-!
+The original form returns a `FunctionBudget` over all inputs. Here the
+body costs agree. The two selectors reuse the same two internal levels.
+-/
+
+private def uniform := function_budget% Bounds.program Bounds.clipId using
+  [choiceBudget.renameCalls Bounds.imports.Ops.embedding]
+
+example (lo : Nat) : (clip lo).work = uniform.price.val := rfl
+example (lo : Nat) : (clip lo).depth = 2 := rfl
+
+/-!
+Removing the endpoint order leaves the second input unproved. The
+selector itself still terminates on reversed intervals. Supplying only
+its model equation for the first call also leaves the lower bound to
+prove. Use `ram_source_calls` interactively to inspect open premises.
+-/
+
+variable (lo : Nat)
+
+#guard_msgs (drop info) in
+#check_failure function_budget% Bounds.program Bounds.clipId on
+  (Bounds.clip_onArgs (fun low _ _ _ => low = lo))
+  using [(selector, raiseLower), (selector, cap lo)] via Bounds.imports.Ops.embedding
+
+#guard_msgs (drop info) in
+#check_failure function_budget% Bounds.program Bounds.clipId on
+  (Bounds.clip_onArgs (fun low _ high _ => low = lo ∧ lo ≤ high))
+  using [(selector, Ops.choose_total), (selector, cap lo)] via Bounds.imports.Ops.embedding
 
 end ComplexityDocs.Verification.CallInputs

@@ -96,6 +96,12 @@ at the loop by default. Use `ram_source_depth_step +loops` to request
 the uniform rule. For [consecutive calls](ComplexityDocs/Verification/CallInputs.lean),
 give the contracts in execution order. A later precondition may need an
 observation from an earlier postcondition at its actual returned heap.
+For a straight-line chain on a specified domain, use
+`function_budget% program fn on pre using [(resources, total), …]`
+to infer both prices. A bound may depend on the mathematical inputs of
+the enclosing declaration. [Two recursive scans](../Examples/Language/DependentCalls.lean)
+use the first postcondition to choose the second prefix. A fresh result
+without a proved relation to the model cannot set an outer price.
 The result applies to successful realizations. Establish
 termination and realizability separately, and account for other storage
 when deriving a space bound. A [measured continuation](ComplexityDocs/Verification/MeasuredGuards.lean)

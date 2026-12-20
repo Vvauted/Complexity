@@ -129,3 +129,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 52. Propagate joint bounds through calls with postconditions](R52.md)
 * [Round 53. Share one compiled history across work and address bounds](R53.md)
 * [Round 54. Reuse read evidence, access witnesses and word ranges](R54.md)
+* [Round 55. Infer both call-chain prices on a specified input domain](R55.md)

@@ -249,6 +249,8 @@ import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Frame
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Space
 import Complexity.Computability.Ram.Compiler.Language.FunctionBudget
+import Complexity.Computability.Ram.Compiler.Language.FunctionBudgetOn
+import Complexity.Computability.Ram.Compiler.Language.CallBudget
 import Complexity.Computability.Ram.Compiler.Language.FunctionContract
 import Complexity.Computability.Ram.Compiler.Language.FunctionDepth
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution

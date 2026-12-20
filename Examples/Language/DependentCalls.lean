@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.WorkDepth
-import Complexity.Computability.Ram.Compiler.Language.CallInputs
+import Complexity.Computability.Ram.Compiler.Language.CallBudget
 
 /-!
 # A trailing run chooses the next prefix
@@ -49,6 +49,26 @@ theorem scanTotal :
   rw [Wrapper.scan_eq]
   simp [source_eval, count_eval a k n xs h left fit, count_eval b k _ ys h right next]
 
+/-- Infer work and nesting for both recursive scans on the stated input domain. -/
+noncomputable def scanBudget :
+    FunctionBudgetOn Wrapper.program Wrapper.scanId (Wrapper.scan_onArgs (ready a b key len)) :=
+  function_budget% Wrapper.program Wrapper.scanId on (Wrapper.scan_onArgs (ready a b key len))
+    using [(bounds a key len, countTotal a key len),
+           (bounds b key (run a key len), countTotal b key (run a key len))]
+    via Wrapper.imports.Trailing.embedding
+
+-- Heap preservation alone cannot identify the second prefix.
+#guard_msgs (drop info) in
+#check_failure
+  let heapOnly : FunctionTotal Trailing.program Trailing.countId (input a key len)
+      (fun _ initial _ finish => finish = initial) :=
+    FunctionTotal.consequence (countTotal a key len) (fun _ _ h => h)
+      (fun _ _ _ _ _ post => post.2)
+  function_budget% Wrapper.program Wrapper.scanId on (Wrapper.scan_onArgs (ready a b key len))
+    using [(bounds a key len, heapOnly),
+           (bounds b key (run a key len), countTotal b key (run a key len))]
+    via Wrapper.imports.Trailing.embedding
+
 /-- The imported recursive function pays its wrapper and the caller's call overhead. -/
 abbrev countWork (hits : Nat) : Nat :=
   callCost Wrapper.program (Wrapper.imports.Trailing.map.toFun Trailing.countId)
@@ -59,24 +79,7 @@ theorem scanBounds :
     FunctionWorkDepth Wrapper.program Wrapper.scanId (Wrapper.scan_onArgs (ready a b key len))
       (fun _ _ => countWork (run a key len) + countWork (run b key (run a key len)) + 4 + 2)
       (fun _ _ => max (run a key len + 1) (run b key (run a key len) + 1)) := by
-  ram_source_bounds_intro (xs ys k n)
-  rintro h ⟨hk, hn, left, right, fit, next⟩
-  -- Heap preservation alone cannot identify the second prefix.
-  have heapOnly : FunctionTotal Trailing.program Trailing.countId (input a key len)
-      (fun _ initial _ finish => finish = initial) :=
-    FunctionTotal.consequence (countTotal a key len) (fun _ _ h => h)
-      (fun _ _ _ _ _ post => post.2)
-  fail_if_success
-    ram_source_calls using
-      [(bounds a key len, heapOnly),
-       (bounds b key (run a key len), countTotal b key (run a key len))]
-      via Wrapper.imports.Trailing.embedding
-    all_goals try ram_bound [countWork]
-    done
-  ram_source_calls using
-    [(bounds a key len, countTotal a key len),
-     (bounds b key (run a key len), countTotal b key (run a key len))]
-    via Wrapper.imports.Trailing.embedding
-  all_goals ram_bound [countWork]
+  rw [Nat.add_assoc (countWork _) (countWork _) 4]
+  exact (scanBudget a b key len).property
 
 end WorkDepth
