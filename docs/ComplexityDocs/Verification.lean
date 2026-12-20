@@ -54,6 +54,7 @@ import ComplexityDocs.Verification.FunctionContract
 import ComplexityDocs.Verification.FunctionDepth
 import ComplexityDocs.Verification.BranchInduction
 import ComplexityDocs.Verification.WorkDepth
+import ComplexityDocs.Verification.CallInputs
 import ComplexityDocs.Verification.FunctionPrice
 import ComplexityDocs.Verification.Growth
 import ComplexityDocs.Verification.Lists
@@ -179,6 +180,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Infer uniform call depth](ComplexityDocs/Verification/FunctionDepth.html)
 - [Share a case analysis across independent proofs](ComplexityDocs/Verification/BranchInduction.html)
 - [Use one induction for work and depth](ComplexityDocs/Verification/WorkDepth.html)
+- [Prove inputs and chain effectful calls](ComplexityDocs/Verification/CallInputs.html)
 - [Reuse the price of a function call](ComplexityDocs/Verification/FunctionPrice.html)
 - [Combine source and machine contracts](ComplexityDocs/Verification/FunctionContract.html)
 - [Follow an allocating execution](ComplexityDocs/Verification/ReadyStep.html)

@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 vvauted. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: vvauted
+-/
+import Complexity.Computability.Ram.Compiler.Language.Tactic
+import Complexity.Language.Heap.Automation
+
+/-!
+# Precondition proofs at consecutive source calls
+
+`ram_call_input` closes one determined proposition from local facts. Project
+the current arguments and conjunctions, then reuse arithmetic, actual read
+evidence and supplied frames. Missing facts cause the whole attempt to fail.
+
+`ram_source_calls using [(resource, spec), ...]` uses one pair of contracts
+at each successive call. Each continuation runs at the actual returned heap.
+Unsolved mathematical premises stay in their original order. Stop at a choice
+of continuations and use the individual `ram_source_call` rule there.
+-/
+
+namespace Ram.LanguageCompiler.CallInputs
+
+open Lean Meta Elab Tactic
+
+/-- Keep the original packed hypothesis. Its projections are local to the
+proof of this input. Do not unfold arbitrary representation predicates. -/
+private partial def components (fact : Lean.Expr) : MetaM (Array Lean.Expr) := do
+  let type ← withReducible (whnf (← inferType fact))
+  unless type.isAppOf ``And do return #[fact]
+  return (← components (← mkAppM ``And.left #[fact])) ++
+    (← components (← mkAppM ``And.right #[fact]))
+
+private def unpack : TacticM Unit := liftMetaTactic fun initial => initial.withContext do
+  let mut goal := initial
+  for decl in ← getLCtx do
+    if decl.isImplementationDetail then continue
+    let type ← instantiateMVars decl.type
+    if type.hasExprMVar || !(← isProp type) then continue
+    unless (← withReducible (whnf type)).isAppOf ``And do continue
+    for fact in ← components decl.toExpr do
+      let (_, g) ← goal.note (← mkFreshUserName `input) fact
+      goal := g
+  return [goal]
+
+/-- Expose generated argument tuples but stop at the original input.
+Reducing the value itself can hide ordinary arithmetic behind the
+implementation of addition, subtraction or another source operation. -/
+private def arguments : TacticM Unit := liftMetaTactic fun goal => goal.withContext do
+  let target ← instantiateMVars (← goal.getType)
+  let target ← Meta.transform target (post := fun e => do
+    let head := e.isAppOfArity ``Complexity.Language.Env.head 3
+    if head || e.isAppOfArity ``Complexity.Language.Env.tail 3 then
+      let args ← withReducible (whnf e.getAppArgs[2]!)
+      if args.isAppOfArity ``Complexity.Language.Env.cons 4 then
+        return .done args.getAppArgs[if head then 2 else 3]!
+    return .done e)
+  return [← goal.replaceTargetDefEq target]
+
+private def structural (type : Lean.Expr) : Bool :=
+  type.isAppOf ``RealizationWP || type.isAppOf ``StmtCostBound
+
+private partial def discharge : TacticM Unit := withMainContext do
+  if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
+  let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  if type.isAppOf ``Eq then
+    if ← tryTactic (evalTactic (← `(tactic| rfl))) then return
+  if ← tryTactic (evalTactic (← `(tactic| heap_frame))) then return
+  let head ← whnf type
+  if head.isAppOf ``And then
+    evalTactic (← `(tactic| apply And.intro))
+    Ram.LanguageCompiler.Tactic.onGoals discharge
+    return
+  if head.isConstOf ``True then
+    evalTactic (← `(tactic| exact True.intro))
+    return
+  arguments
+  if ← tryTactic (evalTactic (← `(tactic| assumption))) then return
+  if type.isAppOf ``Eq || type.isAppOf ``LE.le || type.isAppOf ``LT.lt ||
+      head.isAppOf ``Nat.le then
+    if ← tryTactic (evalTactic (← `(tactic| omega))) then return
+    if type.isAppOf ``Eq then
+      if ← tryTactic (focusAndDone Ram.LanguageCompiler.Tactic.closeBranchGuard) then return
+  unless ← tryTactic (evalTactic (← `(tactic| buffer_frame))) do
+    throwError "could not establish this part of the call input{indentExpr (← getMainTarget)}"
+
+/-- Fail on an open parameter before any tactic could select it as a
+consequence of trying a particular mathematical fact. -/
+private def close : TacticM Unit := withoutRecover <| focusAndDone <| withMainContext do
+  let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  if type.hasExprMVar || structural type || !(← isProp type) then
+    throwError "expected a determined source call precondition"
+  let goal ← getMainGoal
+  let proof ← withNewMCtxDepth do
+    let pending ← mkFreshExprSyntheticOpaqueMVar type
+    setGoals [pending.mvarId!]
+    unpack
+    discharge
+    let proof ← instantiateMVars pending
+    if proof.hasExprMVar then throwError "unresolved call input"
+    pure proof
+  goal.assign proof
+  setGoals []
+
+/-- Prove one supplied contract's input. The entire goal is left to the
+caller if any premise needs additional mathematical or heap evidence. -/
+elab "ram_call_input" : tactic => close
+
+private def sourceCalls (pairs : Array (TSyntax `term)) : TacticM Unit :=
+    withoutRecover <| focus do
+  for pair in pairs do
+    let `(term| ($resource, $specification)) := pair
+      | throwErrorAt pair "expected (resource, specification)"
+    let mut next := none
+    for g in ← getUnsolvedGoals do
+      let type := (← instantiateMVars (← g.getType)).consumeMData.headBeta.consumeMData
+      if structural type then
+        if next.isSome then
+          throwErrorAt pair "multiple continuations. Select a branch before applying a call"
+        next := some g
+    let some selected := next
+      | throwErrorAt pair "no remaining source call for these contracts"
+    Ram.LanguageCompiler.Tactic.onGoals do
+      if (← getMainGoal) == selected then
+        evalTactic (← `(tactic| ram_source_call using $resource, $specification))
+        Ram.LanguageCompiler.Tactic.onGoals do
+          discard <| tryTactic close
+
+/-- Compose explicitly selected source call contracts, in execution order.
+An unresolved input remains a goal at the heap where the call takes place. -/
+elab "ram_source_calls" " using " "[" pairs:term,+ "]" : tactic =>
+  sourceCalls pairs.getElems
+
+end Ram.LanguageCompiler.CallInputs

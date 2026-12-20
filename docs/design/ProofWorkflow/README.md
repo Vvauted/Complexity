@@ -123,3 +123,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 46. Discharge compiler arithmetic on paired call paths](R46.md)
 * [Round 47. Reuse a checked case split in separate inductions](R47.md)
 * [Round 48. Prove guards from reads at equal coordinates](R48.md)
+* [Round 49. Establish call inputs at the actual intermediate heap](R49.md)

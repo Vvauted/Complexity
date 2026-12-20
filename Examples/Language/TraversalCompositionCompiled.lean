@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.TraversalComposition
 import Examples.Language.TraversalCompiled
+import Complexity.Computability.Ram.Compiler.Language.CallInputs
 
 /-!
 # Compiling two effectful traversal calls
@@ -38,21 +39,9 @@ theorem boundedMapPair_realizable {w : Nat} (hw : 0 < w)
         args.head.length < 2 ^ w ∧ args.tail.head.length < 2 ^ w ∧
         args.tail.tail.head < 2 ^ w) := by
   ram_source_realize (xs ys limit)
-  rename_i heap input
-  rcases input with
-    ⟨observedLeft, observedRight, separated, leftLengthFits, rightLengthFits, limitFits⟩
-  ram_source_call using (boundedMap_realizable hw leftContents leftIncrementsFit),
-    (boundedMap_total_frame leftContents)
-  all_goals
-    try
-      first
-      | assumption
-      | exact ⟨leftLengthFits, limitFits⟩
-      | exact ⟨observedLeft, leftLengthFits, limitFits⟩
-      | omega
-  ram_source_call using (boundedMap_realizable hw rightContents rightIncrementsFit),
-    (boundedMap_total_frame rightContents)
-  all_goals buffer_frame
+  ram_source_calls using [
+    (boundedMap_realizable hw leftContents leftIncrementsFit, boundedMap_total_frame leftContents),
+    (boundedMap_realizable hw rightContents rightIncrementsFit, boundedMap_total rightContents)]
 
 /-- Infer both calls and the complete function wrapper from their actual
 contracts. Its numeric witness depends only on the two input sizes; the first
@@ -70,12 +59,10 @@ private abbrev boundedMapPairCost (leftSize rightSize : Nat) : { bound : Nat //
   simp only [leftSizeEq] at leftCost
   simp only [rightSizeEq] at rightCost
   ram_source_cost_intro (xs ys limit)
-  intro heap input
-  rcases input with ⟨observedLeft, observedRight, separated⟩
-  ram_source_cost_step
-  ram_source_call using leftCost, (boundedMap_total_frame leftContents)
-  ram_source_call using rightCost, (boundedMap_total_frame rightContents)
-  all_goals buffer_frame⟩
+  intro _ _
+  ram_source_calls using [
+    (leftCost, boundedMap_total_frame leftContents),
+    (rightCost, boundedMap_total rightContents)]⟩
 
 /-- The inferred complete pair budget is shared by direct and imported callers,
 without reproducing either callee's body or manually adding call overhead. -/
