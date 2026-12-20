@@ -3,6 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Language.Heap.CellHistory
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Heap.FrameRules
 import Complexity.Language.Heap.Tactic
@@ -15,7 +16,9 @@ import Complexity.Language.Tactic.Observations
 supplied frames at their actual endpoints. It uses local arithmetic to
 prove separation or identify an explicit `Array.set` through an alias.
 For a `Heap.read` equality the search uses successful writes and frames
-at the observed heap. Pass local proof records with `heap_frame using [facts]`.
+at the observed heap. A singleton effect with a read of the changed cell
+can supply a conditional value for another view of the same type.
+Pass local proof records with `heap_frame using [facts]`.
 An absolute cell frame may be used at a larger footprint when an inclusion
 or equality justifies it. Unions of allowed cells need no disjointness.
 `heap_frame_steps` exposes residual obligations for manual proofs.
@@ -302,12 +305,25 @@ private partial def visit (mode : Residual) (seen : List Expr) : TacticM Unit :=
       setGoals rest.reverse) then return
   unless mode == .prefixGoal do failure
 
+/-- In the absence of a known miss the value may be conditional on
+the physical addresses. Never instantiate a caller's open goal data. -/
+private def conditional : TacticM Unit := withMainContext do
+  let target := (← instantiateMVars (← getMainTarget)).consumeMData
+  if target.hasMVar then failure
+  let some (_, read, rhs) := target.eq? | failure
+  unless rhs.isAppOf ``Except.ok do failure
+  let some (_, h) ← CellHistory.derive? read | failure
+  unless ← withNewMCtxDepth (isDefEq target (← inferType h)) do failure
+  (← getMainGoal).assign h
+  replaceMainGoal []
+
 private def run (leave : Bool) : TacticM Unit := withoutRecover <| focus do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData
   if target.isAppOf ``Buffer.Disjoint then
     side
   else if isFrame target then
     unless ← tryTactic (visit .closed []) do
+      if (readHeap? target).isSome && (← tryTactic conditional) then return
       unless leave do
         throwError "heap_frame failed. Use heap_frame_steps to see the obligations."
       unless ← tryTactic (visit .conditions []) do visit .prefixGoal []
@@ -363,7 +379,7 @@ def framedRead? (read : Expr) : TacticM (Option (Expr × Expr)) := withMainConte
     if seen.contains value then continue
     seen := seen.insert value
     if let some proof ← proveRead? read value then return some (value, proof)
-  return none
+  CellHistory.derive? read
 
 /-- Close a read, contents, disjointness or frame goal using local effects and arithmetic.
 Fails if a premise is missing. -/

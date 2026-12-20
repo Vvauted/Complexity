@@ -618,6 +618,7 @@ import Complexity.Language.Heap.Change
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Heap.ReadOption
 import Complexity.Language.Heap.ReadPredicate
+import Complexity.Language.Heap.CellHistory
 import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.UpdatedView
 import Complexity.Language.Heap.ViewHistory

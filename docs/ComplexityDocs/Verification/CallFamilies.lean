@@ -18,8 +18,8 @@ List `lower_at` once. Its parameter describes the read at the current
 heap. The first postcondition supplies the next read. The helper's
 uniform work and depth bound gives no information about that value.
 
-Two different views may also name the same cell. For that more general
-case, see `Offer.relay_cells` and `Heap.PreservesOutside.read_after_cell`.
+The last proof uses the same contracts on two arbitrary views, as in
+`Offer.relay_cells`.
 -/
 
 namespace ComplexityDocs.Verification.CallFamilies
@@ -88,6 +88,44 @@ theorem decrease (left : h.read xs i = .ok a) (v : Nat) (smaller : v < a) :
     fail_if_success
       ram_source_calls +local using [lowerBudget.property, lowerFrom h a, lowerFrom h (min a v)]
     ram_source_calls +local using [lowerBudget.property, lowerFrom]
+    all_goals exact Nat.le_refl _
+
+/-!
+## Two views that may overlap
+
+Only the two initial reads are given. The second call still receives
+`a` as its offer. Its current cell holds `min a v` if the object and
+absolute offset coincide, and `b` otherwise. Both paths discover this
+conditional value at the heap returned by the first call.
+
+For the final left read, `heap_frame` considers the second update in
+the opposite direction. If the cells coincide, offering `a` again
+cannot lower `min a v`.
+-/
+
+/-- Preserve both reads and the union frame with the original relay price. -/
+theorem twoViews {ys : Buffer .nat} {j b : Nat}
+    (left : h.read xs i = .ok a) (right : h.read ys j = .ok b) (v : Nat) :
+    TotalWP Ops.program Ops.relayBody (fun _ => False)
+      (fun out s => cellResult a b xs ys i j v h out s.heap)
+      ⟨Ops.relay_args xs ys i j v, h⟩ ∧
+    StmtWorkDepth Ops.program Ops.relayBody ⟨Ops.relay_args xs ys i j v, h⟩
+      (charge + (charge + 4)) 1 := by
+  constructor
+  · source_path +local calls [lower_at]
+    rename_i _ _ frame _ final stored last _
+    refine ⟨rfl, ?_, stored, frame.trans_union last⟩
+    let x := (xs.object, xs.offset + i)
+    let y := (ys.object, ys.offset + j)
+    let seen := if x = y then min a v else b
+    have kept : final.read xs i = .ok (if y = x then min seen a else min a v) := by
+      heap_frame
+    rw [kept]
+    congr 1
+    apply ite_eq_right_iff.mpr
+    intro same
+    rw [show seen = min a v from if_pos same.symm, Nat.min_eq_left (min_le_left _ _)]
+  · ram_source_calls +local using [lower_at, lowerBudget.property]
     all_goals exact Nat.le_refl _
 
 end ComplexityDocs.Verification.CallFamilies

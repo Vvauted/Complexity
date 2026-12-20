@@ -166,3 +166,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 87. Select source contracts and proved calls at the reached input](R87.md)
 * [Round 88. Recover helper parameters from the reached input and current observations](R88.md)
 * [Round 89. Compose represented tree changes and replay observations at their actual heaps](R89.md)
+* [Round 90. Follow conditional cell updates across aliased helper calls](R90.md)

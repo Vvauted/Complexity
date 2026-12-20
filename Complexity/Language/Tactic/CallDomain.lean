@@ -155,12 +155,29 @@ Normalize with rigid variables before introducing any matching variables.
 This avoids unfolding a symbolic heap read or specializing a user's goal. -/
 def suggest (family values heap : Lean.Expr) : TacticM (Array Bindings) := do
   let ctx ← SourceGuard.rules
-  let facts ← observations
-  let options ← withNewMCtxDepth <| forallTelescope family fun params body => do
+  let requests ← withNewMCtxDepth <| forallTelescope family fun params body => do
     let input := mkApp2 body.getAppArgs[3]! values heap
     let current ← SourcePath.prepareFact ctx input
+    return (leaves current).map (·.abstract params)
+  -- A conditional payload may not occur in the local context at all.
+  -- Ask only about a fully known address, without any family parameters.
+  let mut facts ← observations
+  for request in requests do
+    let some (_, op, _) := request.eq? | continue
+    let op := op.consumeMData
+    unless op.isAppOfArity ``Heap.read 4 && !op.hasLooseBVars do continue
+    let mut present := false
+    for fact in facts do
+      let some (_, lhs, rhs) := fact.eq? | continue
+      if rhs.isAppOf ``Except.ok && (← SourceGuard.sameRead op lhs.consumeMData) then
+        present := true
+        break
+    if present then continue
+    if let some (_, h) ← FrameAutomation.framedRead? op then
+      facts := facts.push (← inferType h)
+  let options ← withNewMCtxDepth do
     let (unknowns, _, _) ← forallMetaTelescope family
-    let constraints := (leaves current).map (·.replaceFVars params unknowns)
+    let constraints := requests.map (·.instantiateRev unknowns)
     complete unknowns constraints facts
   if options.isEmpty then return options
   let some names ← names? | return options
