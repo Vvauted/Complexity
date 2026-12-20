@@ -140,6 +140,8 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WitnessWidth
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FromMeasurement
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BudgetExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
@@ -241,6 +243,7 @@ import Complexity.Computability.Ram.Compiler.Language.WorkDepthCalls
 import Complexity.Computability.Ram.Compiler.Language.UniformDepth
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
+import Complexity.Computability.Ram.Compiler.Language.BudgetConversion
 import Complexity.Computability.Ram.Compiler.Language.CallPrefix
 import Complexity.Computability.Ram.Compiler.Language.CallInputs
 import Complexity.Computability.Ram.Compiler.Language.SelectedInputs
@@ -627,6 +630,7 @@ import Complexity.Language.Heap.Node
 import Complexity.Language.Heap.Shape
 import Complexity.Language.Heap.Automation
 import Complexity.Language.Tactic.Access
+import Complexity.Language.Tactic.Effects
 import Complexity.Language.Tactic.Contract
 import Complexity.Language.Tactic.Guard
 import Complexity.Language.Tactic.ObservationRules

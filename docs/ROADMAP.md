@@ -111,6 +111,12 @@ projects the conditional work and depth at the same entry. Source
 determinism aligns the reached states. A realization at another width
 retains its own word evidence. The witness used for this projection
 cannot supply a physical launch or select a uniform width policy.
+Use [`ram_from_measurement using rule`](ComplexityDocs/Verification/FromMeasurement.lean)
+for a determined statement or exact function entry. It can find
+a proof-local width for scalar fields and values indexed by a
+finite natural interval. Supply any model absent from the goal.
+It does not infer an unbounded family, change a fixed width or
+discharge an arbitrary relation between the model and memory.
 
 After proving totality and a paired bound, use
 [`FunctionWorkDepth.execute_covered_within`](ComplexityDocs/Verification/PairedLaunch.lean)

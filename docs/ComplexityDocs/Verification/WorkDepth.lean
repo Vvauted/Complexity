@@ -44,6 +44,14 @@ Import `Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth`
 Use `FunctionWorkDepth.of_stmt` to account for the two initialization
 instructions. Its body premise must hold for every allowed input.
 
+You can also use [`ram_from_measurement`](ComplexityDocs/Verification/FromMeasurement.html)
+to apply this rule and find a common width for the finite inputs.
+Use `ram_from_measurement using run.measured` when the run already
+fixes the data. If the theorem takes a mathematical array absent
+from the statement, supply it with
+`ram_from_measurement using (measured (a := a))`. The current
+contents and legal interval still have to be proved.
+
 In the [range update](##Examples.Language.SegmentBeats.Machine.VisitBudget)
 the measured execution already follows the actual pushes and the two
 child visits. The same evidence provides the caller's bounds without

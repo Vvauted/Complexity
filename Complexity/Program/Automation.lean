@@ -11,6 +11,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FromMeasurement
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BudgetExecution
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Locals
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop

@@ -5,7 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.CutBudget
 import Examples.Language.SegmentBeats.Execution
-import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FromMeasurement
 import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 
 /-!
@@ -62,18 +62,7 @@ variable {s n d : Nat}
 calls share their stack space and the leaf helpers use one extra frame. -/
 theorem Visit.paired (run : Visit t B ql qr cap p lo hi h s f n d) :
     visitBound t p lo hi ql qr cap h (toll * n + 2) (d + 1) := by
-  apply FunctionWorkDepth.of_stmt
-  rintro args heap ⟨argsEq, heapEq⟩
-  subst args heap
-  -- A width witness for this source entry suffices for the conditional bounds.
-  let w := t.mx.length + t.snd.length + t.cnt.length + t.sm.length +
-    2 + B + p + lo + hi + ql + qr + cap
-  have wide : w < 2^w := Nat.lt_two_pow_self
-  -- The measured update preserves the cursor for every limit and cursor.
-  refine ArenaReturns.workDepth (w := w) (limit := 2^w - 1) (cursor := 1) (last := 1) ?_
-  apply run.measured
-  · constructor <;> omega
-  all_goals omega
+  ram_from_measurement using run.measured
 
 -- These checks concern weakening the inferred certificate and composing
 -- the actual calls. The inferred work need not be tight on every input.

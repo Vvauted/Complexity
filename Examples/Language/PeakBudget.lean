@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.PeakCompiled
-import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
-import Complexity.Computability.Ram.Compiler.Language.ArrayFunction.Input
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FromMeasurement
 import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 
 /-!
@@ -20,7 +19,6 @@ namespace Complexity.Language.Examples.Peak
 
 open Ram.LanguageCompiler Complexity.BinarySplit
 
-open Ram.LanguageCompiler.ArrayFunction in
 /-- Bound a call at a legal interval, including return-flag initialization.
 The internal depth excludes the frame for this invocation. -/
 theorem peak_bounds {xs : Buffer .nat} {h : Heap} {lo n : Nat} {a : Array Nat}
@@ -28,17 +26,7 @@ theorem peak_bounds {xs : Buffer .nat} {h : Heap} {lo n : Nat} {a : Array Nat}
     FunctionWorkDepth Divide.program Divide.peakId
       (fun args heap => args = Divide.peak_args xs lo n ∧ heap = h)
       (fun _ _ => work toll n + 2) (fun _ _ => depth n) := by
-  apply FunctionWorkDepth.of_stmt
-  rintro args heap ⟨same, kept⟩
-  subst args heap
-  -- The body allocates nothing. Its conditional bounds need only one
-  -- measurement at a width that fits the entire borrowed view.
-  have width : 2 ≤ 1 + inputWordWidth a := Nat.add_le_add_left (inputWordWidth_pos a) 1
-  have fits := size_lt_word (xs := a) le_rfl
-  rw [obs.size_eq] at fits
-  have run := measured (limit := 0) (cursor := 0) (width.trans_lt Nat.lt_two_pow_self)
-    obs bound fits (cell_lt_word le_rfl)
-  exact ArenaReturns.workDepth run
+  ram_from_measurement using (measured (a := a))
 
 /-- A conditional bound does not supply the word fit for a real launch.
 The sole cell here is one larger than the largest word at width `w`. -/
