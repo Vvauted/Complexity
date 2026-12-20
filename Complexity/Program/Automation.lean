@@ -42,6 +42,11 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.PathTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
+import Complexity.Computability.Ram.Compiler.Language.UniformDepth
+import Complexity.Computability.Ram.Compiler.Language.CostEquation
+import Complexity.Computability.Ram.Compiler.Language.LocalCalls
+import Complexity.Computability.Ram.Compiler.Language.SelectedInputs
+import Complexity.Computability.Ram.Compiler.Language.RealizationSafety
 import Complexity.Computability.Ram.Compiler.Language.BufferAccess
 import Complexity.Computability.Ram.Compiler.Language.CallSeries
 import Complexity.Computability.Ram.Compiler.Language.CallSeries.Amortized
@@ -79,13 +84,17 @@ import Complexity.Language.Heap.ReadPredicate
 import Complexity.Language.Eval.CellSpec
 import Complexity.Language.Eval.ViewAutomation
 import Complexity.Language.Heap.MapPrefix
+import Complexity.Language.Eval.Replay
 import Complexity.Language.Verification.Entry
+import Complexity.Language.Verification.Path
+import Complexity.Tactic.BranchInduction
 
 /-!
 # Proof automation for program authors
 
-This import combines measured calls, pointwise resource envelopes, growth
-comparisons, heap frames and physical address covers. Array certificates
+This import combines source replay and WP paths, measured calls, paired
+work and depth, pointwise resource envelopes, growth comparisons, heap
+frames and physical address covers. Array certificates
 remain opt-in with `open scoped Complexity.Program.ArrayCertificates`.
 For statements alone prefer `Complexity.Program.ParsedTimeSpace`.
 -/

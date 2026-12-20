@@ -160,3 +160,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 81. Select reusable helper contracts by the reached arguments and heap](R81.md)
 * [Round 82. Use selected nested evidence at the actual source and resource entry](R82.md)
 * [Round 83. Transfer address bounds to the recorded invocation at its exact duration](R83.md)
+* [Round 84. Make the standalone author import cover paths and conditional budgets](R84.md)

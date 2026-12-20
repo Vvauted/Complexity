@@ -12,6 +12,7 @@ import ComplexityDocs.Verification.ArenaTotal
 import ComplexityDocs.Verification.Arguments
 import ComplexityDocs.Verification.ArgumentPayload
 import ComplexityDocs.Verification.Automation
+import ComplexityDocs.Verification.AuthorImport
 import ComplexityDocs.Verification.BinarySplit
 import ComplexityDocs.Verification.BufferAccess
 import ComplexityDocs.Verification.CallSeries
@@ -127,6 +128,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 ## Automation
 
 - [Choose a tactic by goal](ComplexityDocs/Verification/Automation.html)
+- [One import for paths and conditional budgets](ComplexityDocs/Verification/AuthorImport.html)
 - [Fit pointwise bounds](ComplexityDocs/Verification/AffineEnvelope.html)
 - [Keep fixed charges symbolic](ComplexityDocs/Verification/AffineCharges.html)
 - [Justify an input restriction](ComplexityDocs/Verification/Eligibility.html)

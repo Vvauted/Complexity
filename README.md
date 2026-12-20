@@ -41,6 +41,10 @@ lake build Complexity Examples ComplexityDocs
 
 Use `import Complexity.Program.Automation` for the tactics below. The smaller
 `Complexity.Program.ParsedResources` suffices for the packet example.
+[Reading two cells](docs/ComplexityDocs/Verification/AuthorImport.lean)
+starts from just the automation import. It proves both calls legal and
+infers their cost and nesting. Array operation certificates still
+require the scoped instance declaration shown below.
 
 The two reads have the same implementation. Their return values play different
 roles. The first determines the allocation cost and the second supplies the
