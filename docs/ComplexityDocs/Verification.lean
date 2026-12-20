@@ -39,6 +39,7 @@ import ComplexityDocs.Verification.ReadPredicate
 import ComplexityDocs.Verification.CallObservations
 import ComplexityDocs.Verification.FramedCalls
 import ComplexityDocs.Verification.MeasuredGuards
+import ComplexityDocs.Verification.MeasuredStores
 import ComplexityDocs.Verification.LaunchInputs
 import ComplexityDocs.Verification.SelectedEvidence
 import ComplexityDocs.Verification.FrameRead
@@ -162,6 +163,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Resume a measured call using its observations](ComplexityDocs/Verification/CallObservations.html)
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
 - [Keep guard evidence at the next effect](ComplexityDocs/Verification/MeasuredGuards.html)
+- [Use actual write results to price a continuation](ComplexityDocs/Verification/MeasuredStores.html)
 - [Check the arguments of a preloaded invocation](ComplexityDocs/Verification/LaunchInputs.html)
 - [Share selected evidence with a tactic](ComplexityDocs/Verification/SelectedEvidence.html)
 - [Use single-cell rules in source proofs](ComplexityDocs/Verification/CellSpec.html)

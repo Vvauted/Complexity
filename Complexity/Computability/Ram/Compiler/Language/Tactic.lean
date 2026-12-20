@@ -327,14 +327,20 @@ private def applyCostRule (rule : TSyntax `term) (normalizeCallBound := false) :
       let type ← whnf (← pending.getType)
       return !type.isConstOf ``Nat) rule.raw
 
-/-- Compare the inputs of reads, without reducing the read operation itself.
-Equal results alone say nothing about the heap, view or selected index. -/
-def sameRead (a b : Lean.Expr) : MetaM Bool := withNewMCtxDepth do
-  unless a.isAppOfArity ``Complexity.Language.Heap.read 4 &&
-      b.isAppOfArity ``Complexity.Language.Heap.read 4 do return false
+/-- Compare typed accesses without reducing the heap operation. Stores
+also have to agree on the payload. A coincident result is insufficient. -/
+def sameAccess (a b : Lean.Expr) : MetaM Bool := withNewMCtxDepth do
+  unless a.isAppOfArity ``Complexity.Language.Heap.read 4 ||
+      a.isAppOfArity ``Complexity.Language.Heap.write 5 do return false
+  unless a.getAppFn == b.getAppFn && a.getAppNumArgs == b.getAppNumArgs do return false
   for x in a.getAppArgs, y in b.getAppArgs do
     unless ← isDefEq x y do return false
   return true
+
+/-- Check the four inputs of two unexpanded reads. -/
+def sameRead (a b : Lean.Expr) : MetaM Bool := do
+  if !a.isAppOf ``Complexity.Language.Heap.read then return false
+  sameAccess a b
 
 /-- Use one expression for definitionally identical reads within the guard
 proof. A syntactic simplifier can otherwise miss the equality between a

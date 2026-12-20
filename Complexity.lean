@@ -147,6 +147,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnWrite
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Resume
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCall

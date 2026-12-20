@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnWrite
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCallSeq
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Tactic
@@ -17,8 +18,8 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.ReadFacts
 # Composing measured return prices
 
 A conditional takes the larger path bound, including the actual cost
-of each jump. A successful read retains its value and does not consume
-arena space. Bindings and returns use the compiler's field widths.
+of each jump. Reads keep their values and writes supply the next heap.
+Neither changes the cursor. Bindings and returns use the compiler's field widths.
 -/
 
 namespace Ram.LanguageCompiler
@@ -160,18 +161,29 @@ private def observeGuard (rules : MkSimpContextResult) : TacticM Unit := withMai
     let (_, goal) ← next.note (← mkFreshUserName `branchFact) proof (some result.expr)
     replaceMainGoal [goal]
 
-/-- Use a known result only at its actual typed location. The ordinary
-read rule infers the continuation charge and retains both word checks.
-No numerical parameter is selected by the value of a read elsewhere. -/
-private def applyRead (observed access kind value : Lean.Expr) : TacticM Unit := do
+private inductive AccessMode where
+  | stop
+  | reads
+  | readWrite
+  deriving BEq
+
+/-- Apply the rule first to recover the compiled statement's actual
+access. Compare all of its inputs before supplying the observed result.
+The continuation sees the selected read value or the returned heap. -/
+private def applyAccess (writing : Bool) (observed access kind result : Lean.Expr) :
+    TacticM Unit := do
   let kind ← Term.exprToSyntax kind
-  let value ← Term.exprToSyntax value
+  let result ← Term.exprToSyntax result
   let proof ← Term.exprToSyntax observed
-  priceRule (← `(Ram.LanguageCompiler.ArenaReturns.read (kind := $kind) (value := $value)))
+  if writing then
+    priceRule (← `(Ram.LanguageCompiler.ArenaReturns.write_then (kind := $kind) (heap := $result)))
+  else
+    priceRule (← `(Ram.LanguageCompiler.ArenaReturns.read (kind := $kind) (value := $result)))
   let type := (← instantiateMVars (← getMainTarget)).consumeMData
   let some (_, lhs, _) := type.eq? | failure
-  if type.hasExprMVar || !(← sameRead lhs.consumeMData access) then failure
+  if type.hasExprMVar || !(← sameAccess lhs.consumeMData access) then failure
   evalTactic (← `(tactic| exact $proof))
+  if writing then return
   let ranges ← ReadFacts.deriveAll observed
   unless ranges.isEmpty do
     onGoals <| liftMetaTactic fun g => do
@@ -181,9 +193,8 @@ private def applyRead (observed access kind value : Lean.Expr) : TacticM Unit :=
         goal := next
       return [goal]
 
-/-- Try successful observations independently. A rejected coordinate
-cannot fix the value or price for another candidate. -/
-private def observedRead : TacticM Bool := withMainContext do
+/-- A failed candidate must not fix a price, heap or value. -/
+private def observedAccess (writing : Bool) : TacticM Bool := withMainContext do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   let_expr Ram.LanguageCompiler.ArenaReturns _ _ width _ _ _ _ stmt entry _ _ _ := target | return false
   if width.hasExprMVar || stmt.hasExprMVar || entry.hasExprMVar then return false
@@ -193,19 +204,24 @@ private def observedRead : TacticM Bool := withMainContext do
     if type.hasExprMVar then continue
     let some (_, lhs, rhs) := type.eq? | continue
     let access := lhs.consumeMData
-    let_expr Complexity.Language.Heap.read _ kind _ _ := access | continue
+    if writing then
+      unless access.isAppOfArity ``Complexity.Language.Heap.write 5 do continue
+    else
+      unless access.isAppOfArity ``Complexity.Language.Heap.read 4 do continue
+    let kind := access.getAppArgs[1]!
     let_expr Except.ok _ _ value := rhs | continue
-    if ← tryTactic (applyRead decl.toExpr access kind value) then return true
+    if ← tryTactic (applyAccess writing decl.toExpr access kind value) then return true
   return false
 
-/-- Follow pure bindings and branch decisions up to the next effect.
-Leave arbitrary calls and memory accesses to their own certificates. -/
+/-- Follow pure bindings and branch decisions. Optional access steps
+consume successful typed equations and stop at any missing effect. -/
 private partial def returnStep (stopAtEffect : Bool)
-    (rules : Option MkSimpContextResult) (reads := false) : TacticM Unit := withMainContext do
+    (rules : Option MkSimpContextResult) (mode := AccessMode.stop) : TacticM Unit :=
+    withMainContext do
   let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
   if target.isForall then
     evalTactic (← `(tactic| intro))
-    returnStep stopAtEffect rules reads
+    returnStep stopAtEffect rules mode
   else if target.isAppOf ``Ram.LanguageCompiler.ArenaReturns then
     let stmt ← exposeStatement 7
     if stmt.isAppOf ``Complexity.Language.Stmt.letPrim then
@@ -215,15 +231,19 @@ private partial def returnStep (stopAtEffect : Bool)
       if let some ctx := rules then onGoals (observeGuard ctx)
     else if stmt.isAppOf ``Complexity.Language.Stmt.ret then
       priceRule (← `(Ram.LanguageCompiler.ArenaReturns.ret))
-    else if reads && stmt.isAppOf ``Complexity.Language.Stmt.read then
-      unless ← observedRead do return
+    else if mode != .stop && stmt.isAppOf ``Complexity.Language.Stmt.read then
+      unless ← observedAccess false do return
+    else if mode == .readWrite && stmt.isAppOf ``Complexity.Language.Stmt.seq then
+      let head ← whnf stmt.getAppArgs[3]!
+      unless head.isAppOf ``Complexity.Language.Stmt.write do return
+      unless ← observedAccess true do return
     else
       if stopAtEffect then return
       normalizeValues
       evalTactic (← `(tactic| all_goals
         simp (config := { failIfUnchanged := false }) only [decide_eq_false_iff_not] at *))
       return
-    onGoals (returnStep stopAtEffect rules reads)
+    onGoals (returnStep stopAtEffect rules mode)
   else if ← isProp target then
     normalizeValues
     evalTactic (← `(tactic| all_goals try omega))
@@ -291,14 +311,22 @@ Use `using [facts]` for selected proofs or records. An unknown read remains
 an effect goal. Missing ranges remain separate obligations. -/
 syntax "arena_return_step" " +reads" (" using " "[" term,+ "]")? : tactic
 
+/-- Follow successful reads and stores. Each store consumes its actual
+payload and the next action is checked on the returned heap. -/
+syntax "arena_return_step" " +access" (" using " "[" term,+ "]")? : tactic
+
+private def advance (mode : AccessMode) (hints : Array (TSyntax `term)) : TacticM Unit :=
+    withoutRecover <| focus do
+  let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
+  unless type.isAppOf ``Ram.LanguageCompiler.ArenaReturns do
+    throwError "arena_return_step expects ArenaReturns with a price to infer"
+  for hint in hints do Complexity.Language.Observations.exposeFacts hint
+  returnStep true (some (← guardRules)) mode
+
 elab_rules : tactic
   | `(tactic| arena_return_step +reads $[using [$hints,*]]?) =>
-    withoutRecover <| focus do
-      let type := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
-      unless type.isAppOf ``Ram.LanguageCompiler.ArenaReturns do
-        throwError "arena_return_step expects ArenaReturns with a price to infer"
-      if let some hints := hints then
-        for hint in hints.getElems do Complexity.Language.Observations.exposeFacts hint
-      returnStep true (some (← guardRules)) true
+    advance .reads (hints.map (·.getElems) |>.getD #[])
+  | `(tactic| arena_return_step +access $[using [$hints,*]]?) =>
+    advance .readWrite (hints.map (·.getElems) |>.getD #[])
 
 end Ram.LanguageCompiler.Tactic
