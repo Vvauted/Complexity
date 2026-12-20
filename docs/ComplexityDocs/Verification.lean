@@ -62,6 +62,7 @@ import ComplexityDocs.Verification.FromMeasurement
 import ComplexityDocs.Verification.CallInputs
 import ComplexityDocs.Verification.PointwiseCalls
 import ComplexityDocs.Verification.CallFamilies
+import ComplexityDocs.Verification.CallPrices
 import ComplexityDocs.Verification.IntermediateCalls
 import ComplexityDocs.Verification.CurrentCalls
 import ComplexityDocs.Verification.RealizationSafety
@@ -203,6 +204,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Use one induction for work and depth](ComplexityDocs/Verification/WorkDepth.html)
 - [Use a measured execution at the same entry](ComplexityDocs/Verification/FromMeasurement.html)
 - [Prove inputs and chain effectful calls](ComplexityDocs/Verification/CallInputs.html)
+- [Remove a local return from a uniform price](ComplexityDocs/Verification/CallPrices.html)
 - [Infer a helper's parameters at each call](ComplexityDocs/Verification/CallFamilies.html)
 - [Use the same evaluations on both paths](ComplexityDocs/Verification/PointwiseCalls.html)
 - [Update and read a cell between calls](ComplexityDocs/Verification/IntermediateCalls.html)

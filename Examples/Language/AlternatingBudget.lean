@@ -20,7 +20,41 @@ two frames transport those observations across the intervening writes.
 namespace Complexity.Language.Examples.Traversal.Alternating
 
 open Ram.LanguageCompiler
-variable (a b : Array Nat) (p : Nat)
+variable (a b : Array Nat)
+
+/-- Two disjoint views with arbitrary runtime caps. -/
+def views (xs ys : Buffer .nat) (_ _ : Nat) (h : Heap) :=
+  xs.Contents h a ∧ ys.Contents h b ∧ xs.Disjoint ys
+
+/-- The first update depends on the actual cap even though its size does not. -/
+theorem adjustTotalForViews :
+    adjust_contract (views a b)
+      (fun xs ys cap q _ out finish =>
+        out = ys ∧ xs.Contents finish (updated q (updated cap a)) ∧
+          ys.Contents finish (updated q b)) := by
+  apply FunctionTotal.of_wp
+  intro args heap input
+  -- The original left snapshot cannot justify the third visit.
+  fail_if_success
+    source_path +local calls [boundedMap_total_frame b, boundedMap_total_frame a]
+      via imports.Implementation.embedding
+  source_path +local calls [boundedMap_total_frame] via imports.Implementation.embedding
+  exact ⟨rfl, by assumption, by buffer_frame⟩
+
+/-- Normalize only the inferred prices, leaving the snapshots intact. -/
+noncomputable def adjustBudgetForViews :
+    FunctionBudgetOn program adjustId (adjust_onArgs (views a b)) :=
+  function_budget% program adjustId on (adjust_onArgs (views a b)) +local using
+    [boundedMap_total_frame, boundedMap_workDepth]
+    via imports.Implementation.embedding simp [Array.size_map]
+
+/-- Both caps share the same three-pass budget including initialization. -/
+theorem adjustBoundsForViews :
+    FunctionWorkDepth program adjustId (adjust_onArgs (views a b))
+      (fun _ _ => price a.size b.size + 2) (fun _ _ => 2) :=
+  (adjustBudgetForViews a b).property
+
+variable (p : Nat)
 
 /-- The two views may be disjoint slices of the same object. -/
 def ready (xs ys : Buffer .nat) (cap _ : Nat) (h : Heap) :=
@@ -31,14 +65,10 @@ theorem adjustTotal :
     adjust_contract (ready a b p)
       (fun xs ys _ q _ out finish =>
         out = ys ∧ xs.Contents finish (updated q (updated p a)) ∧ ys.Contents finish (updated q b)) := by
-  apply FunctionTotal.of_wp
-  intro args heap input
-  -- The original left snapshot cannot justify the third visit.
-  fail_if_success
-    source_path +local calls [boundedMap_total_frame b, boundedMap_total_frame a]
-      via imports.Implementation.embedding
-  source_path +local calls [boundedMap_total_frame] via imports.Implementation.embedding
-  exact ⟨rfl, by assumption, by buffer_frame⟩
+  apply FunctionTotal.consequence (adjustTotalForViews a b)
+  · exact fun _ _ input => input.2
+  · rintro args heap value finish ⟨rfl, _⟩ output
+    exact output
 
 /-- The contract order is independent of the order of the three visits. -/
 noncomputable def adjustBudget :

@@ -391,6 +391,17 @@ heaps. Facts about which other views survive the update still need a
 frame proof. For an ordered contract slot write
 `FunctionTotal.of_eval_at first`.
 
+For a theorem with input parameters, the same two tactics can
+[infer them at each call](ComplexityDocs/Verification/CallFamilies.lean).
+A returned read and a singleton frame can expose a conditional value
+when the next view may alias the first. If a later traversal has
+a price that depends only on a preserved size, give the proved identity
+to the cost pass. For example, `ram_source_calls +local using […] simp [Array.size_map]` normalizes the [price of each continuation](ComplexityDocs/Verification/CallPrices.lean)
+while its local witnesses are still in scope. The input predicates and
+the source postconditions still refer to the actual updated contents.
+When a price really depends on the return, the caller needs a uniform
+bound or a more precise contract.
+
 For several reads from one table, try `source_path +reads` with a
 `Buffer.Contents` fact or `source_path +reads using [seen.read]` with
 an indexed theorem. A known equation takes precedence. The operation
