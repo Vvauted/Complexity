@@ -106,3 +106,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 36. Share explicitly selected proof fields with a tactic](R36.md)
 * [Round 37. Retain measured branch observations at effects](R37.md)
 * [Round 38. Reuse recursive proofs of work and internal call depth](R38.md)
+* [Round 39. Use existing invariants when checking path ranges](R39.md)

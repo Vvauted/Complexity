@@ -15,6 +15,7 @@ import Examples.Language.Footprint
 import Examples.Language.FrameAutomation
 import Examples.Language.PointFrame
 import Examples.Language.PathSafety
+import Examples.Language.SuffixAutomatonPath
 import Examples.Language.CallObservations
 import Examples.Language.FramedCalls
 import Examples.Language.MeasuredGuards

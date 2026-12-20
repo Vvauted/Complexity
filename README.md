@@ -107,6 +107,7 @@ the required imports and how to handle remaining goals.
 | Reuse a data-dependent progress argument | `RankedLoop.total`, `RankedLoop.measured` | [Two-ended scan](Examples/Language/Trim.lean) |
 | Price reads, branches and early returns | `fragment_cost%`, `ArenaReturns` | [Measured return](docs/ComplexityDocs/Verification/ArenaReturns.lean) |
 | Check word safety along an existing successful path | `arena_path`, `arena_path +reduceBindings`, `PathReady.at_exec` | [Conditional transfer](Examples/Language/PathSafety.lean) · [Guide](docs/ComplexityDocs/Verification/PathReady.lean) |
+| Use a representation invariant during path checking | `with_observations`, `arena_path` | [Extension round](Examples/Language/SuffixAutomatonPath.lean) · [Guide](docs/ComplexityDocs/Verification/PathEvidence.lean) |
 | Locate expensive word checks | `set_option trace.Complexity.arenaPath true` | [What the trace measures](Complexity/Computability/Ram/Compiler/Language/Arena/PathTrace.lean) |
 | Bound a loaded value across potentially overlapping stores | `read_bound`, `Heap.read_write_pred`, `arena_path` | [Read predicates](docs/ComplexityDocs/Verification/ReadPredicate.lean) |
 | Use a measured callee’s result and heap equalities | `arena_resume`, `arena_resume as value heap post fits` | [Calls](Examples/Language/CallObservations.lean) · [Guide](docs/ComplexityDocs/Verification/CallObservations.lean) |

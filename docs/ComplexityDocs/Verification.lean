@@ -33,6 +33,7 @@ import ComplexityDocs.Verification.ProgramBudget
 import ComplexityDocs.Verification.FrameAutomation
 import ComplexityDocs.Verification.PointReads
 import ComplexityDocs.Verification.PathReady
+import ComplexityDocs.Verification.PathEvidence
 import ComplexityDocs.Verification.ReadPredicate
 import ComplexityDocs.Verification.CallObservations
 import ComplexityDocs.Verification.FramedCalls
@@ -150,6 +151,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Preserve buffer observations](ComplexityDocs/Verification/FrameAutomation.html)
 - [Recover a single read from local effects](ComplexityDocs/Verification/PointReads.html)
 - [Check word ranges along a successful execution](ComplexityDocs/Verification/PathReady.html)
+- [Use observations along a path](ComplexityDocs/Verification/PathEvidence.html)
 - [Carry value bounds through possibly overlapping writes](ComplexityDocs/Verification/ReadPredicate.html)
 - [Resume a measured call using its observations](ComplexityDocs/Verification/CallObservations.html)
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
