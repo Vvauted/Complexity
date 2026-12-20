@@ -5,7 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.OfferCompiled
 import Complexity.Computability.Ram.Compiler.Language.CallSeries
-import Complexity.Computability.Ram.Compiler.Language.Heap.ViewRange
+import Complexity.Computability.Ram.Compiler.Language.LaunchTactic
 
 /-!
 # Repeated conditional updates of a single view
@@ -51,7 +51,6 @@ theorem lower_history_within
     (fits : ∀ i, i < count → offers i < 2 ^ w) :
     ∃ history : (lowerSeries xs indices offers).History limit placement count initial heap entry,
       ∀ i hi, (history.call i hi).Within 0 := by
-  have lengthFits := memory.view_length_lt contents.valid capacity
   apply (lowerSeries xs indices offers).exists_history_with
     (keep := fun _ _ _ _ result => result.Within 0) contents memory
   intro i hi model h e observed represented
@@ -61,10 +60,7 @@ theorem lower_history_within
     exact legal i hi
   have launch : FunctionLaunch Ops.program Ops.lowerId 0 limit placement
       (Ops.lower_args xs (indices i) (offers i)) h e := by
-    refine ⟨capacity, ?_, represented⟩
-    have indexFits := (legal i hi).trans lengthFits
-    have offerFits := fits i hi
-    ram_arguments
+    ram_launch capacity, represented using [fits i hi]
   obtain ⟨outcome, ⟨bound, old, update⟩, paid, kept⟩ :=
     lowerBudget.execute_within launch (lower_total model) ⟨observed, index⟩
   exact ⟨outcome, _, update.contents, ⟨bound, old, rfl, update, paid⟩, kept⟩

@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity.Language.Syntax
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
 import Complexity.Computability.Ram.Compiler.Language.FunctionExecution
+import Complexity.Computability.Ram.Compiler.Language.LaunchTactic
 
 /-!
 # Checking the word ranges of function arguments
@@ -68,6 +69,34 @@ example (incoming : Nat → Nat) (j count : Nat) (hj : j < count)
   fail_if_success solve | clear fits; ram_arguments
   ram_arguments
   exact fits j hj
+
+/-!
+## Reuse a represented view
+
+Import `Complexity.Computability.Ram.Compiler.Language.LaunchTactic` for
+`ram_launch capacity, memory`. It uses local `Valid` or `Contents` evidence
+on the represented heap to bound the view length. Here a legal slot then
+fits, but the incoming value is unrelated to the view. Supply its bound
+with `using`. Omit that clause when the needed facts are already local.
+
+A successful read on this heap also supplies the view length, a legal
+index and a word bound for the value read. For two consecutive reads
+`h.read xs i = .ok j` and `h.read xs j = .ok k`, the tactic can prepare
+`xs`, `i`, `j` and `k` as arguments without extra projections. Neither
+read implies that `k` itself is a legal index. See the
+[linked read example](##Examples.Language.LaunchReads).
+
+A launch checks that arguments fit. The source proof of a successful
+write still needs a valid destination and an in-bounds slot.
+-/
+
+example (capacity : FunctionCapacity Transfer.program Transfer.putId w 0 limit)
+    (memory : HeapRep placement limit heap entry) (valid : ys.Valid heap)
+    (inside : i < ys.length) (incoming : Nat → Nat) (j count : Nat) (hj : j < count)
+    (fits : ∀ k, k < count → incoming k < 2 ^ w) :
+    FunctionLaunch Transfer.program Transfer.putId 0 limit placement
+      (Transfer.put_args ys i (incoming j)) heap entry := by
+  ram_launch capacity, memory using [fits j hj]
 
 /-!
 ## Recover individual bounds

@@ -116,6 +116,7 @@ the required imports and how to handle remaining goals.
 | Transfer heap observations into the next call | `arena_call contract`, `arena_call using` | [Composition](Examples/Language/FramedCalls.lean) · [Guide](docs/ComplexityDocs/Verification/FramedCalls.lean) |
 | Keep branch comparisons at the next effect | `arena_call +guards`, `arena_resume +guards` | [Lookup](Examples/Language/MeasuredGuards.lean) · [Guide](docs/ComplexityDocs/Verification/MeasuredGuards.lean) |
 | Prove launch assumptions and check argument roots and ranges | `arena_launch` | [Inputs](Examples/Language/LaunchInputs.lean) · [Guide](docs/ComplexityDocs/Verification/LaunchInputs.lean) |
+| Launch a fixed-placement function from represented views | `ram_launch capacity, memory using [facts]` | [Arguments guide](docs/ComplexityDocs/Verification/Arguments.lean) · [Two views](Examples/Language/LaunchViews.lean) · [Forwarding reads](Examples/Language/LaunchReads.lean) · [Mutable updates](Examples/Language/OfferSeries.lean) |
 | Reuse scratch memory on early returns | `arena_ready`, `ArenaReady.localReturn` | [Nested scopes](Examples/Language/ScopeCompiledWork.lean) |
 | Keep a source result and final arena cursor | `FunctionArenaLaunch.execute_total` | [Retained buffer](Examples/Language/ScopeCompiled.lean) |
 | Keep state between requests | `Session` | [Table service](Examples/Language/SessionResources.lean) |

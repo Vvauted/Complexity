@@ -10,6 +10,8 @@ import Examples.Language.Buffer
 import Examples.Language.BufferCompiled
 import Examples.Language.ExpandRun
 import Examples.Language.ExecutionEvidence
+import Examples.Language.LaunchViews
+import Examples.Language.LaunchReads
 import Examples.Language.Factorial
 import Examples.Language.FactorialCompiled
 import Examples.Language.Footprint

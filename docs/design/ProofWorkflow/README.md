@@ -117,3 +117,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 40. Retain checked arithmetic declarations in read-bound proofs](R40.md)
 * [Round 41. Splay from an ordinary BST to a linked RAM history](R41.md)
 * [Round 42. Retain the depth witness for physical address bounds](R42.md)
+* [Round 43. Derive function argument ranges from represented memory](R43.md)

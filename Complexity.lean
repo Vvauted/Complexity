@@ -191,6 +191,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Simulation.Scope
 import Complexity.Computability.Ram.Compiler.Language.Arena.Tactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Temporary
 import Complexity.Computability.Ram.Compiler.Language.ArgumentTactic
+import Complexity.Computability.Ram.Compiler.Language.LaunchTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Verification
 import Complexity.Computability.Ram.Compiler.Language.Block
 import Complexity.Computability.Ram.Compiler.Language.Buffer.Copy.AppendCost
