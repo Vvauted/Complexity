@@ -37,6 +37,7 @@ import ComplexityDocs.Verification.ReadPredicate
 import ComplexityDocs.Verification.CallObservations
 import ComplexityDocs.Verification.FramedCalls
 import ComplexityDocs.Verification.LaunchInputs
+import ComplexityDocs.Verification.SelectedEvidence
 import ComplexityDocs.Verification.FrameRead
 import ComplexityDocs.Verification.CellObservation
 import ComplexityDocs.Verification.CellSpec
@@ -151,6 +152,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Resume a measured call using its observations](ComplexityDocs/Verification/CallObservations.html)
 - [Use frames across measured calls](ComplexityDocs/Verification/FramedCalls.html)
 - [Check the arguments of a preloaded invocation](ComplexityDocs/Verification/LaunchInputs.html)
+- [Share selected evidence with a tactic](ComplexityDocs/Verification/SelectedEvidence.html)
 - [Use single-cell rules in source proofs](ComplexityDocs/Verification/CellSpec.html)
 - [Transport reads through heap frames](ComplexityDocs/Verification/FrameRead.html)
 - [Compose calls on overlapping views](ComplexityDocs/Verification/CellObservation.html)

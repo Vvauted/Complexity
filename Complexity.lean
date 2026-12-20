@@ -599,6 +599,7 @@ import Complexity.Language.Heap.Backward
 import Complexity.Language.Heap.Node
 import Complexity.Language.Heap.Shape
 import Complexity.Language.Heap.Automation
+import Complexity.Language.Tactic.Observations
 import Complexity.Language.Heap.Tactic
 import Complexity.Language.Heap.Tree
 import Complexity.Language.Heap.Tree.Update

@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Heap.FrameRules
 import Complexity.Language.Heap.Tactic
+import Complexity.Language.Tactic.Observations
 
 /-!
 # Framing through local heap effects
@@ -242,27 +243,9 @@ private def run (leave : Bool) : TacticM Unit := withoutRecover <| focus do
 Fails if a premise is missing. -/
 elab "heap_frame" : tactic => run false
 
-/-- Explicit hints make a fact and its immediate propositional fields
-available to the search. Avoid destructing unrelated local hypotheses. -/
-private def exposeFacts (hint : TSyntax `term) : TacticM Unit := withMainContext do
-  let proof ← elabTerm hint none
-  let type ← instantiateMVars (← inferType proof)
-  unless ← isProp type do
-    throwErrorAt hint "expected a proof or a record of proofs"
-  let mut facts := #[proof]
-  if let some name := type.getAppFn.constName? then
-    if isStructure (← getEnv) name then
-      for field in getStructureFields (← getEnv) name do
-        let fact ← mkProjection proof field
-        if ← isProp (← inferType fact) then
-          facts := facts.push fact
-  for fact in facts do
-    let (_, next) ← (← getMainGoal).note (← mkFreshUserName `frameFact) fact
-    replaceMainGoal [next]
-
 /-- Supply proofs or bundles of proof fields explicitly. -/
 elab "heap_frame" " using " "[" hints:term,+ "]" : tactic => withoutRecover <| focus do
-  for hint in hints.getElems do exposeFacts hint
+  for hint in hints.getElems do Observations.exposeFacts hint (proofOnly := true)
   run false
 
 /-- Follow local effects backwards and leave unresolved frame conditions as goals. -/
