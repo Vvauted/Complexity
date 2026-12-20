@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.Peak
 import Complexity.Computability.Recurrence.BinarySplit
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
 
 /-!
@@ -43,13 +44,8 @@ def layer (x y : Nat) : { bound : Nat // ∀ {w limit cursor : Nat}
   · have two : 2 ≤ n := by omega
     obtain ⟨first, second⟩ := children two
     have room := depth_half two
-    arena_invoke using first, (peak_total a)
-    intro left middle post lf
-    have same : middle = h := post.1
-    subst middle
-    arena_invoke using second, (peak_total a)
-    intro right finish post rf
-    arena_return_step⟩
+    arena_call using first, (peak_total a)
+    arena_call using second, (peak_total a)⟩
 
 /-- Local work with the two symbolic child prices set to zero. This
 includes both call overheads even if a leaf only needs a single read. -/

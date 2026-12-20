@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Examples.Language.SegmentBeats.Machine.Source
 import Examples.Language.SegmentBeats.Machine.Helpers
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 
 /-! # One range update layer with symbolic child prices -/
 
@@ -61,38 +62,25 @@ def layer (lhs rhs : Nat) : { price : Nat // ∀ {t : Views}
   · exact snd
   · exact fs
   · exact af
-  arena_invoke using (routePrice.property two flo fhi fql fqr fc xf af),
+  arena_call +guards using (routePrice.property two flo fhi fql fqr fc xf af),
     (route_total lo hi ql qr cap x a h)
-  rintro _ _ ⟨rfl, rfl⟩ fact
-  arena_return_step
-  all_goals simp (config := {failIfUnchanged := false}) only [decide_eq_false_iff_not] at *
-  · obtain ⟨s, read, small⟩ := skip (by omega)
+  · obtain ⟨s, read, small⟩ := skip (by assumption)
     exact ArenaReturns.read read ft (small.trans_le width) (ArenaReturns.ret (small.trans_le width))
-  · obtain ⟨s, f, update⟩ := cut (by omega)
-    arena_invoke using (lowerPrice.property fit width fp fc update), (lower_total update)
-    exact fun _ _ _ fits => ArenaReturns.ret fits
-  · have := (descend (by assumption) (by assumption)).1
-    exact ⟨fp, fp, by omega⟩
-  · have := (descend (by assumption) (by assumption)).1
-    exact ⟨by omega, by omega, by omega⟩
+  · obtain ⟨s, f, update⟩ := cut (by assumption)
+    arena_call using (lowerPrice.property fit width fp fc update), (lower_total update)
+  all_goals have children := descend (by assumption) (by assumption)
+  all_goals have childFits := children.1.trans_le width
+  · exact ⟨fp, fp, by omega⟩
+  · exact ⟨by omega, by omega, childFits⟩
   · obtain ⟨indices, sl, sr, h₁, h₂, h₃, h₄, ls, rs, f, nl, nr, dl, dr,
-      pushL, pushR, left, right, join, first, second, roomL, roomR⟩ :=
-        descend (by assumption) (by assumption)
+      pushL, pushR, left, right, join, first, second, roomL, roomR⟩ := children
     have fl : p+p < 2^w := by omega
-    have fr := indices.trans_le width
     have mid : middle lo hi < 2^w := by unfold middle; omega
-    arena_invoke using (lowerPrice.property fit width fl xf pushL), (lower_total pushL)
-    rintro _ _ ⟨rfl, rfl⟩ _
-    arena_invoke using (lowerPrice.property fit width fr xf pushR), (lower_total pushR)
-    rintro _ _ ⟨rfl, rfl⟩ _
-    unfold middle at mid
-    arena_invoke using first, (chmin_total left)
-    all_goals try rfl
-    rintro _ _ ⟨rfl, rfl⟩ lfit
-    arena_invoke using second, (chmin_total right)
-    all_goals try rfl
-    rintro _ _ ⟨rfl, rfl⟩ rfit
-    arena_invoke using (pullPrice.property fit width fp join), (pull_total join)
-    exact fun _ _ _ fits => ArenaReturns.ret fits⟩
+    arena_call using (lowerPrice.property fit width fl xf pushL), (lower_total pushL)
+    arena_call using (lowerPrice.property fit width childFits xf pushR), (lower_total pushR)
+    unfold middle at mid left right
+    arena_call using first, (chmin_total left)
+    arena_call using second, (chmin_total right)
+    arena_call using (pullPrice.property fit width fp join), (pull_total join)⟩
 
 end Complexity.Language.Examples.SegmentBeats

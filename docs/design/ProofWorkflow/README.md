@@ -134,3 +134,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 56. Scale verified progress by a common symbolic cost](R56.md)
 * [Round 57. Replay a source equation from observed effects](R57.md)
 * [Round 58. Check successful paths from table observations](R58.md)
+* [Round 59. Compose measured calls across branch-dependent updates](R59.md)
