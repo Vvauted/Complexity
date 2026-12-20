@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.PriceBound
 import Lean.Elab.Tactic.Simp
 
 /-!
@@ -48,10 +48,12 @@ private def normalize (ctx : MkSimpContextResult) (g : MVarId)
   g.assign (← mkAppM ``Nat.le_trans #[step, rest])
   return rest.mvarId!
 
-private def prices (ctx : MkSimpContextResult) : TacticM (MVarId × MVarId) := do
+private def prices (ctx : MkSimpContextResult) (upper : Array Lean.Expr) : TacticM (MVarId × MVarId) := do
   let [work, depth] ← getUnsolvedGoals
     | throwError "expected a fully priced continuation before comparing its work and depth"
-  return (← normalize ctx work "work", ← normalize ctx depth "depth")
+  let work ← PriceBound.boundOperand upper (← normalize ctx work "work")
+  let depth ← PriceBound.boundOperand upper (← normalize ctx depth "depth")
+  return (work, depth)
 
 private def exactPrice (g : MVarId) (kind : String) : MetaM Unit := g.withContext do
   let t ← instantiateMVars (← g.getType)
@@ -63,18 +65,19 @@ private def exactPrice (g : MVarId) (kind : String) : MetaM Unit := g.withContex
 
 /-- Infer a fresh inner pair before the structural driver sees the next
 statement. Use scoped unification to set the two earlier allowances. -/
-def inside (ctx : MkSimpContextResult) (body : TacticM Unit) : TacticM Unit :=
+def inside (ctx : MkSimpContextResult) (body : TacticM Unit)
+    (upper : Array Lean.Expr := #[]) : TacticM Unit :=
     withoutRecover <| focusAndDone do
   evalTactic (← `(tactic| apply StmtWorkDepth.mono))
   focusAndDone body
-  let (work, depth) ← prices ctx
+  let (work, depth) ← prices ctx upper
   exactPrice work "work"
   exactPrice depth "depth"
   setGoals []
 
 /-- Keep the final two comparisons available for an explicit upper bound. -/
-def outside (ctx : MkSimpContextResult) : TacticM Unit := do
-  let (work, depth) ← prices ctx
+def outside (ctx : MkSimpContextResult) (upper : Array Lean.Expr := #[]) : TacticM Unit := do
+  let (work, depth) ← prices ctx upper
   setGoals [work, depth]
 
 end Ram.LanguageCompiler.CallPrices

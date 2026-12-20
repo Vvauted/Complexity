@@ -303,6 +303,7 @@ import Complexity.Computability.Ram.Compiler.Language.List.Fold.Scalar
 import Complexity.Computability.Ram.Compiler.Language.List.IsEmpty
 import Complexity.Computability.Ram.Compiler.Language.List.Uncons
 import Complexity.Computability.Ram.Compiler.Language.LocalBounds
+import Complexity.Computability.Ram.Compiler.Language.PriceBound
 import Complexity.Computability.Ram.Compiler.Language.CallPrices
 import Complexity.Computability.Ram.Compiler.Language.LocalCalls
 import Complexity.Computability.Ram.Compiler.Language.LocalsTactic

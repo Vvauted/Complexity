@@ -35,7 +35,7 @@ private abbrev Selector := Lean.Expr → Lean.Expr → Lean.Expr →
 still have to be proved by the ordinary statement rules. In particular
 a failed prefix cannot drop a later call from a successful proof. -/
 private partial def follow (select : Selector) (started : Bool)
-    (prices : Option MkSimpContextResult := none) : TacticM Unit := do
+    (prices : Option MkSimpContextResult := none) (upper : Array Lean.Expr := #[]) : TacticM Unit := do
   let some stmt ← Tactic.tryCatchRestore (some <$> CallPrefix.reach) (fun ex => do
       if !started then throw ex
       return none) | return
@@ -53,8 +53,8 @@ private partial def follow (select : Selector) (started : Bool)
     if t.isAppOf ``StmtWorkDepth then
       match prices with
       | none => follow select true
-      | some ctx => CallPrices.inside ctx do
-        follow select true prices
+      | some ctx => CallPrices.inside ctx (upper := upper) do
+        follow select true prices upper
         CallInputs.finishChain
     else if ← withMainContext (isProp t) then
       if t.hasExprMVar then
@@ -64,43 +64,49 @@ private partial def follow (select : Selector) (started : Bool)
     -- continuation can determine them, never the local input solver.
 
 private def run (supplied : Array (TSyntax `term)) (bridge : Option (TSyntax `term))
-    (hints : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
+    (hints inequalities : Array (TSyntax `term)) : TacticM Unit := withoutRecover <| focus do
   let choose ← LocalBounds.pairSelector supplied bridge
   WorkDepthTactic.prepare
   Complexity.Language.SourceInput.unpack
-  if hints.isEmpty then
+  if hints.isEmpty && inequalities.isEmpty then
     focus (follow choose false)
     CallInputs.finishChain
   else
     let ctx ← CallPrices.rules hints
+    let upper ← PriceBound.rules inequalities
     focusAndDone do
-      follow choose false (some ctx)
+      follow choose false (some ctx) upper
       CallInputs.finishChain
-    CallPrices.outside ctx
+    CallPrices.outside ctx upper
 
 /-- Use already proved contracts at their actual entries, checking
 the input at every use. Resolve ambiguities with the ordered form.
 Optional `simp` rules normalize only inferred work and depth, including
-inside a call whose returned value must not escape into the budget. -/
+inside a call whose returned value must not escape into the budget.
+Use `upper [theorem]` for a proved upper bound on a varying measure. -/
 syntax "ram_source_calls" " +local" (" using " "[" term,+ "]")? (" via " term:max)?
-  (" simp " "[" term,+ "]")? : tactic
+  (" simp " "[" term,+ "]")? (&"upper" "[" term,+ "]")? : tactic
 
 elab_rules : tactic
-  | `(tactic| ram_source_calls +local $[using [$hs,*]]? $[via $e]? $[simp [$rules,*]]?) =>
+  | `(tactic| ram_source_calls +local $[using [$hs,*]]? $[via $e]? $[simp [$rules,*]]?
+      $[upper [$ineq,*]]?) =>
     run (hs.map (·.getElems) |>.getD #[]) e (rules.map (·.getElems) |>.getD #[])
+      (ineq.map (·.getElems) |>.getD #[])
 
 /-- Infer one checked pair of bounds on the given domain. The two
 numbers must be determined independently of local return witnesses. -/
 syntax "function_budget% " term:max term:max &"on" term:max " +local"
-  (" using " "[" term,+ "]")? (" via " term:max)? (" simp " "[" term,+ "]")? : term
+  (" using " "[" term,+ "]")? (" via " term:max)? (" simp " "[" term,+ "]")? (&"upper" "[" term,+ "]")? : term
 
 macro_rules
   | `(function_budget% $p $fn on $pre +local $[using [$hs,*]]? $[via $e]?
-      $[simp [$rules,*]]?) =>
+      $[simp [$rules,*]]?
+      $[upper [$ineq,*]]?) =>
     `(show FunctionBudgetOn $p $fn $pre from
        ⟨_, _, by
          ram_source_calls_intro
          ram_source_calls +local $[using [$hs,*]]? $[via $e]? $[simp [$rules,*]]?
+           $[upper [$ineq,*]]?
          case budget => exact Nat.le_refl _
          case capacity => exact Nat.le_refl _⟩)
 

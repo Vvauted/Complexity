@@ -83,6 +83,7 @@ import Examples.Language.ScalarCompiled
 import Examples.Language.Scope
 import Examples.Language.WorkDepth
 import Examples.Language.DependentCalls
+import Examples.Language.DependentPeak
 import Examples.Language.SelectedCalls
 import Examples.Language.ScopeCompiled
 import Examples.Language.ScopeCompiledWork
