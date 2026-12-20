@@ -77,14 +77,25 @@ example (helper : FunctionDepth Peaks.program Peaks.largerId) :
   simp
 
 /-!
+In `scan`, each iteration finishes its call to `larger` before the next
+test. The same frame suffices for any number of iterations.
+-/
+
+example : (function_depth% Peaks.program Peaks.scanId using leaf.property).val = 1 := rfl
+
+/-!
+`function_depth%` takes the maximum of the guard and body depths. Each
+bound must hold at arbitrary entry states, including the state left by
+an effectful guard. A body that returns directly skips the next test.
 The certificate preserves the same realized return at the inferred depth.
-Establish totality and finite-word realization separately.
+Termination, instruction bounds and safety still require separate proofs.
 
 Every call needs a matching proof. Its precondition must hold at the call
 site, and the inferred depth must be independent of the caller's inputs.
-The structural pass stops at loops, even with the helper proof in hand.
-Use `ram_source_depth_intro` and `ram_source_depth_step` directly to work
-with conditional bounds and inspect remaining goals.
+For conditional bounds, use `ram_source_depth_intro` and
+`ram_source_depth_step` to inspect remaining goals. The latter stops at
+loops by default. Use `ram_source_depth_step +loops` to try the uniform
+rule interactively.
 -/
 
 #guard_msgs (drop info) in
@@ -106,6 +117,12 @@ variable (varying : FunctionDepthBound Peaks.program Peaks.largerId
 #check_failure function_depth% Peaks.program Peaks.maxThreeId using varying
 
 #guard_msgs (drop info) in
-#check_failure function_depth% Peaks.program Peaks.scanId using leaf.property
+#check_failure function_depth% Peaks.program Peaks.scanId
+
+#guard_msgs (drop info) in
+#check_failure function_depth% Peaks.program Peaks.scanId using restricted
+
+#guard_msgs (drop info) in
+#check_failure function_depth% Peaks.program Peaks.scanId using three.property
 
 end ComplexityDocs.Verification.FunctionDepth

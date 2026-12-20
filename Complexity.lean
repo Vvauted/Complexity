@@ -228,8 +228,10 @@ import Complexity.Computability.Ram.Compiler.Language.CostBound.Range
 import Complexity.Computability.Ram.Compiler.Language.CostDeterministic
 import Complexity.Computability.Ram.Compiler.Language.CostExecution
 import Complexity.Computability.Ram.Compiler.Language.DepthBound
+import Complexity.Computability.Ram.Compiler.Language.DepthLoop
 import Complexity.Computability.Ram.Compiler.Language.DepthTactic
 import Complexity.Computability.Ram.Compiler.Language.WorkDepth
+import Complexity.Computability.Ram.Compiler.Language.UniformDepth
 import Complexity.Computability.Ram.Compiler.Language.WorkDepthTactic
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 import Complexity.Computability.Ram.Compiler.Language.CallInputs

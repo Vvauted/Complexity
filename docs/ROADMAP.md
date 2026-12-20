@@ -82,6 +82,14 @@ own bounds. The optional `ram_source_bounds` step uses compiler-derived
 call charges and field widths, then tries linear arithmetic with the
 author's simplifications. Use `ram_bound` on a single comparison.
 Unresolved resource comparisons and call premises remain visible.
+For a loop with uniformly bounded guard and body depth, use
+[`function_depth%`](ComplexityDocs/Verification/FunctionDepth.lean).
+A continuing round and a direct return both reuse the same capacity.
+For state-dependent loop bounds the interactive depth step still stops
+at the loop by default. Use `ram_source_depth_step +loops` to request
+the uniform rule. For [consecutive calls](ComplexityDocs/Verification/CallInputs.lean),
+give the contracts in execution order. A later precondition may need an
+observation from an earlier postcondition at its actual returned heap.
 The result applies to successful realizations. Establish
 termination and realizability separately, and account for other storage
 when deriving a space bound. A [measured continuation](ComplexityDocs/Verification/MeasuredGuards.lean)

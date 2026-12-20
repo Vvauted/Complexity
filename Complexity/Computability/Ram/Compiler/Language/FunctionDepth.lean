@@ -26,7 +26,8 @@ abbrev FunctionDepth {signatures : List Signature}
 
 /-- Infer a uniform depth using the statement rules. Supply a callee proof
 with `using helper.property` or several proofs with `using [h₁, h₂]`.
-Unresolved calls, preconditions and loops fail. -/
+Each loop guard and body must admit uniform bounds at arbitrary states.
+Unresolved calls and preconditions fail. -/
 syntax (name := functionDepth) "function_depth% " term:max term:max (" using " term:max)? : term
 
 macro_rules
@@ -36,7 +37,7 @@ macro_rules
           ram_source_depth_intro
           intro _ _
           apply StmtDepthBound.mono
-          · ram_source_depth_step $[using $callee]?
+          · ram_source_depth_step +loops $[using $callee]?
           · exact Nat.le_refl _⟩)
 
 end Ram.LanguageCompiler

@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Complexity.Computability.Ram.Compiler.Language.DepthBound
+import Complexity.Computability.Ram.Compiler.Language.DepthLoop
 import Complexity.Computability.Ram.Compiler.Language.Tactic
 
 /-!
@@ -22,7 +22,9 @@ opaque, and their mathematical preconditions remain goals.
 
 The pass infers the structural bound. Use `StmtDepthBound.mono` first when the
 requested capacity needs a separate mathematical comparison. Loops and calls
-without supplied contracts remain statement goals. State-dependent continuation
+without supplied contracts remain statement goals. With `+loops`, the pass
+also visits loop guards and bodies at arbitrary states and reuses the maximum
+of their proved uniform bounds. State-dependent continuation
 bounds can use `StmtDepthBound.call` and `StmtDepthBound.seq_of_post` directly;
 the uniform pass does not infer callee postconditions or loop invariants.
 -/
@@ -80,7 +82,7 @@ private partial def applyCalleeDepths (statement : Lean.Expr)
           if remaining.isEmpty then throw error
           applyCalleeDepths statement remaining
 
-private partial def depth (callees : List (TSyntax `term)) : TacticM Unit := do
+private partial def depth (callees : List (TSyntax `term)) (loops := false) : TacticM Unit := do
   unless (← getGoals).isEmpty do
     withMainContext do
       let target := (← instantiateMVars (← getMainTarget)).consumeMData.headBeta.consumeMData
@@ -88,7 +90,7 @@ private partial def depth (callees : List (TSyntax `term)) : TacticM Unit := do
         return
       if target.isForall then
         evalTactic (← `(tactic| intro))
-        depth callees
+        depth callees loops
       else if target.isAppOf ``Ram.LanguageCompiler.StmtDepthBound then
         let statement ← exposeStatement 4
         if statement.isAppOf ``Complexity.Language.Stmt.skip then
@@ -114,7 +116,8 @@ private partial def depth (callees : List (TSyntax `term)) : TacticM Unit := do
         else if statement.isAppOf ``Complexity.Language.Stmt.matchOption then
           depthBranch (optionMatch := true)
         else if statement.isAppOf ``Complexity.Language.Stmt.while then
-          return
+          unless loops do return
+          applyDepthRule (← `(Ram.LanguageCompiler.StmtDepthBound.while_uniform))
         else if statement.isAppOf ``Complexity.Language.Stmt.call then
           if callees.isEmpty then
             normalizeValues
@@ -122,9 +125,30 @@ private partial def depth (callees : List (TSyntax `term)) : TacticM Unit := do
           applyCalleeDepths statement callees
         else
           throwError "unsupported source statement in depth proof"
-        onGoals (depth callees)
+        onGoals (depth callees loops)
       else
         normalizeValues
+
+/-- Resolve closed helper proofs before visiting a loop. An inline
+`function_depth%` may itself need tactics to determine its price. Waiting
+until the guard's fresh state has been introduced can leave that price
+undetermined outside the guard. A polymorphic helper which still needs the
+actual call site keeps the usual delayed elaboration. -/
+private def prepare (candidate : TSyntax `term) : TacticM (TSyntax `term) :=
+    withMainContext do
+  Tactic.tryCatchRestore (withoutRecover do
+    let value ← Term.elabTerm candidate none
+    Term.synthesizeSyntheticMVarsNoPostponing
+    let value ← instantiateMVars value
+    let type ← instantiateMVars (← inferType value)
+    unless type.isAppOf ``Ram.LanguageCompiler.FunctionDepthBound &&
+        !type.hasMVar && !value.hasMVar do failure
+    Term.exprToSyntax value)
+    fun _ => pure candidate
+
+private def uniformDepth (certificates : TSyntax `term) : TacticM Unit := do
+  let helpers ← (depthCertificates certificates).mapM prepare
+  depth helpers true
 
 private def startDepthIntro (names : Array (TSyntax `ident)) : TacticM Unit := focus do
   let tag ← (← getMainGoal).getTag
@@ -155,3 +179,14 @@ elab_rules : tactic
   | `(tactic| ram_source_depth_step using $certificate) => focus do
       Ram.LanguageCompiler.DepthTactic.depth
         (Ram.LanguageCompiler.DepthTactic.depthCertificates certificate)
+
+/-- Also infer uniform loop nesting. Both guard and body must work at
+arbitrary states. The ordinary step leaves such loops available to callers
+with an invariant or a state-dependent nesting argument. -/
+syntax (name := ramSourceDepthLoops) "ram_source_depth_step" " +loops" (" using " term:max)? : tactic
+
+elab_rules : tactic
+  | `(tactic| ram_source_depth_step +loops) => focus do
+      Ram.LanguageCompiler.DepthTactic.depth [] true
+  | `(tactic| ram_source_depth_step +loops using $certificate) => focus do
+      Ram.LanguageCompiler.DepthTactic.uniformDepth certificate

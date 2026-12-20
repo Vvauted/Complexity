@@ -103,6 +103,7 @@ import Examples.Language.Traversal
 import Examples.Language.TraversalCompiled
 import Examples.Language.TraversalComposition
 import Examples.Language.TraversalCompositionCompiled
+import Examples.Language.TraversalDepth
 import Examples.Language.TraversalPrice
 import Examples.Language.MapProgram
 import Examples.Language.MapResources
