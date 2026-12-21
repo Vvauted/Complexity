@@ -95,6 +95,7 @@ import Complexity.Language.Eval.ViewAutomation
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Eval.Replay
 import Complexity.Language.Verification.Entry
+import Complexity.Language.Verification.LoopInduction
 import Complexity.Language.Verification.Path
 import Complexity.Tactic.BranchInduction
 import Complexity.Tactic.BranchSteps

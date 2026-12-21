@@ -6,6 +6,7 @@ Authors: vvauted
 import Complexity.Language.Syntax
 import Complexity.Language.Syntax.Induction
 import Complexity.Language.Heap.Restriction
+import Complexity.Language.Verification.LoopInduction
 
 /-!
 # Successful calls across loop and scope exits
@@ -54,41 +55,27 @@ The trailing return is reached only on a false guard. -/
 theorem depth_of_success (success : ControlFlow.depth n h = Part.some (.ok v, f)) :
     v = n ∧ f = h := by
   induction success using ControlFlow.depth.induct_eval
-  case case1 n h finish run reached _ =>
-    cases run with
-    | whileFalse test =>
-      have path : PathEvidence _ _ _ (fun _ => False)
-          (fun value state => value = false ∧ state = finish) _ :=
-        ⟨⟨_, _, test, rfl, rfl⟩, (reached _ .refl).1⟩
-      obtain ⟨zero, rfl⟩ := path.letPrim.ret
-      change decide (0 < n) = false at zero
-      exact ⟨(Nat.eq_zero_of_not_pos (of_decide_eq_false zero)).symm, rfl⟩
-    | whileTrue test iteration _ =>
-      have path : PathEvidence _ _ _ (fun _ => True) (fun _ _ => False) _ :=
-        ⟨⟨_, _, iteration, trivial⟩, (reached _ .refl).2 _ test⟩
-      obtain ⟨_, _, _, _, rest⟩ := path.letPrim.call
-      exact False.elim rest.letPrim.ret
-  case case2 n h value finish run reached _ =>
-    cases run with
-    | whileTrue test iteration _ =>
-      have path : PathEvidence _ _ _ (fun _ => True) (fun _ _ => False) _ :=
-        ⟨⟨_, _, iteration, trivial⟩, (reached _ .refl).2 _ test⟩
-      obtain ⟨_, _, _, _, rest⟩ := path.letPrim.call
-      exact False.elim rest.letPrim.ret
-    | whileReturn test iteration =>
-      have check : PathEvidence _ _ _ (fun _ => False)
-          (fun value state => value = true ∧ state = _) _ :=
-        ⟨⟨_, _, test, rfl, rfl⟩, (reached _ .refl).1⟩
-      obtain ⟨positive, rfl⟩ := check.letPrim.ret
-      change decide (0 < n) = true at positive
-      have path : PathEvidence _ _ _ (fun _ => False)
-          (fun v state => v = value ∧ state = finish) _ :=
-        ⟨⟨_, _, iteration, rfl, rfl⟩, (reached _ .refl).2 _ test⟩
-      obtain ⟨child, after, call, ih, rest⟩ := path.letPrim.call
-      obtain ⟨rfl, rfl⟩ := rest.letPrim.ret
-      have childPost : child = n - 1 ∧ after = h := ih rfl call
-      change Nat.add child 1 = n ∧ after = h
-      rw [childPost.1]
-      exact ⟨Nat.sub_add_cancel (of_decide_eq_true positive), childPost.2⟩
+  all_goals
+    rename_i finish run reached success
+    -- Every reached loop head is the initial one. The body cannot fall through.
+    have exit := run.loop_invariant (I := Eq _) reached rfl (by
+      intro current check next _ _ body
+      obtain ⟨_, _, _, _, rest⟩ := body.letPrim.call
+      exact False.elim rest.letPrim.ret)
+  case case1 n h =>
+    obtain ⟨_, rfl, test⟩ := exit
+    obtain ⟨zero, rfl⟩ := test.letPrim.ret
+    change decide (0 < n) = false at zero
+    exact ⟨(Nat.eq_zero_of_not_pos (of_decide_eq_false zero)).symm, rfl⟩
+  case case2 n h value =>
+    obtain ⟨_, _, rfl, test, body⟩ := exit
+    obtain ⟨positive, rfl⟩ := test.letPrim.ret
+    change decide (0 < n) = true at positive
+    obtain ⟨child, after, call, ih, rest⟩ := body.letPrim.call
+    obtain ⟨rfl, rfl⟩ := rest.letPrim.ret
+    have childPost : child = n - 1 ∧ after = h := ih rfl call
+    change Nat.add child 1 = n ∧ after = h
+    rw [childPost.1]
+    exact ⟨Nat.sub_add_cancel (of_decide_eq_true positive), childPost.2⟩
 
 end Complexity.Language.Examples.ControlInduction

@@ -750,6 +750,7 @@ import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
 import Complexity.Language.Verification.CallInduction
 import Complexity.Language.Verification.Invocation
+import Complexity.Language.Verification.LoopInduction
 import Complexity.Language.Verification.Path
 import Complexity.Language.Verification.PathCalls
 import Complexity.Language.Verification.PathControl

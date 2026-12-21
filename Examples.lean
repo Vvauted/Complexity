@@ -68,6 +68,7 @@ import Examples.Language.PeakInduction
 import Examples.Language.ControlInduction
 import Examples.Language.HeapInduction
 import Examples.Language.InductionChecks
+import Examples.Language.IterationInduction
 import Examples.Language.PeakCompiled
 import Examples.Language.PeakBudget
 import Examples.Language.AlternatingBudget

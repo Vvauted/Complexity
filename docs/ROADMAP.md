@@ -83,8 +83,11 @@ separate semantic and resource motives, then joins them at one launch.
 
 The author still proves existence of the first success on legal inputs,
 representation facts and numerical bounds. A loop supplies its actual
-exit and call hypotheses at reachable iterations. Its invariant and
-progress proof remain separate. Direct self calls receive hypotheses.
+exit and call hypotheses at reachable iterations. With
+[`Exec.loop_invariant`](../Complexity/Language/Verification/LoopInduction.lean),
+one preservation proof carries an invariant to the last guard in
+[both exit modes](../Examples/Language/IterationInduction.lean).
+Progress is a separate obligation. Direct self calls receive hypotheses.
 Other callees supply successful equations to which contracts can be
 applied. Simultaneous motives across mutually recursive functions and
 automatic discovery of mathematical descent relations remain open.

@@ -130,6 +130,26 @@ hypothesis is paired with its own call equation. The author still
 proves word ranges, work and depth bounds. `execute_by_induction`
 requires a launch with sufficient memory and connects the result
 and cost to one compiled run.
+
+## Calls in a loop
+
+A generated case for a loop contains its execution `run` and the
+reachable calls `reached`. Import
+`Complexity.Language.Verification.LoopInduction` for the next step.
+Give `run.loop_invariant (I := invariant) reached init step` a proof
+at the first head and a preservation proof for a true guard and
+a normally completed body. The body starts in the state returned by
+the guard, even when the guard writes to memory.
+
+On normal exit the result contains the invariant at the last head
+and the final false guard. On a return it contains the invariant,
+the last true guard and the body returning the observed value.
+In [the early exit example](##Examples.Language.ControlInduction)
+the body cannot complete normally. In
+[the bounded count](##Examples.Language.IterationInduction)
+both exits can follow several completed iterations. The same
+preservation argument applies to both. A separate proof that
+the loop terminates needs a decreasing measure.
 -/
 
 end ComplexityDocs.Verification.SourceInduction
