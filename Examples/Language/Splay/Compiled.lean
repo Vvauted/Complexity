@@ -74,8 +74,10 @@ theorem splay_realizable {w : Nat} (hw : 0 < w) (key : Nat → Nat) (query : Nat
     (tree : Tree Nat) :
     FunctionRealizable Implementation.program w (splayDepthBound tree)
       Implementation.splayId (splayFeasible w key query tree) := by
+  obtain ⟨source, bounds⟩ := splay_certified key query tree
+  unfold SplayTotal at source
   have lifted := FunctionRealizable.of_rangePreserving_depth hw (program_rangePreserving w)
-    (splay_total key query tree) (splay_depthBound_at key query tree)
+    source bounds.depth
     (depth := splayDepthBound tree) (fun _ _ _ _ => Nat.le_refl _)
   intro args heap input
   rcases input with ⟨rootEq, queryEq, input, arguments, cells⟩
@@ -109,6 +111,29 @@ theorem splayInvocationBound_le (key : Nat → Nat) (query : Nat) (tree : Tree N
     Ram.LocalCompiler.Function.callSteps_eq, Nat.add_mul] at overhead ⊢
   omega
 
+/-- One launch at any sufficient depth. The body proof supplies both
+the source and resource contracts, with separate domains. Retain the
+invocation witness so a sequence can also account for stack traffic. -/
+theorem splay_execute_at {w heapLimit depth : Nat} {placement : Nat → Ram.Word w}
+    {key : Nat → Nat} {keys left right : Buffer .nat} {query : Nat} {tree : Tree Nat}
+    {heap : Heap} {entry : Ram.Source.State w}
+    (input : Input key keys left right tree heap)
+    (launch : FunctionLaunch Implementation.program Implementation.splayId
+      depth heapLimit placement
+      (Implementation.splay_args keys left right (root tree) query) heap entry)
+    (room : splayDepthBound tree ≤ depth) :
+    ∃ outcome : FunctionExecution Implementation.program Implementation.splayId heapLimit placement
+        (Implementation.splay_args keys left right (root tree) query) heap entry,
+      Post key keys left right query tree heap outcome.value outcome.heap ∧
+      outcome.result.steps ≤ splayInvocationBound key query tree ∧ outcome.Within depth := by
+  -- The launch alone does not relate its stack allowance to this tree.
+  fail_if_success
+    clear room
+    ram_execute launch using (splay_certified key query tree)
+      via (program_rangePreserving w) with [input]
+  ram_execute launch using (splay_certified key query tree)
+    via (program_rangePreserving w) with [input]
+
 /-- Execute the verified access with the shared typed RAM publication interface.
 The outcome owns the actual halted runner result, source result and final memory;
 the mathematical tree postcondition and independent step bounds describe it.
@@ -125,8 +150,7 @@ theorem splay_execute {w heapLimit : Nat} {placement : Nat → Ram.Word w}
       Post key keys left right query tree heap outcome.value outcome.heap ∧
       outcome.result.steps ≤ splayInvocationBound key query tree ∧
       outcome.result.steps ≤ splayInstructionFactor * (searchDepth key query tree + 1) := by
-  ram_execute launch using (splay_workDepth_at key query tree), (splay_total key query tree)
-    via (program_rangePreserving w) with [input] as out post paid within
+  obtain ⟨out, post, paid, _⟩ := splay_execute_at input launch (Nat.le_refl _)
   exact ⟨out, post, paid, paid.trans (splayInvocationBound_le key query tree)⟩
 
 end Complexity.Language.Examples.Splay

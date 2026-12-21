@@ -81,6 +81,21 @@ composes the recursive frame with the intervening writes and rotations.
 The [interval maximum](../Examples/Language/PeakInduction.lean) uses
 separate semantic and resource motives, then joins them at one launch.
 
+Use `P.f.induct_cert` for [call evidence](../Complexity/Language/Verification/CallEvidence.lean)
+at each reached child. Its `post` projection requires the domain of the
+chosen contract at this actual entry. Its `total` projection is a contract
+for the exact entry. The same two operations are available on the source
+observation of a [halted call](../Complexity/Computability/Ram/Compiler/Language/Arena/Measured/Certified.lean).
+
+When a mathematical derivation already tracks more than the program
+exposes, `certified_fold%` specializes its recursor to prove two predicates
+together. The source steps have access only to the source predicate at
+the children. The second proof can use both. This works with
+[direct recursive fields of indexed propositions](../Complexity/Language/Verification/CertifiedFold.lean)
+and [unary induction principles](../Complexity/Language/Verification/CertifiedBranch.lean).
+The author still chooses how mathematical indices describe the program.
+Proof-dependent child fields and nested recursion need a different rule.
+
 The author still proves existence of the first success on legal inputs,
 representation facts and numerical bounds. A loop supplies its actual
 exit and call hypotheses at reachable iterations. With

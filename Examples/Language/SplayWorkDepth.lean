@@ -3,13 +3,12 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Examples.Language.Splay.Descent
+import Examples.Language.Splay.Correctness
 import Examples.Language.Splay.ResourceBasics
 import Complexity.Computability.Ram.Compiler.Language.BoundArithmetic
 import Complexity.Computability.Ram.Compiler.Language.CostEquation
 import Complexity.Computability.Ram.Compiler.Language.LocalBounds
 import Complexity.Language.Tactic.ObservationRules
-import Complexity.Tactic.BranchSteps
 
 /-!
 # Work and internal depth of the same splay invocation
@@ -25,16 +24,17 @@ namespace Complexity.Language.Examples.Splay
 open Ram.LanguageCompiler
 
 set_option maxHeartbeats 800000 in
-/-- Charge by search depth and bound internal calls by half the tree height. -/
-theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
+/-- The source contract and conditional resource bound share one descent.
+Work pays by search depth and nesting uses half the tree height. -/
+theorem splay_certified (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
+    SplayTotal key query tree ∧
     FunctionWorkDepth Implementation.program Implementation.splayId
       (splayCostPre key query tree)
-      (fun _ _ => splayLayerBound * (searchDepth key query tree + 1) + 2) (fun _ _ => splayDepthBound tree) := by
+      (fun _ _ => splayLayerBound * (searchDepth key query tree + 1) + 2)
+      (fun _ _ => splayDepthBound tree) := by
   ram_cost_eq layer := splayLayerBound [rotationCallBound]
-  induction tree using (branch_steps% (splayInduction key query) using
-    [search_left_left key query, search_left_right key query,
-     search_right_left key query, search_right_right key query]
-    deriving [SearchDescent.progress])
+  induction tree using splayCertifiedInduction key query
+  all_goals refine ⟨by assumption, ?_⟩
   case empty =>
     refine ⟨?_, splay_nil_depthBound key query⟩
     apply (splay_nil_costBound key query).mono_bound
@@ -42,6 +42,10 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     simp only [searchDepth_nil, Nat.zero_add, Nat.mul_one]
     omega
   all_goals
+    -- Only recursive cases carry a bound for a selected grandchild.
+    try
+      rename_i ih _ _ _ _
+      have smaller := ih.2
     ram_source_bounds_intro (keys left right currentRoot currentQuery)
     intro heap input
     -- Reduce known links while keeping the roots of unknown subtrees intact.
@@ -52,6 +56,15 @@ theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
     ram_source_bounds +local using
       [rotateRightBudget.named rotationBodyBound 0, rotateLeftBudget.named rotationBodyBound 0]
       simp [splayDepthBound, Tree.height]
+
+/-- The resource projection needs only the represented entry, with no
+assumption of unique identifiers or separation of the field arrays. -/
+theorem splay_workDepth_at (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :
+    FunctionWorkDepth Implementation.program Implementation.splayId
+      (splayCostPre key query tree)
+      (fun _ _ => splayLayerBound * (searchDepth key query tree + 1) + 2)
+      (fun _ _ => splayDepthBound tree) :=
+  (splay_certified key query tree).2
 
 /-- Recover the instruction work bound from the shared descent. -/
 theorem splay_costBound_of_workDepth (key : Nat → Nat) (query : Nat) (tree : Tree Nat) :

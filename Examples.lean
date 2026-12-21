@@ -65,6 +65,8 @@ import Examples.Language.OfferSeries
 import Examples.Language.Payload
 import Examples.Language.Peak
 import Examples.Language.PeakInduction
+import Examples.Language.CallDescent
+import Examples.Language.CertifiedFold
 import Examples.Language.ControlInduction
 import Examples.Language.HeapInduction
 import Examples.Language.InductionChecks

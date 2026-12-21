@@ -3,7 +3,7 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
-import Examples.Language.SuffixAutomaton.Machine.Trace
+import Examples.Language.SuffixAutomaton.Representation.Path
 
 /-! # Unused storage and width across actual suffix-automaton writes -/
 
@@ -30,26 +30,29 @@ theorem Storage.bound (h : Storage a f n) (k : Nat) : a.getD k 0 < a.size := by
 private theorem Storage.later (h : Storage a f n) (le : f ≤ next) : Storage a next n :=
   ⟨h.size, fun k hk => h.spare k (by omega), h.small⟩
 
+/-- Check the support and range of a whole update at once. -/
+private theorem Storage.transport {u : Nat → Nat → Nat} (h : Storage a next n)
+    (effect : Array.WriteEffect a out u)
+    (locality : ∀ k x, u k x = x ∨ k < 4*next ∧ u k x < a.size) :
+    Storage out next n := by
+  refine ⟨effect.size.trans h.size, ?_, ?_⟩
+  · intro k lo hi
+    have fixed (x : Nat) := (locality k x).resolve_right (fun bad => Nat.not_lt.mpr lo bad.1)
+    exact (effect.frame fixed 0).trans (h.spare k lo (effect.size ▸ hi))
+  · have small := effect.preserves (P := fun _ v => v < a.size) h.small
+      (fun k _ x hx => (locality k x).elim (fun eq => eq.symm ▸ hx) And.right)
+    intro k hk
+    rw [effect.size]
+    exact small k hk
+
 private theorem Storage.write (h : Storage a next n) {j v : Nat}
     (hj : j < 4*next) (hv : v < 4*(2*n+2)) : Storage (put a j v) next n := by
-  by_cases valid : j < a.size
-  · simp only [put, Array.setIfInBounds_def, dif_pos valid]
-    refine ⟨by simpa using h.size, ?_, ?_⟩
-    · intro k lo hi
-      have hk : k < a.size := by simpa using hi
-      have zero := h.spare k lo hk
-      simp only [Array.getD, Array.size_set, dif_pos hk] at zero ⊢
-      change (a.set j v)[k]'hi = 0
-      rw [Array.getElem_set]
-      split
-      · omega
-      · exact zero
-    · intro k hk
-      rw [Array.getElem_set]
-      split
-      · simpa [h.size] using hv
-      · simpa using h.small k (by simpa using hk)
-  · simpa [put, Array.setIfInBounds_def, valid] using h
+  apply h.transport (Array.WriteEffect.single a j v)
+  intro k x
+  split
+  · subst k
+    exact Or.inr ⟨hj, h.size.symm ▸ hv⟩
+  · exact Or.inl rfl
 
 private theorem after_split (w : Walk f b out next a p q i r) (pos : 0 < q) :
     next = f+2 := by
@@ -66,19 +69,14 @@ private theorem walk_storage (w : Walk f b out next a p q i r) (hb : b < 2)
     exact ih (h.write (by omega) (by omega))
   | @split t s d _ _ _ _ pos hi _ room walk ih =>
     have hn := after_split walk pos
-    have l := h.bound (4*d+1)
-    have z := h.bound (4*d+2)
-    have o := h.bound (4*d+3)
-    rw [h.size] at l z o room
+    have l : link t d < t.size := h.bound _
+    have z : arc t d 0 < t.size := h.bound _
+    have o : arc t d 1 < t.size := h.bound _
+    have := h.size
     apply ih
-    unfold clone
-    dsimp only
-    apply Storage.write _ (by omega) (by omega)
-    apply Storage.write _ (by omega) (by omega)
-    apply Storage.write _ (by omega) o
-    apply Storage.write _ (by omega) z
-    apply Storage.write _ (by omega) l
-    exact h.write (by omega) room
+    apply h.transport (clone_effect t f s d)
+    intro k x
+    split_ifs <;> omega
   | done _ _ _ _ eq _ => exact eq.symm ▸ h
 
 /-- An invocation may consume one row or both. In the former case the

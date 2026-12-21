@@ -19,6 +19,62 @@ Read `Counter.collect xs n h = Part.some (.ok v, f)` as an invocation
 starting in heap `h` that returns `v` in heap `f`. In a goal about that
 invocation, `induction success using Counter.collect.induct_eval` asks Lean
 to infer the property to prove (the motive) from the goal.
+
+If the next proof needs a callee contract, use
+`induction success using Counter.collect.induct_cert` instead. The root
+is still a successful equation. The handler for a reached call now gets a
+[`CallEvidence`](##Complexity.Language.Verification.CallEvidence) indexed by the actual
+arguments, entry heap, returned value and final heap. In the recursive
+case below, the helper certificate starts at `mid`, the recursive call's
+output heap. A contract about the old heap needs a separate argument
+showing that its precondition still holds at `mid`.
+
+* `helper.success` recovers the source equation. Use it with an existing
+  lemma about successful calls, such as `bump_effect` below.
+* `helper.post contract input` recovers the postcondition of a proved
+  `FunctionTotal` when `input` establishes its precondition at this call.
+  The value and heap in that postcondition are the ones the caller saw.
+* `helper.total` restricts the domain to exactly this entry and specifies
+  the exact result. It does not justify another invocation on a larger
+  domain. For a fresh entry use `contract.evidence args heap input`.
+
+To build the initial total contract by a well-founded argument,
+use [`FunctionTotal.verify_evidence`](##Examples.Language.CallDescent).
+At each smaller index supply the decrease, arguments, heap and domain.
+The hypothesis yields a value, a heap, the corresponding call evidence
+and the smaller postcondition. This argument has no word width or time
+parameter.
+
+The two eliminators share the same path rules. An early return skips
+both the call and its evidence. A helper gets no recursive hypothesis.
+
+## When the proof already has its own descent
+
+The counter below needs only the paths of its source action. A tree
+proof may also carry a ghost shape, a height or the number of visits.
+Instead of inserting those into the program, choose the existing
+mathematical descent as the induction rule.
+
+| Evidence already in hand | Interface | What the second proof receives |
+| --- | --- | --- |
+| A [derivation indexed by its inputs and outputs](##Examples.Language.SegmentBeats.Machine.Source) | `certified_fold% R returning C using [steps]` | Each direct child is replaced by its certificate. The observations for the children follow in constructor order. |
+| A [unary induction rule](##Examples.Language.Splay.Correctness) on an abstract state | `certified_fold% via rule returning C by ...` | The original induction hypotheses, then child certificates and the parent certificate. |
+| A [measured return](##Examples.Language.SuffixAutomaton.Execution) from a loop | `ArenaReturnsWith` | The result and final heap remain available alongside the cursor and instruction bound. |
+
+For the indexed form, apply the family `R` to its fixed parameters,
+leaving the indices open. Each step proves `C` at the parent using
+ordinary constructor facts and `C` at the children. The recursive
+derivation itself is unavailable inside the step. See the
+[single-child example](##Examples.Language.CertifiedFold) for the
+argument order. A later field whose type mentions the recursive proof
+itself cannot generally survive this replacement.
+
+The unary form accepts rules such as `branch_steps%`. In the proof
+block, prove `C` once per named case, with `C` alone at smaller inputs.
+Use the resulting declaration with ordinary `induction ... using`.
+Choose the source contract as motive to recover totality, or supply
+a different motive for measurement. Neither form proves a cost bound
+until the observer justifies the price of each reached step.
 -/
 
 namespace ComplexityDocs.Verification.SourceInduction

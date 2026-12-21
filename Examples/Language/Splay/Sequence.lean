@@ -111,8 +111,7 @@ theorem splay_execute_within {w heapLimit nodes : Nat} {placement : Nat → Ram.
     toFunctionCapacity := capacity
     arguments := splay_args_fits input.represented keysFit leftFit rightFit queryFit
     memory := memory }
-  ram_execute launch using (splay_workDepth_at key query tree), (splay_total key query tree)
-    via (program_rangePreserving w) with [input] as out post paid within
+  obtain ⟨out, post, paid, within⟩ := splay_execute_at input launch depthBound
   exact ⟨out, post, paid.trans (splayInvocationBound_le key query tree), within⟩
 
 namespace Complete
@@ -203,17 +202,12 @@ theorem run_with_space {w heapLimit : Nat} {placement : Nat → Ram.Word w}
       simpa only [(chain.post i hi).1] using chain.returned i hi
     resumed := chain.resumed
     instruction_bound := fun i hi => (chain.post i hi).2.2.2 }
-  refine ⟨history, ?_, ?_, chain.heapAccesses_card_le kept⟩
-  · simpa only [history.initial_tree] using
-      sum_steps_le_log (trees := history.trees)
-        (focus := fun i => searchFocus key (queries i) (history.trees i))
-        (rotations := fun i => searchDepth key (queries i) (history.trees i))
-        history.trace history.instruction_bound
-  · simpa only [history.initial_tree] using
-      sum_steps_add_potential_le (trees := history.trees)
-        (focus := fun i => searchFocus key (queries i) (history.trees i))
-        (rotations := fun i => searchDepth key (queries i) (history.trees i))
-        history.trace history.instruction_bound
+  have paid := sum_steps_add_potential_le (trees := history.trees)
+    (focus := fun i => searchFocus key (queries i) (history.trees i))
+    (rotations := fun i => searchDepth key (queries i) (history.trees i))
+    history.trace history.instruction_bound
+  rw [history.initial_tree] at paid
+  exact ⟨history, uniform_of_potential paid, paid, chain.heapAccesses_card_le kept⟩
 
 end Complete
 

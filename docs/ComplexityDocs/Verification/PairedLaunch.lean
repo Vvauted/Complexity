@@ -119,4 +119,31 @@ example (seen : xs.Contents initial a) (hi : i < a.size)
     ram_execute launch using queryBudget.property, (query_total a) as out post paid within
   ram_execute launch using queryBudget.property, (query_total a)
 
+/-! ## Supplying one proof
+
+Pair the source contract first and the work and depth proof second.
+The helper's contract cannot replace the query's, even though both
+return the same minimum on this path. The pair still needs the index bound.
+-/
+
+example (seen : xs.Contents initial a) (hi : i < a.size)
+    (launch : FunctionLaunch Ops.program Ops.queryId 2 heapLimit placement
+      (Ops.query_args xs i cap true) initial entry) :
+    ∃ out : FunctionExecution Ops.program Ops.queryId heapLimit placement
+        (Ops.query_args xs i cap true) initial entry,
+      out.value = min (a.getD i cap) cap ∧ out.result.steps ≤ queryBudget.steps ∧ out.Within 2 := by
+  have cover : RangeClosedAt w Ops.program Ops.queryId := by ram_source_ranges_at
+  fail_if_success
+    ram_execute launch using (query_total a) via cover as out post paid within
+  fail_if_success
+    ram_execute launch using (And.intro (capped_total a) queryBudget.property) via cover
+      as out post paid within
+  fail_if_success
+    clear hi
+    ram_execute launch using (And.intro (query_total a) queryBudget.property) via cover
+      as out post paid within
+  ram_execute launch using (And.intro (query_total a) queryBudget.property) via cover
+    as out post paid within
+  exact ⟨out, post, paid, within⟩
+
 end ComplexityDocs.Verification.PairedLaunch

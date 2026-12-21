@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.SuffixAutomaton.Sequence
-import Complexity.Computability.Ram.Compiler.Language.ArrayFunction.Input
+import Complexity.Computability.Ram.Compiler.Language.ArrayFunction.Headroom
 
 /-! # Launch from a single preloaded zero table
 
@@ -20,35 +20,16 @@ variable {n bits next i r : Nat} {cs : List Bool} {out : Table}
 
 theorem zeroTable_width (fit : 32*n+36 < 2^bits) :
     1 + inputWordWidth (zeroTable n) ≤ bits := by
-  have size := (initial n).1.size
-  have small : inputMax (zeroTable n) ≤ (zeroTable n).size := by
-    unfold inputMax
-    cases found : (zeroTable n).toList.max? with
-    | none => exact Nat.zero_le _
-    | some v =>
-      obtain ⟨j, hj, eq⟩ := List.mem_iff_getElem.mp (List.max?_mem found)
-      rw [Array.getElem_toList] at eq
-      exact eq ▸ ((initial n).1.small j (by simpa [zeroTable] using hj)).le
-  change (zeroTable n).size = _ at size
-  unfold inputWordWidth
-  have low := Nat.log2_self_le (n := (zeroTable n).size + inputMax (zeroTable n) + 2)
-    (by omega)
-  by_contra bad
-  have le := Nat.pow_le_pow_right (by decide : 0 < 2)
-    (show bits ≤ Nat.log2 ((zeroTable n).size + inputMax (zeroTable n) + 2) + 1 by omega)
-  rw [pow_succ] at le
+  have store : Storage (zeroTable n) 2 n := (initial n).1
+  apply input_width_of_cells (upper := (zeroTable n).size) (fun j hj => (store.small j hj).le)
+  rw [store.size]
   omega
 
 /-- Restrict the input arena once. No later call needs a new placement proof. -/
 theorem zeroTable_ready (fit : 32*n+36 < 2^bits) :
     ArenaRep (placement bits) (cursor (zeroTable n)) (cursor (zeroTable n))
-      (inputHeap (zeroTable n)) (Ram.LanguageCompiler.ArrayFunction.entry bits (zeroTable n)) := by
-  have arena := input_arenaRep (zeroTable_width fit)
-  apply arena.restrict_limit le_rfl arena.cursor_le
-  intro id obj _ _
-  unfold placement cursor
-  rw [Ram.Word.ofNat_toNat_of_lt (by omega : 1 < 2^bits)]
-  omega
+      (inputHeap (zeroTable n)) (Ram.LanguageCompiler.ArrayFunction.entry bits (zeroTable n)) :=
+  input_arenaRep_prefix (zeroTable_width fit)
 
 /-- The result keeps all actual machine endpoints, the two change counts,
 the table observation at the final heap and the physical footprint. -/

@@ -42,38 +42,18 @@ theorem runExtension (step : Extension a last f c.toNat out next i r)
         (SAM.extend_args xs last f c.toNat) heap start,
       run.value = next ∧ xs.Contents run.heap out ∧ run.cursor = cursor ∧
       run.result.steps ≤ price i r ∧ run.InRegions H := by
-  have len := obs.size_eq
-  have space := step.capacity
-  have old := step.old
-  have binary := step.binary
+  have fresh := step.fresh_lt_word obs width
   have fits : EnvFits bits (SAM.extend_args xs last f c.toNat) := by
-    intro τ v
-    cases v with
-    | here => exact (show xs.length < 2^bits by omega)
-    | there v =>
-      cases v with
-      | here => exact (show last < 2^bits by omega)
-      | there v =>
-        cases v with
-        | here => exact (show f < 2^bits by omega)
-        | there v =>
-          cases v with
-          | here => exact (show c.toNat < 2^bits by omega)
-          | there v => cases v
+    simp only [SAM.extend_args, EnvFits.cons_buffer_iff, EnvFits.cons_nat_iff,
+      EnvFits.empty, and_true]
+    exact ⟨by omega, step.old.trans fresh, fresh, step.binary.trans (by omega)⟩
   have rooted : (SAM.extend_args xs last f c.toNat).Rooted heap := by
-    intro τ v
-    cases v with
-    | here => exact obs.valid.rooted
-    | there v => repeat' (cases v <;> first | exact True.intro | rename_i v)
-  have body := (corePrice i r).property (limit := H) (cursor := cursor) step obs width
-  obtain ⟨_, _, _, _, _, _, counted, same, paid⟩ := ArenaMeasured.exists_returned_iff.mp body
-  obtain ⟨run, _, _, final, cost, regions⟩ :=
-    counted.execute_regions cap sep fits rooted mem
-  have result := run.post (extend_total step) ⟨obs, rfl, rfl, rfl⟩
-  refine ⟨run, result.1, result.2, final.trans same, ?_, regions⟩
-  rw [run.steps_eq, cost]
-  exact Nat.add_le_add_right
-    (Ram.LocalCompiler.Function.callSteps_mono _ _ (Nat.add_le_add_right paid 2)) 1
+    simpa only [SAM.extend_args, Env.Rooted.cons_iff, Env.Rooted.empty, ValueRooted,
+      and_true] using obs.valid.rooted
+  have body := (coreWithResult i r).property (limit := H) (cursor := cursor) step obs width
+  obtain ⟨run, ⟨ret, table⟩, same, paid, regions⟩ :=
+    body.execute_regions cap sep fits rooted mem
+  exact ⟨run, ret, table, same, paid, regions⟩
 
 /-- A witnessed sequence. Every returned fresh ID and the complete target
 state determine the next invocation. The last indices are actual steps

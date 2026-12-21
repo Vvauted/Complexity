@@ -63,9 +63,9 @@ private theorem pull_frame {l r ls rs : Nat}
   all_goals apply pull_stores <;> assumption
 
 private theorem route_heap {x a : Nat}
-    (called : Beats.route lo hi ql qr cap x a e = Part.some (.ok s, f)) : e = f := by
-  rw [route_eval] at called
-  exact congrArg Prod.snd (Part.some_injective called)
+    (called : CallEvidence Beats.program Beats.routeId
+      (Beats.route_args lo hi ql qr cap x a) e s f) : e = f :=
+  (called.post (route_total lo hi ql qr cap x a e) ⟨rfl, rfl⟩).2.symm
 
 /-- Both push operations, both recursive calls and the join compose on
 their actual successive heaps. No representation or separation is required. -/
@@ -74,7 +74,7 @@ theorem chmin_frame
     Heap.PreservesOutside (subtreeCells t p) e f := by
   obtain ⟨mx, snd, cnt, sm⟩ := t
   dsimp only at success
-  induction success using Beats.chmin.induct_eval with
+  induction success using Beats.chmin.induct_cert with
   | case1 =>
     rename_i route _ _ _ _
     rw [route_heap route]
@@ -82,7 +82,7 @@ theorem chmin_frame
   | case2 =>
     rename_i route _ _ _ _ cut _
     rw [route_heap route]
-    exact lower_frame _ cut
+    exact lower_frame _ cut.success
   | case3 mx snd cnt sm p =>
     rename_i route _ _ _ _ pushL _ _ pushR _ _ _ left _ _ _ right _ _ join _
     have dl : Below p (p+p) := by
@@ -91,10 +91,10 @@ theorem chmin_frame
       exact .step .root (by omega) (by omega)
     have dr : Below p (p+p+1) := .step .root (by omega) (by omega)
     rw [route_heap route]
-    exact .trans ((lower_frame snd pushL).mono (subtreeCells_subset dl)) <|
-      .trans ((lower_frame snd pushR).mono (subtreeCells_subset dr)) <|
+    exact .trans ((lower_frame snd pushL.success).mono (subtreeCells_subset dl)) <|
+      .trans ((lower_frame snd pushR.success).mono (subtreeCells_subset dr)) <|
         .trans (left.mono (subtreeCells_subset dl)) <|
-          .trans (right.mono (subtreeCells_subset dr)) (pull_frame join)
+          .trans (right.mono (subtreeCells_subset dr)) (pull_frame join.success)
 
 /-- Recover all four reads at an unrelated index. Disjoint slices of a
 single object suffice, even when their absolute offsets are adjacent. -/
@@ -199,12 +199,13 @@ example : OutsideTree packed (treeHeap 5 4) joined 1 :=
 -- A right call starting on the stale heap cannot produce the observed
 -- post-state. It would have to change the left maximum from five to three.
 private theorem stale_right :
-    Beats.chmin packed.mx packed.snd packed.cnt packed.sm 3 1 2 0 2 3 (treeHeap 5 4) ≠
-      Part.some (.ok 3, treeHeap 3 3) := by
+    ¬ CallEvidence Beats.program Beats.chminId
+      (Beats.chmin_args packed.mx packed.snd packed.cnt packed.sm 3 1 2 0 2 3)
+      (treeHeap 5 4) (3 : Nat) (treeHeap 3 3) := by
   intro stale
   have old : Row packed (treeHeap 5 4) 2 ⟨5, 5, 0, 1⟩ := ⟨rfl, rfl, rfl, rfl⟩
   have away : ¬ Below 3 2 := fun d => (by decide : ¬ 3 ≤ 2) d.le
-  have after := chmin_outside packed_sep stale away old
+  have after := chmin_outside packed_sep stale.success away old
   have impossible : (3 : Nat) = 5 := Except.ok.inj after.mx
   contradiction
 
@@ -228,6 +229,26 @@ private theorem shifted_cut :
     simp [source_eval, top, count, sum, first, last]
   rw [Beats.chmin_eq]
   simp [source_eval, top, second, route_eval, action, cut]
+
+-- The same arguments on another heap can succeed with a different sum.
+-- The exact contract for the cut at five is only valid on its own entry.
+private theorem cut_needs_entry : ¬ FunctionTotal Beats.program Beats.chminId
+    (fun args _ => args =
+      Beats.chmin_args shifted.mx shifted.snd shifted.cnt shifted.sm 1 0 1 0 1 3)
+    (fun _ _ value final => value = (3 : Nat) ∧ final = shared 3 3) := by
+  intro unrestricted
+  have skipped : Beats.chmin shifted.mx shifted.snd shifted.cnt shifted.sm 1 0 1 0 1 3
+      (shared 2 2) = Part.some (.ok 2, shared 2 2) := by
+    rw [Beats.chmin_eq]
+    simp [source_eval, route_eval, action,
+      show (shared 2 2).read shifted.mx 1 = .ok 2 from rfl,
+      show (shared 2 2).read shifted.snd 1 = .ok 0 from rfl,
+      show (shared 2 2).read shifted.sm 1 = .ok 2 from rfl]
+  have ce : CallEvidence Beats.program Beats.chminId
+      (Beats.chmin_args shifted.mx shifted.snd shifted.cnt shifted.sm 1 0 1 0 1 3)
+      (shared 2 2) (2 : Nat) (shared 2 2) := ⟨skipped⟩
+  have bad : (2 : Nat) = 3 := (ce.post unrestricted rfl).1
+  contradiction
 
 example : Heap.PreservesOutside (subtreeCells shifted 1) (shared 5 5) (shared 3 3) ∧
     ¬ OutsideTree shifted (shared 5 5) (shared 3 3) 1 := by

@@ -29,19 +29,34 @@ theorem layer_le (x y : Nat) : (layer x y).val ≤ x + y + toll := by
 
 variable {t : Views} {B w limit cursor p lo hi ql qr cap s n d : Nat} {h f : Heap}
 
+/-- The return measurement consumes the exact child calls established
+during the fold. Only this observation needs a physical word width. -/
+theorem Visit.certified (run : Visit t B ql qr cap p lo hi h s f n d)
+    (fit : Fits t w) (two : 2 < 2^w) (width : B ≤ 2^w)
+    (fql : ql < 2^w) (fqr : qr < 2^w) (fc : cap < 2^w) :
+    CallEvidence Beats.program Beats.chminId
+      (Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap) h s f ∧
+    (p < 2^w → lo < 2^w → hi < 2^w →
+      Run t w limit cursor (d+1) p lo hi ql qr cap h (toll * n)) := by
+  refine run.fold (fun p lo hi h _ _ n d =>
+    p < 2^w → lo < 2^w → hi < 2^w →
+    Run t w limit cursor (d+1) p lo hi ql qr cap h (toll * n)) ?_ ?_ ?_
+  all_goals
+    intros
+    intro fp flo fhi
+    arena_measure +calls [(routePrice.property, route_eval),
+      (lowerPrice.property, Lower.eval), (pullPrice.property, Pull.eval)]
+      recursive CallEvidence.success using [fit]
+    case budget => ram_bound [toll]
+
 /-- A single pair of stack slots suffices at a terminal visit, including
 the helper calls. Siblings reuse the same descendant slots. -/
 theorem Visit.measured (run : Visit t B ql qr cap p lo hi h s f n d)
     (fit : Fits t w) (two : 2 < 2^w) (width : B ≤ 2^w)
     (fp : p < 2^w) (flo : lo < 2^w) (fhi : hi < 2^w)
     (fql : ql < 2^w) (fqr : qr < 2^w) (fc : cap < 2^w) :
-    Run t w limit cursor (d+1) p lo hi ql qr cap h (toll * n) := by
-  induction run
-  all_goals
-    arena_measure +calls [(routePrice.property, route_eval),
-      (lowerPrice.property, Lower.eval), (pullPrice.property, Pull.eval)]
-      recursive Visit.eval using [fit]
-    case budget => ram_bound [toll]
+    Run t w limit cursor (d+1) p lo hi ql qr cap h (toll * n) :=
+  (run.certified (limit := limit) (cursor := cursor) fit two width fql fqr fc).2 fp flo fhi
 
 /-- Include initialization, entry, return and halt in every public charge. -/
 def price (visits : Nat) :=
@@ -89,7 +104,7 @@ theorem Visit.executeAt (run : Visit t B ql qr cap p lo hi h s f n d)
         (Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap) h entry,
       (out.value = s ∧ out.heap = f) ∧ out.cursor = cursor ∧ out.result.steps ≤ price n ∧
       ∀ address ∈ out.heapAccesses, address.toNat < storage limit height := by
-  ram_execute launch using run.measured, run.eval as out post same paid
+  ram_execute launch using run.certified as out post same paid
   exact ⟨out, post, same, paid, fun _ member => out.heapAccesses_below member⟩
 
 /-- Publish the very execution whose sum and heap are specified by the trace. -/
@@ -101,6 +116,21 @@ theorem Visit.execute (run : Visit t B ql qr cap p lo hi h s f n d)
         (Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap) h entry,
       (out.value = s ∧ out.heap = f) ∧ out.cursor = cursor ∧ out.result.steps ≤ price n := by
   obtain ⟨out, post, same, paid, _⟩ := run.executeAt le_rfl width launch
+  exact ⟨out, post, same, paid⟩
+
+-- The arguments fit at launch, but the visit's bound on intermediate
+-- arithmetic still needs a justification at this word width.
+example (run : Visit t B ql qr cap p lo hi h s f n d)
+    {placement : Nat → Ram.Word w} {entry : Ram.Source.State w} (width : B ≤ 2^w)
+    (launch : FunctionArenaLaunch Beats.program Beats.chminId (d+1) limit placement
+      (Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap) h cursor entry) :
+    ∃ out : FunctionArenaExecution Beats.program Beats.chminId (d+1) limit placement
+        (Beats.chmin_args t.mx t.snd t.cnt t.sm p lo hi ql qr cap) h entry,
+      (out.value = s ∧ out.heap = f) ∧ out.cursor = cursor ∧ out.result.steps ≤ price n := by
+  fail_if_success
+    clear width
+    ram_execute launch using run.certified as out post same paid
+  ram_execute launch using run.certified as out post same paid
   exact ⟨out, post, same, paid⟩
 
 end Complexity.Language.Examples.SegmentBeats

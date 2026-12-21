@@ -78,14 +78,14 @@ theorem peak_total_by_induction (a : Array Nat) :
   obtain ⟨v, f, success⟩ := peak_terminates obs bound
   exact ⟨v, f, success, peak_of_success success obs bound⟩
 
-/-- Each measured hypothesis is paired with its own successful equation.
+/-- Each measured hypothesis is paired with its exact callable contract.
 The child prices add and the two calls reuse the same stack space. -/
 theorem measured_of_success {w limit cursor : Nat}
     (success : Divide.peak xs lo n h = Part.some (.ok v, f))
     (width : 2 < 2 ^ w) (small : ∀ i (hi : i < a.size), a[i] < 2 ^ w) :
     xs.Contents h a → lo + n ≤ a.size → xs.length < 2 ^ w →
       Run w limit cursor xs h lo n (work toll n) := by
-  induction success using Divide.peak.induct_eval
+  induction success using Divide.peak.induct_cert
   case case1 xs lo n h zero _ =>
     subst n
     intro obs bound fits
@@ -109,14 +109,17 @@ theorem measured_of_success {w limit cursor : Nat}
     have size := obs.size_eq
     have two : 2 ≤ n := by omega
     have room := depth_half two
-    -- The right hypothesis needs the observation at k.
+    have rightBound : lo + n / 2 + (n - n / 2) ≤ a.size := by omega
+    -- Neither the right measurement nor its domain can use the old heap.
     fail_if_success have bad := ihR obs
-    have kept := (peak_of_success first obs (by omega)).1
+    fail_if_success have bad := second.post (peak_total_by_induction a) ⟨obs, rightBound⟩
+    have kept : k = h := (first.post (peak_total_by_induction a)
+      ⟨obs, show lo + n / 2 ≤ a.size by omega⟩).1
     have next : xs.Contents k a := kept.symm ▸ obs
     -- Both children must be measured at their respective entries.
-    fail_if_success arena_measure +calls [(ihL, first)]
-    fail_if_success arena_measure +calls [(ihR, first), (ihL, second)]
-    arena_measure +calls [(ihL, first), (ihR, second)]
+    fail_if_success arena_measure +calls [(ihL, first.total)]
+    fail_if_success arena_measure +calls [(ihR, first.total), (ihL, second.total)]
+    arena_measure +calls [(ihL, first.total), (ihR, second.total)]
     case budget =>
       refine le_trans ?_ (work_half toll two)
       ram_bound [toll]
@@ -133,10 +136,12 @@ theorem execute_by_induction {w limit cursor : Nat}
       Divide.peak xs lo n h = Part.some (.ok outcome.value, outcome.heap) ∧
       (outcome.heap = h ∧ IsPeak a lo n outcome.value) ∧ outcome.cursor = cursor ∧
       outcome.result.steps ≤ price n := by
-  obtain ⟨v, f, success⟩ := peak_terminates obs bound
-  ram_execute launch using (measured_of_success (a := a) success), success as outcome post same cost
+  obtain ⟨v, f, call, facts⟩ :=
+    (peak_total_by_induction a).evidence (Divide.peak_args xs lo n) h ⟨obs, bound⟩
+  ram_execute launch using (measured_of_success (a := a) call.success), call.total
+    as outcome post same cost
   obtain ⟨rfl, rfl⟩ := post
-  exact ⟨outcome, success, peak_of_success success obs bound, same, cost⟩
+  exact ⟨outcome, call.success, facts, same, cost⟩
 
 -- An empty query succeeds even beyond the end. The legal interval
 -- premise of the semantic motive cannot be obtained from success.

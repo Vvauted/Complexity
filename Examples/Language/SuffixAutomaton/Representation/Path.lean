@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Examples.Language.SuffixAutomaton.Machine.Trace
+import Complexity.Data.Array.WriteEffect
 
 /-! # Flat suffix paths and framing during extension -/
 
@@ -38,15 +39,26 @@ def Reads (a t : Table) (b : Nat) (ps : List Nat) : Prop :=
   ∀ s ∈ ps, link t s = link a s ∧ arc t s b = arc a s b
 
 theorem away {j k v : Nat} (hne : j ≠ k) :
-    (put t j v).getD k 0 = t.getD k 0 := by
-  by_cases hk : k < t.size
-  · simp only [put, Array.getD, Array.size_setIfInBounds, dif_pos hk]
-    change (t.setIfInBounds j v)[k]'(by simpa using hk) = t[k]
-    rw [Array.getElem_setIfInBounds]
-    split
-    · grind
-    · rfl
-  · simp [put, Array.getD, hk]
+    (put t j v).getD k 0 = t.getD k 0 :=
+  (Array.WriteEffect.single t j v).frame (fun _ => if_neg hne.symm) 0
+
+/-- The actual ordered writes, including the priority of the two final links
+over any aliased earlier cell. This equation requires no disjointness. -/
+theorem clone_effect (t : Table) (f p q : Nat) :
+    Array.WriteEffect t (clone t f p q) (fun k x =>
+      if k = 4*f+1 then f+1 else if k = 4*q+1 then f+1 else
+      if k = 4*(f+1)+3 then arc t q 1 else if k = 4*(f+1)+2 then arc t q 0 else
+      if k = 4*(f+1)+1 then link t q else if k = 4*(f+1) then len t p+1 else x) := by
+  unfold clone
+  dsimp only
+  iterate 5 apply Array.WriteEffect.thenSet
+  exact Array.WriteEffect.single _ _ _
+
+private theorem clone_below {j : Nat} (below : j < 4*f) (miss : j ≠ 4*q+1) :
+    (clone t f p q).getD j 0 = t.getD j 0 := by
+  apply (clone_effect t f p q).frame
+  intro x
+  simp (disch := omega) only [if_neg]
 
 theorem Reads.advance {v : Nat} (h : Reads a t b (p :: ps)) (hb : b < 2)
     (lt : ∀ s ∈ ps, len a s < len a p) :
@@ -72,7 +84,8 @@ theorem Reads.split (h : Reads a t b (p :: ps)) (hb : b < 2)
       exact Nat.le_of_lt (lt _ hs)
   have ne : s ≠ q := fun e => Nat.ne_of_lt (Nat.lt_of_le_of_lt short long) (congrArg (len a) e)
   obtain ⟨l, d⟩ := h s hs
-  simp (disch := omega) only [clone, link, arc, away]
+  unfold link arc at *
+  rw [clone_below (by omega) (by omega), clone_below (by omega) (by omega)]
   exact ⟨l, d⟩
 
 /-- Before splitting, lengths of all old states remain readable, even

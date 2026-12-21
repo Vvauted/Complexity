@@ -64,6 +64,18 @@ theorem sum_steps_le
   have hfinal := mul_nonneg (Nat.cast_nonneg K : (0 : ℝ) ≤ K) (potential_nonneg (trees m))
   linarith
 
+/-- A retained potential estimate gives the shape-uniform bound for
+the same work. Only the first and last trees enter this conversion. -/
+theorem uniform_of_potential {initial final : Tree α} {work charge : ℝ}
+    (paid : work + (K : ℝ) * potential final ≤
+      (K : ℝ) * (charge + potential initial)) :
+    work ≤ (K : ℝ) * (charge +
+      (initial.numNodes : ℝ) * Real.logb 2 ((initial.numNodes + 1 : Nat) : ℝ)) := by
+  have nonneg : (0 : ℝ) ≤ K := Nat.cast_nonneg K
+  exact (le_add_of_nonneg_right (mul_nonneg nonneg (potential_nonneg final))).trans
+    (paid.trans (mul_le_mul_of_nonneg_left
+      (add_le_add (le_refl _) (potential_le_numNodes_mul_log initial)) nonneg))
+
 /-- A bound uniform over all initial shapes, including their initial credit. -/
 theorem sum_steps_le_log
     (traces : ∀ i, i < m → SplayTrace (focus i) (trees i) (trees (i + 1)) (rotations i))
@@ -72,9 +84,6 @@ theorem sum_steps_le_log
       (K : ℝ) * ((m : ℝ) *
         (3 * Real.logb 2 (((trees 0).numNodes + 1 : Nat) : ℝ) + 2) +
           ((trees 0).numNodes : ℝ) * Real.logb 2 (((trees 0).numNodes + 1 : Nat) : ℝ)) := by
-  apply (sum_steps_le traces costs).trans
-  exact mul_le_mul_of_nonneg_left
-    (add_le_add (le_refl _) (potential_le_numNodes_mul_log (trees 0)))
-    (Nat.cast_nonneg K)
+  exact uniform_of_potential (sum_steps_add_potential_le traces costs)
 
 end Complexity.Language.Examples.Splay

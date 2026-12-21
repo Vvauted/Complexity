@@ -106,45 +106,43 @@ theorem Path.effects (path : Path a f last ps)
       Finish a (prepared a last f b xs) f b out next r rest :=
   cut path e.binary longer (Scan.start path e.binary) e.walk
 
-private theorem read_put {j k v : Nat} (hk : k < a.size) :
-    (put a j v).getD k 0 = if j = k then v else a.getD k 0 := by
-  by_cases e : j = k
-  · subst j
-    rw [if_pos rfl]
-    simp only [put, Array.getD, Array.size_setIfInBounds, dif_pos hk]
-    change (a.setIfInBounds k v)[k]'(by simpa using hk) = v
-    rw [Array.getElem_setIfInBounds, if_pos rfl]
-    exact hk
-  · rw [if_neg e, away e]
+private theorem paint_effect (a : Table) (b v : Nat) (xs : List Nat) :
+    Array.WriteEffect a (paint a b v xs) (fun k x =>
+      if k ∈ xs.map (fun p => 4*p+2+b) then v else x) :=
+  Array.WriteEffect.scatter a (fun p => 4*p+2+b) xs v
 
 @[simp] theorem paint_size (xs : List Nat) (v : Nat) :
-    (paint a b v xs).size = a.size := by
-  induction xs generalizing a with
-  | nil => rfl
-  | cons s xs ih => exact (ih (a := put a (4*s+2+b) v)).trans (by simp [put])
+    (paint a b v xs).size = a.size :=
+  (paint_effect a b v xs).size
 
 /-- Both non-edge cells are preserved by a whole scan. -/
 theorem paint_fixed (xs : List Nat) (v s : Nat) (hb : b < 2) :
     len (paint a b v xs) s = len a s ∧ link (paint a b v xs) s = link a s := by
-  induction xs generalizing a with
-  | nil => exact ⟨rfl,rfl⟩
-  | cons p ps ih =>
-    obtain ⟨l,d⟩ := ih (a := put a (4*p+2+b) v)
-    exact ⟨l.trans (away (by omega : 4*p+2+b ≠ 4*s)),
-      d.trans (away (by omega : 4*p+2+b ≠ 4*s+1))⟩
+  unfold len link
+  constructor <;> apply (paint_effect a b v xs).frame <;> intro x <;> apply if_neg
+  all_goals
+    rintro hit
+    obtain ⟨p, _, eq⟩ := List.mem_map.mp hit
+    omega
 
 theorem paint_arc (xs : List Nat) (v s d : Nat) (hb : b < 2) (hd : d < 2)
     (room : 4*s+3 < a.size) :
     arc (paint a b v xs) s d = if s ∈ xs ∧ d = b then v else arc a s d := by
-  induction xs generalizing a with
-  | nil => simp [paint]
-  | cons p ps ih =>
-    change arc (paint (put a (4*p+2+b) v) b v ps) s d = _
-    rw [ih (by simpa [put] using room)]
-    unfold arc
-    rw [read_put (by omega)]
-    simp only [List.mem_cons]
-    split_ifs <;> grind
+  have hit : 4*s+2+d ∈ xs.map (fun p => 4*p+2+b) ↔ s ∈ xs ∧ d = b := by
+    constructor
+    · intro mem
+      obtain ⟨p, hp, eq⟩ := List.mem_map.mp mem
+      exact ⟨(show p = s by omega) ▸ hp, by omega⟩
+    · rintro ⟨hs, rfl⟩
+      exact List.mem_map.mpr ⟨s, hs, rfl⟩
+  simpa only [hit] using (paint_effect a b v xs).read (4*s+2+d) (by omega) 0
+
+/-- Project a single composed effect to the fields of a valid row. -/
+private theorem observe {u : Nat → Nat → Nat} (effect : Array.WriteEffect a t u)
+    (s d : Nat) (hd : d < 2) (room : 4*s+3 < a.size) :
+    len t s = u (4*s) (len a s) ∧ link t s = u (4*s+1) (link a s) ∧
+    arc t s d = u (4*s+2+d) (arc a s d) :=
+  ⟨effect.read _ (by omega) 0, effect.read _ (by omega) 0, effect.read _ (by omega) 0⟩
 
 /-- What an old row contains when the program reads the clone source. -/
 theorem prepared_old (xs : List Nat) (s d : Nat) (hb : b < 2) (hd : d < 2)
@@ -168,19 +166,17 @@ theorem prepared_new (xs : List Nat) (d : Nat) (hd : d < 2)
   unfold prepared
   rw [(paint_fixed _ _ _ e.binary).1,
     paint_arc _ _ _ _ e.binary hd (by simp [put]; omega), if_neg (by simp [skip])]
-  unfold len arc
-  rw [read_put (by omega), if_pos rfl, away (by omega)]
-  exact ⟨rfl,e.spare _ (by omega) (by omega)⟩
+  have init := Array.WriteEffect.single a (4*f) (len a last+1)
+  exact ⟨(init.read (4*f) (by omega) 0).trans (if_pos rfl),
+    (away (by omega : 4*f ≠ 4*f+2+d)).trans (e.spare _ (by omega) (by omega))⟩
 
 /-- Root and direct returns only assign the fresh link. -/
 theorem final_link (v s d : Nat) (hd : d < 2) (hs : s ≤ f) (cap : 4*(f+2) ≤ t.size) :
     let u := put t (4*f+1) v
     len u s = len t s ∧ link u s = (if s = f then v else link t s) ∧
     arc u s d = arc t s d := by
-  dsimp only
-  unfold len link arc
-  rw [away (by omega), read_put (by omega), away (by omega)]
-  split_ifs <;> omega
+  have row := observe (Array.WriteEffect.single t (4*f+1) v) s d hd (by omega)
+  simpa (disch := omega) only [if_neg, show 4*s+1 = 4*f+1 ↔ s = f by omega] using row
 
 /-- Old rows and fresh keep both arcs through cloning, before redirects.
 Both changed links are made explicit. -/
@@ -188,42 +184,38 @@ theorem clone_lower (s d : Nat) (hd : d < 2) (hs : s ≤ f) (cap : 4*(f+2) ≤ t
     let u := clone t f p q
     len u s = len t s ∧ link u s = (if s = f ∨ s = q then f+1 else link t s) ∧
     arc u s d = arc t s d := by
-  unfold clone
-  dsimp only
-  refine ⟨?_,?_,?_⟩
-  · unfold len
-    simp (disch := omega) only [away]
-  · unfold link
-    rw [read_put (by simp [put]; omega), read_put (by simp [put]; omega)]
-    simp (disch := omega) only [away]
-    split_ifs <;> omega
-  · unfold arc
-    simp (disch := omega) only [away]
+  have row := observe (clone_effect t f p q) s d hd (by omega)
+  simp (disch := omega) only [if_neg] at row
+  refine ⟨row.1, row.2.1.trans ?_, row.2.2⟩
+  split_ifs <;> omega
 
 /-- Clone row as read back after the two link mutations. -/
 theorem clone_top (d : Nat) (hd : d < 2) (old : q < f) (cap : 4*(f+2) ≤ t.size) :
     let u := clone t f p q
     len u (f+1) = len t p + 1 ∧ link u (f+1) = link t q ∧
     arc u (f+1) d = arc t q d := by
-  unfold clone
-  dsimp only
-  refine ⟨?_,?_,?_⟩
-  · unfold len
-    simp (disch := omega) only [away]
-    rw [read_put (by omega), if_pos rfl]
-  · unfold link
-    simp (disch := omega) only [away]
-    rw [read_put (by simp [put]; omega), if_pos rfl]
-  · unfold arc
-    rcases (show d = 0 ∨ d = 1 by omega) with rfl | rfl
-    · simp (disch := omega) only [away]
-      rw [read_put (by simp [put]; omega), if_pos rfl]
-    · simp (disch := omega) only [away]
-      rw [read_put (by simp [put]; omega), if_pos (by omega)]
+  have row := observe (clone_effect t f p q) (f+1) d hd (by omega)
+  rcases (show d = 0 ∨ d = 1 by omega) with rfl | rfl <;>
+    simpa (disch := omega) only [if_neg, if_pos] using row
 
 /-- Exactly the split branch's six writes followed by the second scan. -/
 def splitTable (a : Table) (last f b p q : Nat) (xs ys : List Nat) :=
   paint (clone (prepared a last f b xs) f p q) b (f+1) ys
+
+/-- The same redirect footprint applies to old rows and both newly allocated rows. -/
+private theorem redirected_row (xs ys : List Nat) (s d : Nat) (hd : d < 2) (hs : s ≤ f+1)
+    (e : Extension a last f b out next i r) :
+    let t := clone (prepared a last f b xs) f p q
+    let u := splitTable a last f b p q xs ys
+    len u s = len t s ∧ link u s = link t s ∧
+    arc u s d = if s ∈ ys ∧ d = b then f+1 else arc t s d := by
+  let t := prepared a last f b xs
+  have size : 4*(f+2) ≤ t.size := by simpa [t, prepared, put] using e.capacity
+  have room : 4*s+3 < (clone t f p q).size := by
+    rw [(clone_effect t f p q).size]
+    omega
+  have fixed := paint_fixed (a := clone t f p q) ys (f+1) s e.binary
+  exact ⟨fixed.1, fixed.2, paint_arc ys (f+1) s d e.binary hd room⟩
 
 /-- Read the clone in the completed table. In particular a prior install
 on q in column b is copied, even though q is not redirected. -/
@@ -233,17 +225,22 @@ theorem split_copy (xs ys : List Nat) (d : Nat) (hd : d < 2)
     let u := splitTable a last f b p q xs ys
     len u (f+1) = len a p + 1 ∧ link u (f+1) = link a q ∧
     arc u (f+1) d = if q ∈ xs ∧ d = b then f else arc a q d := by
-  have cap := e.capacity
-  let t := prepared a last f b xs
-  have size : 4*(f+2) ≤ t.size := by simpa [t, prepared, put] using cap
-  have row := clone_top (t := t) (p := p) d hd hq size
-  have lp := (prepared_old (last := last) xs p d e.binary hd hp cap).1
-  have oq := (prepared_old (last := last) xs q d e.binary hd hq cap).2
-  unfold splitTable
-  dsimp only
-  rw [(paint_fixed _ _ _ e.binary).1, (paint_fixed _ _ _ e.binary).2,
-    paint_arc _ _ _ _ e.binary hd (by simp [clone, put, prepared]; omega), if_neg (by simp [skip])]
-  exact ⟨row.1.trans (congrArg (· + 1) lp), row.2.1.trans oq.1, row.2.2.trans oq.2⟩
+  have row := clone_top (t := prepared a last f b xs) (p := p) d hd hq
+    (by simpa [prepared, put] using e.capacity)
+  have source := prepared_old (last := last) xs q d e.binary hd hq e.capacity
+  have parent := prepared_old (last := last) xs p d e.binary hd hp e.capacity
+  simpa only [skip, false_and, if_false, row, source, parent] using
+    redirected_row (p := p) (q := q) xs ys (f+1) d hd le_rfl e
+
+private theorem split_lower (xs ys : List Nat) (s d : Nat) (hd : d < 2) (hs : s ≤ f)
+    (e : Extension a last f b out next i r) :
+    let t := prepared a last f b xs
+    let u := splitTable a last f b p q xs ys
+    len u s = len t s ∧ link u s = (if s = f ∨ s = q then f+1 else link t s) ∧
+    arc u s d = if s ∈ ys ∧ d = b then f+1 else arc t s d := by
+  have row := clone_lower (t := prepared a last f b xs) (p := p) (q := q) s d hd hs
+    (by simpa [prepared, put] using e.capacity)
+  simpa only [row] using redirected_row (p := p) (q := q) xs ys s d hd (by omega) e
 
 /-- Every old row, on or off the path, after the entire split. -/
 theorem split_old (xs ys : List Nat) (s d : Nat) (hd : d < 2) (hs : s < f)
@@ -252,30 +249,16 @@ theorem split_old (xs ys : List Nat) (s d : Nat) (hd : d < 2) (hs : s < f)
     len u s = len a s ∧ link u s = (if s = q then f+1 else link a s) ∧
     arc u s d = if s ∈ ys ∧ d = b then f+1 else
       if s ∈ xs ∧ d = b then f else arc a s d := by
-  have cap := e.capacity
-  have row := clone_lower (t := prepared a last f b xs) (p := p) (q := q) s d hd
-    (Nat.le_of_lt hs) (by simpa [prepared, put] using cap)
-  have old := prepared_old (last := last) xs s d e.binary hd hs cap
-  unfold splitTable
-  dsimp only
-  rw [(paint_fixed _ _ _ e.binary).1, (paint_fixed _ _ _ e.binary).2,
-    paint_arc _ _ _ _ e.binary hd (by simp [clone, put, prepared]; omega),
-    row.1, row.2.1, row.2.2, old.1, old.2.1, old.2.2]
-  simp [Nat.ne_of_lt hs]
+  have old := prepared_old (last := last) xs s d e.binary hd hs e.capacity
+  simpa only [old, Nat.ne_of_lt hs, false_or] using
+    split_lower (p := p) (q := q) xs ys s d hd (Nat.le_of_lt hs) e
 
 theorem split_fresh (xs ys : List Nat) (d : Nat) (hd : d < 2)
     (skip : f ∉ xs) (skip' : f ∉ ys) (e : Extension a last f b out next i r) :
     let u := splitTable a last f b p q xs ys
     len u f = len a last + 1 ∧ link u f = f+1 ∧ arc u f d = 0 := by
-  have cap := e.capacity
-  have row := clone_lower (t := prepared a last f b xs) (p := p) (q := q) f d hd
-    (Nat.le_refl f) (by simpa [prepared, put] using cap)
   have fresh := prepared_new xs d hd skip e
-  unfold splitTable
-  dsimp only
-  rw [(paint_fixed _ _ _ e.binary).1, (paint_fixed _ _ _ e.binary).2,
-    paint_arc _ _ _ _ e.binary hd (by simp [clone, put, prepared]; omega),
-    row.1, row.2.1, row.2.2, fresh.1, fresh.2]
-  simp [skip']
+  simpa only [fresh, skip', false_and, if_false, eq_self, true_or, if_true] using
+    split_lower (p := p) (q := q) xs ys f d hd le_rfl e
 
 end Complexity.Language.Examples.SuffixAutomaton.Bridge

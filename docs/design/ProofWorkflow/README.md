@@ -190,3 +190,6 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 110. Recover the outside-row guarantee in the existing range bridge](R110.md)
 * [R94–R110 中文复盘。已经写过程序，为什么还要再描述一次递归](R94-R110-FINDINGS.md)
 * [Round 111. Carry an invariant to the last reached guard](R111.md)
+* [Round 112. Share source evidence and observations along one checked descent](R112.md)
+* [Round 113. Launch one joint source and resource certificate](R113.md)
+* [R112–R113 中文复盘。一次执行，哪些事实能被后面的证明直接使用](R112-R113-FINDINGS.md)
