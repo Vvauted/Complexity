@@ -64,6 +64,10 @@ import Examples.Language.OfferPrefix
 import Examples.Language.OfferSeries
 import Examples.Language.Payload
 import Examples.Language.Peak
+import Examples.Language.PeakInduction
+import Examples.Language.ControlInduction
+import Examples.Language.HeapInduction
+import Examples.Language.InductionChecks
 import Examples.Language.PeakCompiled
 import Examples.Language.PeakBudget
 import Examples.Language.AlternatingBudget
@@ -89,6 +93,7 @@ import Examples.Language.ScopeCompiled
 import Examples.Language.ScopeCompiledWork
 import Examples.Language.SessionResources
 import Examples.Language.SegmentBeats.Initial
+import Examples.Language.SegmentBeats.Induction
 import Examples.Language.SegmentBeats.Machine.Checks
 import Examples.Language.SegmentBeats.Machine.CutBudget
 import Examples.Language.SegmentBeats.Machine.VisitBudget
@@ -97,6 +102,7 @@ import Examples.Language.SegmentBeats.Representation.Checks
 import Examples.Language.SegmentBeats.Sequence
 import Examples.Language.SuffixAutomaton.Sequence.Compiled
 import Examples.Language.Splay.Amortized
+import Examples.Language.Splay.Induction
 import Examples.Language.SplayWorkDepth
 import Examples.Language.Splay.Compiled
 import Examples.Language.Splay.Correctness

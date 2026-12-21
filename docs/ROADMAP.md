@@ -71,7 +71,25 @@ work and every remaining obligation. The outstanding work is:
   statements and same-program RAM bounds, and check the library, Examples and
   manual together on 0v0.
 
-**Reusing control flow.** Prefer Lean's generated `.induct_unfolding`
+**Induction on a successful call.** If `success` states that the source
+action returned a value and a heap, use
+[`induction success using P.f.induct_eval`](ComplexityDocs/Verification/SourceInduction.lean).
+The cases follow the checked body. Recursive hypotheses start on the
+heaps actually passed to the children. [Range updates](../Examples/Language/SegmentBeats/Induction.lean)
+use this to protect a sibling between two calls. [Splay](../Examples/Language/Splay/Induction.lean)
+composes the recursive frame with the intervening writes and rotations.
+The [interval maximum](../Examples/Language/PeakInduction.lean) uses
+separate semantic and resource motives, then joins them at one launch.
+
+The author still proves existence of the first success on legal inputs,
+representation facts and numerical bounds. A loop supplies its actual
+exit and call hypotheses at reachable iterations. Its invariant and
+progress proof remain separate. Direct self calls receive hypotheses.
+Other callees supply successful equations to which contracts can be
+applied. Simultaneous motives across mutually recursive functions and
+automatic discovery of mathematical descent relations remain open.
+
+**Reusing mathematical control flow.** Prefer Lean's generated `.induct_unfolding`
 when it exposes the cases and result used by the program. For a
 different descent pattern, [branch induction](ComplexityDocs/Verification/BranchInduction.lean)
 packages the chosen splits and verified recursive hypotheses in one

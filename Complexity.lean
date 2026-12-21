@@ -717,6 +717,9 @@ import Complexity.Language.Syntax.Core.Range
 import Complexity.Language.Syntax.Core.Statement
 import Complexity.Language.Syntax.Declaration
 import Complexity.Language.Syntax.Imports
+import Complexity.Language.Syntax.Induction
+import Complexity.Language.Syntax.Induction.Paths
+import Complexity.Language.Syntax.Induction.Principle
 import Complexity.Language.Syntax.Pure
 import Complexity.Language.Syntax.Represented
 import Complexity.Language.Syntax.Represented.ArrayDeclarations
@@ -745,10 +748,14 @@ import Complexity.Language.Syntax.Termination
 import Complexity.Language.Syntax.Types
 import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
+import Complexity.Language.Verification.CallInduction
 import Complexity.Language.Verification.Invocation
 import Complexity.Language.Verification.Path
 import Complexity.Language.Verification.PathCalls
+import Complexity.Language.Verification.PathControl
 import Complexity.Language.Verification.PathEffects
+import Complexity.Language.Verification.PathEvidence
+import Complexity.Language.Verification.PathHeap
 import Complexity.Language.Verification.PathRules
 import Complexity.Language.Verification.RankedLoop
 import Complexity.Language.Verification.Recursion

@@ -3,11 +3,16 @@ Copyright (c) 2026 vvauted. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
+import Complexity.Analysis.AmortizedTactic
 import Complexity.Program.ParsedResources
 import Complexity.Program.IndexedTotal
 import Complexity.Program.ArraySeparation
 import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.TraceTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.WorkDepth
@@ -75,7 +80,9 @@ import Complexity.Computability.Ram.Compiler.Language.Program.ScalarFootprint
 import Complexity.Computability.Ram.Compiler.Language.Program.Asymptotics
 import Complexity.Computability.Ram.Compiler.Language.Arena.Space.Automation
 import Complexity.Language.Heap.Automation
+import Complexity.Language.Syntax.Induction
 import Complexity.Language.Tactic.Observations
+import Complexity.Language.Tactic.SourceTrace
 import Complexity.Language.Heap.CellUpdate
 import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.UpdatedView
@@ -90,11 +97,12 @@ import Complexity.Language.Eval.Replay
 import Complexity.Language.Verification.Entry
 import Complexity.Language.Verification.Path
 import Complexity.Tactic.BranchInduction
+import Complexity.Tactic.BranchSteps
 
 /-!
 # Proof automation for program authors
 
-This import combines source replay and WP paths, measured calls, paired
+This import combines source induction, replay and WP paths, measured calls, paired
 work and depth, pointwise resource envelopes, growth comparisons, heap
 frames and physical address covers. Array certificates
 remain opt-in with `open scoped Complexity.Program.ArrayCertificates`.
