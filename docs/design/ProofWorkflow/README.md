@@ -193,3 +193,4 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 112. Share source evidence and observations along one checked descent](R112.md)
 * [Round 113. Launch one joint source and resource certificate](R113.md)
 * [R112–R113 中文复盘。一次执行，哪些事实能被后面的证明直接使用](R112-R113-FINDINGS.md)
+* [Round 114. Compare independent proof authors on fixed library snapshots](R114.md)
