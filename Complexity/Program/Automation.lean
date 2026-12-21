@@ -10,6 +10,7 @@ import Complexity.Program.ArraySeparation
 import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Certified
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.TraceTactic
@@ -23,6 +24,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.RankedLoop
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Return
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnStep
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturningPost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Resume
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchInputs
@@ -95,6 +97,9 @@ import Complexity.Language.Eval.ViewAutomation
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Eval.Replay
 import Complexity.Language.Verification.Entry
+import Complexity.Data.Array.WriteEffect
+import Complexity.Language.Verification.CallDescent
+import Complexity.Language.Verification.CertifiedBranch
 import Complexity.Language.Verification.LoopInduction
 import Complexity.Language.Verification.Path
 import Complexity.Tactic.BranchInduction

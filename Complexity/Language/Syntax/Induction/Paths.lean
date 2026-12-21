@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax.Induction.Principle
+import Complexity.Language.Verification.CallEvidence
 import Complexity.Language.Verification.PathControl
 import Complexity.Language.Verification.PathHeap
 import Complexity.Language.Tactic.Guard
@@ -29,6 +30,7 @@ private structure Context where
   entries : Array Entry
   simp : Simp.Context
   fields : Array Lean.Expr
+  certified : Bool
 
 private def coordinates : MetaM Simp.Context := do
   let mut thms : SimpTheorems := {}
@@ -109,17 +111,32 @@ private def slot? (ctx : Context) (fn : Lean.Expr) : MetaM (Option Entry) := do
     if ← isDefEq fn (mkConst e.slot) then return some e
   return none
 
-/-- Keep a reached call in named source notation. Imported slots with
-no local source name retain their exact table equation. -/
+/-- Install either view of the same reached invocation. The continuation
+uses the equation in both cases, so the IH and the next heap do not depend
+on the presentation chosen by the author. -/
+private def callField (ctx : Context) (proof equation slot args initial v final : Lean.Expr)
+    (k : Context → Lean.Expr → MetaM Lean.Expr) : MetaM Lean.Expr := do
+  unless ctx.certified do return ← field ctx `callEq proof equation k
+  let pg := mkConst ctx.root.entry.program
+  let ty ← mkAppM ``CallEvidence #[pg, slot, args, initial, v, final]
+  let evidence ← mkAppM ``CallEvidence.mk #[proof]
+  field ctx `call evidence ty fun ctx call => do
+    k ctx (← mkAppM ``CallEvidence.success #[call])
+
+/-- Recover the curried arguments when a source header is available.
+Imported slots without a header keep their exact table coordinates. -/
 private def called (ctx : Context) (callee : Option Entry)
     (v final pair : Lean.Expr) (k : Context → Lean.Expr → MetaM Lean.Expr) :
     MetaM Lean.Expr := do
   let h ← mkAppM ``And.left #[pair]
   let both ← mkAppM ``And.right #[pair]
   let next ← mkAppM ``And.right #[both]
-  let some e := callee | return ← fact ctx `callEq h (fun ctx => k ctx next)
   let_expr Eq _ lhs _ := (← inferType h).headBeta | failure
-  let_expr Program.eval _ _ _ env heap := lhs | failure
+  let_expr Program.eval _ _ fn env heap := lhs | failure
+  let some e := callee | do
+    unless ctx.certified do return ← fact ctx `callEq h (fun ctx => k ctx next)
+    return ← callField ctx h (← inferType h) fn (← coordinate ctx env)
+      (← coordinate ctx heap) v final (fun ctx _ => k ctx next)
   let mut args := #[]
   let mut rest ← coordinate ctx env
   for _ in e.parameters do
@@ -128,7 +145,8 @@ private def called (ctx : Context) (callee : Option Entry)
     args := args.push (← coordinate ctx c.getAppArgs[2]!)
     rest := c.getAppArgs[3]!
   let initial ← coordinate ctx heap
-  field ctx `callEq h (← e.equation args initial v final) fun ctx eq => do
+  callField ctx h (← e.equation args initial v final) (mkConst e.slot)
+      (mkAppN (mkConst e.args) args) initial v final fun ctx eq => do
     if e.slot != ctx.root.entry.slot then return ← k ctx next
     let ih := mkApp2 (← mkAppM ``And.left #[both]) (← mkEqRefl (mkConst e.slot)) eq
     let type := mkAppN ctx.root.motive (args ++ #[initial, v, final, eq])
@@ -208,10 +226,11 @@ private partial def walk (ctx : Context) (path : Lean.Expr) : MetaM Lean.Expr :=
 /-- Specialize the source induction rule using the registered function
 names of this table. Only cells and calls observed on a path become
 arguments of its handler. -/
-def generate (entry : Entry) (table : Array Entry) : MetaM (Lean.Expr × Lean.Expr) := do
+def generate (entry : Entry) (table : Array Entry) (certified := false) :
+    MetaM (Lean.Expr × Lean.Expr) := do
   let simp ← coordinates
   principle entry fun root => do
     let path ← mkAppM ``PathEvidence.of_eval_at #[root.success, root.along]
-    walk ⟨root, table, simp, root.inputs.push root.initial⟩ path
+    walk ⟨root, table, simp, root.inputs.push root.initial, certified⟩ path
 
 end Complexity.Language.Syntax.Induction

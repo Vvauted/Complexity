@@ -94,6 +94,7 @@ import Complexity.Computability.Ram.Compiler.Exact
 import Complexity.Computability.Ram.Compiler.Expr.Basic
 import Complexity.Computability.Ram.Compiler.Expr.Memory
 import Complexity.Computability.Ram.Compiler.Language.ArrayFunction
+import Complexity.Computability.Ram.Compiler.Language.ArrayFunction.Headroom
 import Complexity.Computability.Ram.Compiler.Language.ArrayFunction.Input
 import Complexity.Computability.Ram.Compiler.Language.Arena.Allocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.Basic
@@ -137,6 +138,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Loop.Models
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Allocation
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Certified
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
@@ -160,6 +162,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureTact
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.TraceTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturnWrite
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ReturningPost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Resume
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FramedCall
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FixedCall
@@ -562,6 +565,7 @@ import Complexity.Control.Part.StateT
 import Complexity.Control.Triple
 import Complexity.Data.Array.Map
 import Complexity.Data.Array.MapIdx
+import Complexity.Data.Array.WriteEffect
 import Complexity.Data.List.Fold
 import Complexity.Data.List.InsertIdx
 import Complexity.Data.List.StateM
@@ -748,7 +752,11 @@ import Complexity.Language.Syntax.Termination
 import Complexity.Language.Syntax.Types
 import Complexity.Language.Verification
 import Complexity.Language.Verification.Heap
+import Complexity.Language.Verification.CallDescent
+import Complexity.Language.Verification.CallEvidence
 import Complexity.Language.Verification.CallInduction
+import Complexity.Language.Verification.CertifiedBranch
+import Complexity.Language.Verification.CertifiedFold
 import Complexity.Language.Verification.Invocation
 import Complexity.Language.Verification.LoopInduction
 import Complexity.Language.Verification.Path
