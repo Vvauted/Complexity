@@ -47,6 +47,7 @@ import ComplexityDocs.Verification.MeasuredCalls
 import ComplexityDocs.Verification.TraceMeasurement
 import ComplexityDocs.Verification.RecursiveCalls
 import ComplexityDocs.Verification.SourceInduction
+import ComplexityDocs.Verification.BodyContracts
 import ComplexityDocs.Verification.MeasuredStores
 import ComplexityDocs.Verification.LaunchInputs
 import ComplexityDocs.Verification.SelectedEvidence
@@ -191,6 +192,7 @@ A separate [complexity proof](ComplexityDocs/Complexity.html) can reuse the same
 - [Obtain the fixed part of a recursive body price](ComplexityDocs/Verification/BodyToll.html)
 - [Measure successive calls with changed heaps and cursors](ComplexityDocs/Verification/MeasuredCalls.html)
 - [Induct on a successful source call](ComplexityDocs/Verification/SourceInduction.html)
+- [Call a function from a body proof and keep array observations](ComplexityDocs/Verification/BodyContracts.html)
 - [Find the recursive proof at each child](ComplexityDocs/Verification/RecursiveCalls.html)
 - [Measure children extracted from one successful call](ComplexityDocs/Verification/TraceMeasurement.html)
 - [Price a selected branch or cover both alternatives](ComplexityDocs/Verification/ObservedBranches.html)

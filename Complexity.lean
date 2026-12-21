@@ -141,6 +141,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Certified
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Buffer
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Call
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.CallBody
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Depth
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FragmentCost
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.FunctionBudget
@@ -566,6 +567,8 @@ import Complexity.Control.Triple
 import Complexity.Data.Array.Map
 import Complexity.Data.Array.MapIdx
 import Complexity.Data.Array.WriteEffect
+import Complexity.Data.Array.PermOn
+import Complexity.Data.Array.PermProperty
 import Complexity.Data.List.Fold
 import Complexity.Data.List.InsertIdx
 import Complexity.Data.List.StateM
@@ -639,6 +642,8 @@ import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.UpdatedView
 import Complexity.Language.Heap.ViewHistory
 import Complexity.Language.Heap.Exchange
+import Complexity.Language.Heap.Swap
+import Complexity.Language.Heap.Observation
 import Complexity.Language.Heap.FrameSequence
 import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Heap.Prefix
@@ -758,6 +763,7 @@ import Complexity.Language.Verification.CallInduction
 import Complexity.Language.Verification.CertifiedBranch
 import Complexity.Language.Verification.CertifiedFold
 import Complexity.Language.Verification.Invocation
+import Complexity.Language.Verification.CallBody
 import Complexity.Language.Verification.LoopInduction
 import Complexity.Language.Verification.Path
 import Complexity.Language.Verification.PathCalls

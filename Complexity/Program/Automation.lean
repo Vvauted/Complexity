@@ -11,6 +11,7 @@ import Complexity.Computability.Ram.Compiler.Language.Arena.Completion
 import Complexity.Computability.Ram.Compiler.Language.Arena.LaunchTotal
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.BodyToll
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.Certified
+import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.CallBody
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.ExecuteTactic
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.MeasureCalls
 import Complexity.Computability.Ram.Compiler.Language.Arena.Measured.TraceTactic
@@ -90,6 +91,8 @@ import Complexity.Language.Heap.CellObservation
 import Complexity.Language.Heap.UpdatedView
 import Complexity.Language.Heap.ViewHistory
 import Complexity.Language.Heap.Exchange
+import Complexity.Language.Heap.Swap
+import Complexity.Language.Heap.Observation
 import Complexity.Language.Heap.FrameRead
 import Complexity.Language.Heap.ReadPredicate
 import Complexity.Language.Eval.CellSpec
@@ -98,6 +101,9 @@ import Complexity.Language.Heap.MapPrefix
 import Complexity.Language.Eval.Replay
 import Complexity.Language.Verification.Entry
 import Complexity.Data.Array.WriteEffect
+import Complexity.Data.Array.PermOn
+import Complexity.Data.Array.PermProperty
+import Complexity.Language.Verification.CallBody
 import Complexity.Language.Verification.CallDescent
 import Complexity.Language.Verification.CertifiedBranch
 import Complexity.Language.Verification.LoopInduction

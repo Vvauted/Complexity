@@ -194,3 +194,6 @@ each round. Avoid expanding the example inventory without a reusable gain.
 * [Round 113. Launch one joint source and resource certificate](R113.md)
 * [R112–R113 中文复盘。一次执行，哪些事实能被后面的证明直接使用](R112-R113-FINDINGS.md)
 * [Round 114. Compare independent proof authors on fixed library snapshots](R114.md)
+* [R114 独立算法验证中出现了哪些重复证明](R114-FINDINGS.md)
+* [Round 115. Reduce repeated call and array proofs](R115.md)
+* [R115 完整证明改写对照与保留的义务](R115-FINDINGS.md)
