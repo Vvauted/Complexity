@@ -5,6 +5,7 @@ Authors: vvauted
 -/
 import Complexity
 import ComplexityDocs.GettingStarted.Execution
+import ComplexityDocs.GettingStarted.PeriodicTimer
 import ComplexityDocs.GettingStarted.Programs
 import ComplexityDocs.GettingStarted.Resources
 import ComplexityDocs.GettingStarted.WordRam
@@ -49,8 +50,10 @@ rev = "<commit-or-release>"
 ```
 
 Choose a commit or release, then import `Complexity` or a focused module.
-For a first source program with a parsed input and output, open
-[Expanding a run](GettingStarted/Resources.html).
+For a function of two numbers, start with the
+[periodic timer](ComplexityDocs/GettingStarted/PeriodicTimer.html).
+For an array with a partial decoder and variable allocation, open
+[Expanding a run](ComplexityDocs/GettingStarted/Resources.html).
 
 ```lean
 import Complexity.Program.ParsedResources

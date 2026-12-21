@@ -21,7 +21,7 @@ import Complexity.Computability.Ram.Compiler.Language.List.Prod
 [Getting started](ComplexityDocs/GettingStarted.html) · [Manual](ComplexityDocs.html)
 
 The [fixed-type interface](##Complexity.Program.Basic) separates a mathematical
-input/output requirement from a bound on the same compiled implementation:
+input/output requirement from a bound on the same compiled implementation.
 
 ```lean
 def Task : Prop :=
@@ -29,6 +29,10 @@ def Task : Prop :=
     solve.Correct isLegal (fun cards result => result = answer cards) ∧
     solve.TimeO isLegal Array.size (fun n => n + 1)
 ```
+
+For simultaneous time and space bounds, the
+[periodic timer](ComplexityDocs/GettingStarted/PeriodicTimer.html)
+shows how to specialize both bounds when the input domain shrinks.
 
 `solve` is a source program, not an arbitrary Lean function or a record
 containing its own desired answer. `Correct` takes an ordinary input/output

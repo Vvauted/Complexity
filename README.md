@@ -39,6 +39,11 @@ lake build Complexity Examples ComplexityDocs
 
 ## Automate the routine goals
 
+The [periodic timer](docs/ComplexityDocs/GettingStarted/PeriodicTimer.lean)
+shows how to infer a constant instruction bound and specialize a proof to
+a smaller input domain. For other goals, see the
+[automation guide](docs/ComplexityDocs/Verification/Automation.lean).
+
 Use `import Complexity.Program.Automation` for the tactics below. The smaller
 `Complexity.Program.ParsedResources` suffices for the packet example.
 [Reading two cells](docs/ComplexityDocs/Verification/AuthorImport.lean)

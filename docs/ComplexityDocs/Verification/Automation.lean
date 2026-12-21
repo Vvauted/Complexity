@@ -13,6 +13,31 @@ import Complexity.Analysis.AffineEnvelope
 Import `Complexity.Program.Automation` for all tactics on this page.
 The smaller imports below let you load only what a proof needs.
 
+## Which facts can I reuse?
+
+* After a write, `source_path +access` uses the contents and an index
+  bound to obtain the new heap. For a second view, give `heap_frame` the
+  write effect and a separation proof. A handle can keep its identity while
+  its contents change. See [source paths](ComplexityDocs/Verification/SourcePath.html)
+  and [heap observations](ComplexityDocs/Verification/FrameAutomation.html).
+* Between two calls, prove the next precondition on the heap returned by
+  the first call. If you have a proof about the body, use
+  `TotalWP.call_of_body` or `ArenaMeasured.call_of_body` to lift it to a
+  call. See [body contracts](ComplexityDocs/Verification/BodyContracts.html).
+* For a loop with a data-dependent number of iterations, share the
+  invariant, transition and rank between `RankedLoop.total` and
+  `RankedLoop.measured`. The [halving example](ComplexityDocs/Verification/RankedLoop.html) also
+  accounts for the last guard evaluation.
+* If you already have a successful source call, use the generated
+  `induct_eval` or `induct_cert` principle when available. To establish
+  success for all inputs, `FunctionTotal.verify_evidence` asks for descent
+  and a legal input at each recursive call. See
+  [source induction](ComplexityDocs/Verification/SourceInduction.html).
+* For a narrower input domain, specialize a parsed correctness proof
+  with `CorrectParsed.mono` and a resource bound with
+  `TimeSpaceOParsed.mono_valid`. The [periodic timer](ComplexityDocs/GettingStarted/PeriodicTimer.html)
+  uses the same implication twice.
+
 ## A call in a source program
 
 Import `Complexity.Program.ParsedResources`. For array reads and initialized

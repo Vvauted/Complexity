@@ -15,10 +15,14 @@ import ComplexityDocs.Verification
 
 Complexity is a Lean library for verified programming and complexity analysis.
 This manual explains how to use its current interfaces. The API reference is generated
-from the same source files; use the search box to find a declaration or the module tree
+from the same source files. Use the search box to find a declaration or the module tree
 to browse a topic.
 
 ## Start here
+
+The [periodic timer](ComplexityDocs/GettingStarted/PeriodicTimer.html) computes
+the offset within a cycle. It uses `import Complexity.Program.Automation` to
+verify the result and derive constant time and space bounds.
 
 Try [Expanding a run](ComplexityDocs/GettingStarted/Resources.html) to see one
 source definition through to a decoded answer and joint time and space bounds.
