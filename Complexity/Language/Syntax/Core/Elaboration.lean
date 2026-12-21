@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: vvauted
 -/
 import Complexity.Language.Syntax.Core.Emission
+import Complexity.Language.Syntax.Induction
 import Lean.Elab.PreDefinition.TerminationHint
 import Lean.PrettyPrinter.Delaborator
 
@@ -157,6 +158,9 @@ def elaborateSourceProgramWithBlockSites (family : TSyntax `ident)
     Lean.Elab.liftMacroM (programDeclarations family functions imports pureMode nativeViews)
   Lean.Elab.Command.elabCommand declarations
   registerProgramInfo family information
+  let program ← Lean.resolveGlobalConstNoOverload (mkIdentFrom family (family.getId ++ `program))
+  for fn in information do
+    Induction.publish (program.getPrefix ++ fn.name)
   registerLoopCoordinates coordinates
   let ranges ← sites.ranges.mapM fun site => do
     let name ← Lean.resolveGlobalConstNoOverload (mkIdentFrom family site.name)

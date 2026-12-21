@@ -74,6 +74,13 @@ private def registerNativeProgram (names : DeclarationNames) (functions : Array 
         result := typeInfo fn.result }
       model? } : FunctionInfo)
   registerProgramInfo family headers
+  -- In the compatibility layout both public spellings refer to the
+  -- single theorem for the actual source action.
+  if family.getId != rawFamily.getId then
+    let publicProgram ← resolveGlobalConstNoOverload (fieldName family (mkIdent `program))
+    for header in headers do
+      Induction.publish (publicProgram.getPrefix ++ header.name)
+        (sourceProgramName.getPrefix ++ header.name)
 
 end Internal
 
